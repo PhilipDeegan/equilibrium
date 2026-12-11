@@ -17,7 +17,6 @@
 
 #include "mkn/kul/env.hpp"
 #include "mkn/kul/os.hpp"
-#include "phlop/timing/mpi_scope_timer.hpp"
 
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -1220,10 +1219,11 @@ static void bind_discrete(nb::module_& m) {
   m.def("start_phlop", []() {
     EQUILIBRIUM_WITH_PHLOP({
       mkn::kul::Dir{".phlop"}.mk();
-      phlop::scope_timer().file_name(".phlop/timings.txt").init();
+      EQUILIBRIUM_PHLOP_TIMER::scope_timer().file_name(".phlop/timings.txt").init();
     })
   });
-  m.def("stop_phlop", []() { EQUILIBRIUM_WITH_PHLOP({ phlop::shutdown_scope_timer(); }) });
+  m.def("stop_phlop",
+        []() { EQUILIBRIUM_WITH_PHLOP({ EQUILIBRIUM_PHLOP_TIMER::shutdown_scope_timer(); }) });
 }
 
 static void bind_continuous(nb::module_& m, nb::module_& d) {
