@@ -1222,7 +1222,8 @@ static void bind_discrete(nb::module_& m) {
       EQUILIBRIUM_PHLOP_TIMER::scope_timer().file_name(".phlop/timings.txt").init();
     })
   });
-  m.def("stop_phlop", []() { EQUILIBRIUM_WITH_PHLOP({ EQUILIBRIUM_PHLOP_TIMER::shutdown_scope_timer(); }) });
+  m.def("stop_phlop",
+        []() { EQUILIBRIUM_WITH_PHLOP({ EQUILIBRIUM_PHLOP_TIMER::shutdown_scope_timer(); }) });
 }
 
 static void bind_continuous(nb::module_& m, nb::module_& d) {
