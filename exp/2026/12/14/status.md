@@ -141,3 +141,91 @@ monotone -> likely staggered E/B + x/v energy measure, not a leak; unchecked).
   only at m = 1: the cold-wall (h nu >> content) limit of the quantum gate -- the Planck mechanism, here as a rule property.
 - Material dependence remains (peak at each wall's own rate): expected while content << quantum; the test is whether raising the
   energy moves the peak up (Wien) and the shape stops depending on the rate spread.
+
+## 3d exact ledger + Wien sweep (jeans/thermal4.py, ledger_check.py, w_r{1,2}_e*.log)
+- The scheme conserves a modified energy exactly: 0.5(E^2+B^2) - dt/2 B.CE + sum 0.5(v^2+w^2x^2) - dt/2 w^2 x v - dt/2 qc E_el.v
+  (fit over 27 sign combinations: spread 1e-15). Drain/fire now credit/debit that form -> drift 1e-16 over t 4000.
+- Wien sweep (hot walls, cap 10, total 20k/60k/180k): NO shift. Store stays ~3.3-3.7k (r1) / 5.3-6.3k (r2) at every energy: ~one
+  quantum per element; the extra energy sits in the cycles. The cavity line stays at each wall's lowest rate (r2: 0.5-0.75 bin
+  0.64 / 0.86 / 0.83 as energy rises x9). Mean omega meaningless (r1 dominated by uncoupled 2.5-3.5 band).
+- Cause (by construction): the store fires as soon as it affords ONE quantum, so it never holds enough for m >= 2; with
+  proportional drain from every cycle and refill into m = 1 the rule is a funnel to the lowest line at any energy.
+  -> Requirement: firing must not be triggered by the lowest quantum. Candidate (Philip's "re-emission at a slightly later
+  point"): fire on the element's own clock (every N own cycles), emitting what the store affords then -> store content at firing
+  scales with the intake rate (temperature) -> higher packets affordable when hotter (Wien by rule, not imposed).
+
+## 3e clock-triggered firing (jeans/thermal5.py, c_r{1,2}_e{20000,180000}_N{5,40}.log): every N own cycles an element fires ONE
+packet, the largest affordable h m w0 (m <= 4). Ledger exact (1e-16).
+- Energy now moves the emission UP (Wien-like, from the rule): cavity peak at 20k -> 180k:
+  r1 (lines 0.3-2.4): 0.5-1.25 -> 2.0-2.5 (0.72);  r2 (lines 0.5-3.6): 0.5-1.0 -> 3.0-3.5 (0.73, N 40) / 2.5-3.0 (0.56, N 5).
+  But at 180k it saturates at the TOP harmonic (m = 4 always affordable): a ladder of wall lines, not a Planck shape; peak still
+  set by the wall's lines -> universality still fails (lines are material-specific; field modes off the lines don't exchange).
+- Field share rises with energy: r2 N40 630/20k (3 %) -> 20.9k/180k (12 %): field ~ wall^1.66 (Stefan-Boltzmann would be ^4 if
+  wall energy ~ T; not comparable yet).
+- Delay N acts as a temperature scale: longer delay -> more accumulated per firing -> higher packets.
+- ARTEFACT: the 0-0.25 bin carries 25-59 % at 20k: static (non-propagating) E building up -- the current coupling E -= qc v moves
+  charge between bond ends, the walls polarise/charge. Needs a charge-neutral coupling (or accept as wall polarisation, but it
+  grows).
+- "Largest affordable" is an imposed choice -> saturation; Planck needs the choice among affordable m to come from something
+  (counting, context), not "always biggest".
+
+## Fine ensemble wall, stage 1: uptake only (jeans/ensemble.py, e_*.log). Box 32^3 + sponge, Gaussian beam (width 5) at omega onto
+a 1-cell layer of 3200 electrons (own rates 0.3-0.6, lines 1-4x, width 0.08), 9 cells from the source. Field energy offered at a
+bond: gamma E^2 x (mean willingness in its footprint), willingness = headroom x resonance; when a footprint (radius fp x lambda)
+pools one quantum h omega it goes to the most willing electron weighted by exp(-r^2/2(R/2)^2) from the offers' centroid. No
+release yet. t 800.
+- Absorbed/injected: omega 0.6 0.026, 1.0 0.139, 1.6 0.103 (resonance-set); fill 0.5 at 1.0: 0.078 = 0.56 x empty (mean
+  headroom ~0.55) -> coarse law candidate: uptake = A(omega) x mean headroom. Footprint size 0.1/0.25/0.5 lambda: 0.140/0.139/
+  0.139 -- by construction (intake uses the footprint mean), selection only decides WHO, not HOW MUCH.
+- Winners sit at the footprint centre: 99-100 % within 0.4 R (uniform disk: 16 %); at fp 0.1 more spread.
+- Content among resonant beam-core electrons (0..10+ quanta), omega 1, t 800:
+  fp 0.1: 89 52 45 38 25 31 15 5 9 6 6   (smooth decay, closest to geometric)
+  fp 0.25: 150 29 24 27 18 20 13 11 7 7 15
+  fp 0.5: 219 21 24 13 11 9 2 6 3 1 12  (winner-take-most: a few centre electrons keep winning until headroom drops)
+  -> the centre preference concentrates uptake; larger footprint = stronger concentration. Not a steady state (no release).
+Next: release by the same selection (most loaded near the centre of an emission footprint), steady-state histogram, then fit the
+coarse law (uptake/release vs omega, mean headroom) and check Kirchhoff on it.
+
+## Clock toy (clock/clock.py): Philip's rule -- a quantum takes the cheapest path: a neighbour (12, first two triangular shells)
+costs 1/(cap - n_j), holding costs 1/(cap - n_i + 1), ejecting into the box costs box_cost (x (1 + local box occupancy) when
+--leak); edge = cold body at edge cost. Integer quanta, cap 20, one move per site per tick, random order (semi-stochastic). R 20
+(1459 sites), 60k ticks, stats over the second half.
+- Fixed box cost: an all-or-nothing SWITCH. box 0.1: 100 % emitted, all from the centre (hold cost reaches 0.1 at n 11);
+  box >= 0.25: 0 % emitted, all conducted. Drive rate x8 changes nothing (fill profile identical): the cheapest-path rule moves
+  quanta down any gradient of >= 2 for free, so the body's state is set by thresholds, not by the power going through.
+- Local box occupancy (an emission raises that spot's box cost, leaking 0.05/tick = field carried away): the body HEATS with
+  power and the emitting area SPREADS: drive 0.81 -> 12.5 quanta/tick: centre fill 11.3 -> 16.1 (~ +1 per doubling: power ~
+  exp(fill)), emission share at r < 4: 1.00 -> 0.30, the rest from r 4-12. Hot body = larger glowing area + hotter core.
+- Content histogram = the radial ramp of the gradient (linear fall), no geometric tail in any run: deterministic downhill transfer
+  makes gradients, not a Boltzmann spread. The tail needs something else (uptake by a spread of receivers, own clocks, context).
+
+## Metal toy (clock/metal.py): three tiers on the 12-neighbour sheet (517 sites): shared free-electron pool (one participant, cap
+10/site) <-> bound electrons (quanta 3-8 units, random; cap 4 q; exchange with the pool once per g ticks, random phase) -> lattice
+(quantum 1, cap 20) -> neighbours; emission: bound lines (whole quantum) or lattice IR (1 unit), each costing box x (1 + local
+occupancy). Same cost form for all: cap/(cap - n) (fill-based), cheapest path, integer, random order.
+- Uniform body: lattice fill flat with radius (5.10/5.17/5.08/5.08), IR per site flat -> one glowing structure, no hot spot.
+- Steady fills equalise across tiers (pool 0.25 / bound 0.26 / lattice 0.26 at drive 20): equal marginal cost.
+- Coupling sets absorption: g 512 (weak): pool saturates, only 5.6 of 80 per tick taken (7 %), the rest refused (= reflected):
+  weak free->bound coupling = poor absorber = poor emitter (polished metal reading), from the rule.
+- Line vs IR share with power (g 1): drive 5/20/80: lines 0.62/0.55/0.73 -- not monotone; inconclusive.
+- Pulse into the pool: two-temperature relaxation: pool first, bound and lattice after, time ~ 1/coupling (g 32: ~30 ticks, g 512:
+  ~600). THEN FROZEN: fills 0.05/0.10/0.11 stay forever, zero emission -- below the emission threshold (hold 1/(1-0.1) = 1.11 <
+  box 1.2) a body keeps its energy: cold bodies don't radiate at all. Unphysical: threshold rule has no tail. Pool residue 0.05 <
+  bound 0.10: whole-quantum discreteness stops exchange.
+- Histograms narrow (lattice 5 +- 1): deterministic cheapest path evens out. Both the frozen cold body and the missing tail say
+  the same: the rule needs fluctuation from context (who/when), not only cost comparison.
+
+## Glow toy (clock/glow.py): lattice sheet (517 sites, 12 nbrs, cap 40) + box packets of size s = 1..16 (a size = a frequency
+channel). A site ejects the excess above the box price: the size s maximising sum_{j<=s} [hold_j - b0 (1 + local packets of size
+s)] (b0 1.1 per unit); else passes 1 unit to the cheapest neighbour. Packets hop to a random neighbour each tick (field travels;
+the randomness is the context), and are absorbed where the receiving cost is below the local price (same rule reversed). Closed
+sheet (edges reflect), energy conserved, start uniform.
+- Wien-like shift from the rule: init 5/10/20 per site -> mean packet size 1.32 / 2.91 / 4.83; energy-weighted peak s 1 / 1 / 9.
+- Field share rises steeply with energy: box/total 0 (init 2), 0.16, 0.50, 0.69.
+- Lattice content now has a TAIL (init 20, by 2 units: 0.51 0.31 0.09 0.05 0.02 0.009 0.003, roughly geometric) -- fluctuation
+  from arriving packets (context), not from noise terms. Init 10: 0.86 0.11 0.02 0.006.
+- Box occupancy per size (init 10): 0.88 0.27 0.15 0.096 0.068 0.050 0.040 0.034 ... vs Bose-Einstein 1/(e^{s/T}-1) fit at
+  s 1-2 (T 1.38): 0.88 0.31 0.13 0.058 ... 0.013 at s 6 -> head matches, tail ~ s^-1.3, much HEAVIER than exponential: not Planck.
+  Init 20 runs into the size cap 16 (truncated).
+- Cold: init 2 (fill 0.05) stays frozen, zero field: hard onset at hold cost = b0, fill 1 - 1/b0 = 0.09 for ANY capacity -> a
+  material-independent glow onset (Draper-point-like) -- but a hard zero below it, real bodies only become invisible.

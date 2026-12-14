@@ -5,9 +5,9 @@
 #include "damn/core/def/phlop.hpp"  // IWYU pragma: keep
 #endif
 
-#if !defined(_PHLOP_TIMER_EXPORTED_) and                               \
-    __has_include("phlop/timing/mpi_scope_timer.hpp") and              \
-    (!defined(EQUILIBRIUM_HAVE_PHLOP) || EQUILIBRIUM_HAVE_PHLOP == 1)
+#if !defined(_PHLOP_TIMER_EXPORTED_) and                  \
+    __has_include("phlop/timing/mpi_scope_timer.hpp") and \
+                  (!defined(EQUILIBRIUM_HAVE_PHLOP) || EQUILIBRIUM_HAVE_PHLOP == 1)
 #if __has_include("mpi.h")
 #if __has_include("phlop/timing/mpi_para_scope_timer.hpp")
 #include "phlop/timing/mpi_para_scope_timer.hpp"  // IWYU pragma: keep
