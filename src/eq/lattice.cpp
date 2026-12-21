@@ -1230,6 +1230,7 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
   namespace ct = equilibrium::dst::continuous;
   using F64_C = nb::ndarray<nb::numpy, double, nb::c_contig>;
   using I32_C = nb::ndarray<nb::numpy, std::int32_t, nb::c_contig>;
+  using I64_C = nb::ndarray<nb::numpy, std::int64_t, nb::c_contig>;
   nb::register_exception_translator([](std::exception_ptr const& p, void*) {
     try {
       std::rethrow_exception(p);
@@ -1538,6 +1539,54 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
       .def(
           "walk_t", [=](ct::AdaptiveLattice& lat, std::size_t i) { return lat.walk(cluster_at(lat, i)).t; },
           nb::arg("i"))
+      .def(
+          "set_pair",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double ceil, std::int64_t Qd, std::int64_t S, double rf,
+              std::int64_t Mq, double band, std::uint64_t seed) {
+            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed);
+          },
+          nb::arg("i"), nb::arg("ceil"), nb::arg("Qd"), nb::arg("S") = 100, nb::arg("rf") = 0.0, nb::arg("Mq") = 1, nb::arg("band") = 0.0, nb::arg("seed") = 0)
+      .def(
+          "set_pair_state",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C p, I64_C C, I64_C V, I64_C ns) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (p.size() != q.p.size() || C.size() != q.C.size() || V.size() != q.V.size() || ns.size() != q.ns.size())
+              throw std::runtime_error("set_pair_state: expected p (N,7), C (N,12), V (N,3), ns (N,)");
+            std::copy(p.data(), p.data() + q.p.size(), q.p.begin());
+            std::copy(C.data(), C.data() + q.C.size(), q.C.begin());
+            std::copy(V.data(), V.data() + q.V.size(), q.V.begin());
+            std::copy(ns.data(), ns.data() + q.ns.size(), q.ns.begin());
+          },
+          nb::arg("i"), nb::arg("p"), nb::arg("C"), nb::arg("V"), nb::arg("ns"))
+      .def(
+          "pair_array",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::string const& name) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            auto const N = q.ns.size();
+            auto get = [&](std::vector<std::int64_t> const& v, std::size_t w) {
+              auto out = make_2d<std::int64_t>(N, w);
+              std::copy(v.begin(), v.end(), out.data());
+              return out;
+            };
+            if (name == "p") return get(q.p, 7);
+            if (name == "C") return get(q.C, 12);
+            if (name == "V") return get(q.V, 3);
+            if (name == "ns") return get(q.ns, 1);
+            throw std::runtime_error("pair_array: p, C, V or ns");
+          },
+          nb::arg("i"), nb::arg("name"))
+      .def(
+          "pair_stats",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            auto& cl = cluster_at(lat, i);
+            auto& q = lat.pair(cl);
+            return nb::make_tuple(lat.pair_energy(cl), lat.pair_kinetic(cl), q.rest, q.lost, q.created, q.t);
+          },
+          nb::arg("i"))
+      .def(
+          "step_pair",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::size_t n_steps) { lat.step_pair(cluster_at(lat, i), n_steps); },
+          nb::arg("i"), nb::arg("n_steps") = 1)
       .def(
           "leaf_nb_j",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {

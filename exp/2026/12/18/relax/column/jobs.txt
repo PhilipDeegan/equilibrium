@@ -1,0 +1,9 @@
+--rc 3 --kc 0.25 --swirl 1 --s 0.5 column/soft3_w1_s0.5.log
+--rc 3 --kc 0.25 --swirl 1 --s 1.0 column/soft3_w1_s1.0.log
+--rc 3 --kc 0.25 --swirl 1 --s 2.0 column/soft3_w1_s2.0.log
+--rc 3 --kc 0.25 --swirl 0 --s 1.0 column/soft3_w0_s1.0.log
+--rc 5 --kc 0.25 --swirl 1 --s 1.0 column/soft5_w1_s1.0.log
+--rc 3 --kc 4 --swirl 1 --s 1.0 column/stiff3_w1_s1.0.log
+--rc 3 --kc 0.25 --b 10 --swirl 1 --s 0.5 column/soft3b_w1_s0.5.log
+--rc 3 --kc 0.25 --b 10 --swirl 1 --s 1.0 column/soft3b_w1_s1.0.log
+--rc 3 --kc 0.25 --b 10 --swirl 1 --s 2.0 column/soft3b_w1_s2.0.log

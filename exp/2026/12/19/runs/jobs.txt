@@ -1,0 +1,3 @@
+--m 72 --dist 60 --x0 6 --s 1.0 /home/p/git/eq/exp/2026/12/19/runs/long_m72_a2.log
+--m 48 --dist 30 --s 0.5 /home/p/git/eq/exp/2026/12/19/runs/str_a2_s0.5.log
+--m 48 --dist 30 --s 2.0 /home/p/git/eq/exp/2026/12/19/runs/str_a2_s2.0.log

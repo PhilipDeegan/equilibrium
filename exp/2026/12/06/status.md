@@ -60,3 +60,62 @@
 - Phase count on plaquettes (phase.py): more memory, still no omega(k) peak in 6 variants; coupling needs oriented curl structure (lattice gauge leapfrog).
 - Leapfrog / Bloch (bloch.py): Kelvin 24-plaquette curl has exactly 2 gapless isotropic modes, omega/k = sqrt(3/2) all directions to 1e-3 (photon, 2 polarizations) + 4 gapped flat modes at sqrt(24); integer dt=1 unstable; reversible counts possible via rounded shears dt=1/q.
 - Single-period integer photon (single_period.py): lossless travel 200 periods, speed -> sqrt(3/2); no bit-exact per-period return (omega dt incommensurate); K needs small-valued fields.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-5. 2026-12-06 (notes: `exp/2026/12/06/status.md`, `exp/2026/12/06/automaton/README.md`)
+
+- Rotor-router (abelian network) on Kelvin: order independent (seq/FIFO/LIFO identical); aggregate is a Euclidean
+  ball (width ~1-4 units, r 14 -> 66), hop ball stays a polyhedron. Pointer = 14 states, not binary.
+- Odometer = point-source potential (1/r coefficient to 1e-4, r 4 to rim, no parameter; finite core).
+- Binary dimers (dimer.py): created pair glides with no trail only under turn order; as a 4-cell cluster event it is
+  order free; 14 jump vectors set by the columnar background (anisotropic vacuum).
+- Mixed orientations: union of jumps = all 26 cubic. Domain walls need unpaired cells exactly where orientations differ
+  in the wall-normal component (one per wall cell, opposite kinds on the two walls): Gauss from binary pairs (walls.py).
+- E1 reach.py: columnar background frozen (one junction -> torus-spanning string); disordered: 1 junction = 1 layer,
+  block halo ~N^(1/3). Plan E2 two opposite sources, E3 isolation/congestion clock, E4 size+rate (needs cell-level
+  definition from floor units: Philip's call). Philip 12-06: high switch density -> smaller cells -> slower time.
+- spark.py: ordered gap = diode (one polarity only), directed crossing paths, all-or-nothing; next: local
+  leader/streamer growth rule vs the global optimum (does a local rule 'know' the far electrode?).
+- maze.py: rotor = Kirchhoff to 1/N, dissipation = R_eff. Magnetism: rotor phase can't wind; inductance.py: no time
+  constant (purely resistive). Next build: a local pair-flip rule (polarization halo, loop sense = B, charge around a
+  loop = Ampere). Philip: push anything interesting, invalidation is expected.
+- flips.py (local pair flips): no gradient -> defects flood, huge trail; reference-as-gradient -> 1 junction optimal,
+  many trap; all order dependent. Next: gradient + rotor exploration; then charge-around-loop (magnetism).
+- persist.py: trapped defects are exact local cycles, period 16 slides over 2-8 cells.
+- Scope (Philip): light is macro (~1e37 cells radius at 400 nm); few-cell movers/cycles are rule-level only
+  (movers.py verdict withdrawn). L=1 models nothing real; scale is irrelevant (only cells per feature).
+- Coarse corrections: ladder.py (rotor at L 1, 3, 9 = one correction curve in own cells: 3 % < 3 cells, < 1 % from 4,
+  1e-3 by 10) -> L0.L <= R_feature/4..10 and domain >= feature + halo; angles.py: averaging rule direction error
+  ~1 cell (rel 1/L), counting rule stuck at 0.36. Philip: L0 is supposed to be wrong; refine where switch density high.
+- Reversible rules: fredkin.py (14-count totalistic), shells.py/bulk.py (front = hop polyhedron, bulk 12-24 %
+  anisotropic), weighted.py, closed.py (whole-stage starts scramble to 0.5 activity), evolve.py (4800 own+hex+square
+  rules, 0 movers). Philip: no poking (closed runs only, no empty vacuum), cells = stage, patterns = orchestra, no
+  frame; fine rule may be reversible (thermo approximate); entropy not real, non-diffusing systems exempt.
+- coarse_wave.py: Kelvin wave, hex:square weights 2:1 -> anisotropy N^-4 (1e-3 at 4 cells/lambda); dispersion
+  (pi/N)^2/6. slice.py (bending with imposed c(x), PRELIMINARY, out of order): within 5 % only for cell << lambda <<
+  beam << gradient.
+- Photon picture (discussion, memory project_time_is_face_switching): rotating core, size ~lambda/2 (cutoff), whole
+  package, endpoints = obstacle (slit = participant, charge profile) x receiver state; polarizer ~ tiny Stern-Gerlach;
+  photon unit = one period, no outside influence inside it, re-emission at period end, no half wavelength; decay only
+  to longer wavelengths; vacuum = no charge = no offload. Charge = pairing defect = only place a handoff chain ends.
+- KEY RESULT bloch.py: oriented 24-plaquette curl on the Kelvin pairing (lattice-gauge leapfrog, reversible) has
+  exactly 2 gapless degenerate modes, omega/k = sqrt(3/2) isotropic to 1e-3 for lambda >= 16 cells (photon, two
+  polarizations, untuned) + 2 static (Gauss) + 4 gapped flat modes at sqrt(24) (massive band?). Flip/phase rules
+  (plaquette.py, phase.py) lacked the oriented curl: no wave.
+- single_period.py: integer rounded-shear leapfrog (dt 1/8, amp 2^20), lambda 4-16 box: lossless 200 periods, speed ->
+  sqrt(3/2). Philip: bit-for-bit return needs L=1, not realistic; criterion = persistence with shrinking corrections.
+
+### Next for A (12-07) — 1, 2, 4 done 12-07 (see A-6)
+1. Amplitude sweep in single_period.py (2^20 -> 2^8, 2^4, 4, 1): how the coarse photon degrades as averaging (~L)
+   shrinks; where it stops surviving; K (changes per period) where values are small.
+2. Launch photon modes along [110], [111] and check lambda/P constant across lambda (and directions).
+3. The gapped sqrt(24) band: in-place oscillation = particle candidate? its structure, and coupling to the photon.
+4. Connect pairing dimers (binary, monomers = charge) to the gauge E: charge as Gauss-law source in the leapfrog;
+   does a monomer emit/absorb photon modes (handoff endpoint)?
+5. Later: bending (slice.py) with context-set c, plasma control, polarizer grid, gap cutoff ~lambda/2.
+6. Two-scale divergence test (Philip 12-07): same setup at two resolutions (ratio 3, damn #73 nesting), prolong the
+   coarse initial state onto the fine grid (div-E preserving prolongation for bond E / plaquette B, else spurious
+   charge), run both, restrict the fine back and track the divergence vs time; it should shrink like (cell/lambda)^2.
+   No AMR yet (Philip: work toward it): two uniform lattices + one-time prolongation; build prolong / restrict for
+   bond E and plaquette B first, test round trip (restrict(prolong) = identity, no charge created), reuse later in AMR.

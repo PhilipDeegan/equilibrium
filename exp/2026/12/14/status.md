@@ -229,3 +229,56 @@ sheet (edges reflect), energy conserved, start uniform.
   Init 20 runs into the size cap 16 (truncated).
 - Cold: init 2 (fill 0.05) stays frozen, zero field: hard onset at hold cost = b0, fill 1 - 1/b0 = 0.09 for ANY capacity -> a
   material-independent glow onset (Draper-point-like) -- but a hard zero below it, real bodies only become invisible.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-11. 2026-12-14 (details: exp/2026/12/14/status.md; code eps/split.py, casimir/casimir.py; imports 12/07/receiver/bloch.py)
+- Discussion (memory): Ry = 1/2 alpha^2 mc^2 (v1 = alpha c, closure 1/n^2); units human, c real as a relation; no "local observer";
+  relative c(x) legitimate across contexts (GR index, full factor 2); c is a product, eps0 circular -> break into parts.
+- split.py: lattice photon c^2 = (sum loop A A^T) / (sum bond l l^T) per cell = 3/2 exactly (12 planar + 12 skew loops: 2 + 1, bonds
+  2), times 1/(bond capacity x loop inertia); weighted loop classes match to 4 digits. Capacity and inertia remain inputs ->
+  Philip: find them by survivor tests (integer counts, charge-count offload step, saturation).
+- casimir.py (WallBoundary(like=conductor|magnetic), slab spectrum, unit floor per mode): conductor|conductor -pi^2 c/720 x 1.006,
+  magnetic|magnetic 1.003, conductor|magnetic repulsive 0.875 (Boyer 7/8). What plays hbar open (base-band floor candidate).
+- lifshitz.py (constant eps/mu walls) and profile.py (charge profiles: bound/free populations, imaginary-frequency sum): glass, plasma
+  and Drude metals within 1-3 % of continuum Lifshitz (same estimator: d^5 x 2nd diff reads +7 % at d 6); glass|iron repels. Large
+  gaps were domain-limited (in-plane periodic images; and the wall is a layer on a mirror -> use layered reference). Iron (mu 100,
+  omega_p 1) failed: skin depth 0.12 cells; resolvable iron (1.3 cells) matches -> electron-set lengths below the cell need resolving
+  or a derived surface rule (Philip: iron = electrons). Real iron's mu shows only in the thermal zero-frequency term.
+JeansCube (code exp/2026/12/14/jeans/: modes.py, cube.py, thermal{,2,3,4,5}.py, ensemble.py, ledger_check.py):
+- Stage 1 (modes.py): cavity mode count finite (top sqrt(24)), low omega = V w^3/(3 pi^2 c^3), surface excess ~ wall area; van Hove
+  excess then cutoff 3.97; 4 gapped bands per cell (reservoir issue for equipartition).
+- Stage 2 (cube.py, conductor walls + hole + ring detector): closed = leak-tight (detector exactly 0); leak h2/h4/h8 lifetimes
+  54k/3.8k/1.0k (x14 then x3.6 ~ area); small hole = long-wavelength filter (h2: x1000 from omega 0.25 to 1, local omega^3.6-5,
+  Bethe omega^4); low band dipole-like angular fall; linear walls never redistribute (control).
+- Stage 3 walls as participants (Philip: cycling structure, accept, re-emit later at lower frequency; intake may be "sphered" or
+  "toroided" not ^2 -> p parameter): 3a one-way -> everything piles at own rates (IR); 3b capacity + harmonics -> broadband intake
+  but line emission = absorptivity != emissivity -> spectrum follows the wall (Kirchhoff fails by construction); requirement: take in
+  where you give out. 3c intake only through own cycles: cold/hot starts CONVERGE when lines cover the band (zeroth-law pass); modes
+  coupled to nothing keep their energy. 3d exact ledger: the scheme conserves 0.5(E^2+B^2) - dt/2 B.CE + sum 0.5(v^2+w^2x^2) -
+  dt/2 w^2xv - dt/2 qc E.v (1e-16). Store firing at first affordable quantum = funnel to lowest line at any energy (no Wien). 3e
+  clock-triggered firing (every N own cycles, largest affordable): Wien-like upward shift but saturates at top harmonic, static E
+  build-up artefact (current coupling moves charge), not Planck.
+- Discussion: Planck = discrete steps + how often content affords them (Boltzmann counting, no probability); Mpemba / heating vs
+  cooling asymmetry (Lapolla-Godec, Ibanez 2024: heating faster) -> measure relaxation vs start; hot bodies open own channels
+  (convection/wind: excess builds its way out) -> release must depend on content, not fixed leak.
+- ensemble.py (Philip: a photon engages a spread of electrons, taken by the most willing in its footprint, centre preferred; then a
+  coarser wall with modified uptake rules): uptake = A(omega) x mean headroom (fill 0.5 -> 0.56x); centre preference concentrates
+  (bigger footprint = winner-take-most). No release yet.
+Clock/metal/glow toys (code exp/2026/12/14/clock/, numba, integer quanta, 12-neighbour triangular sheet = Philip's "clock"):
+- clock.py (Philip: emission is the counterbalance when ejecting is cheaper than passing to filling neighbours): fixed box cost =
+  all-or-nothing switch, power-independent; local box occupancy -> body heats with power (~+1 fill per doubling), glowing area
+  spreads. Histogram = gradient ramp, no tail.
+- metal.py (Philip: iron = nucleons + shared free electrons passing to bound ones, one structure): uniform glow, equal fill across
+  tiers, two-temperature pulse relaxation ~1/coupling, weak coupling -> pool saturates, absorbs 7 % (poor absorber/emitter).
+  Defect: cold body frozen (zero emission below threshold), narrow histograms.
+- glow.py (Philip: iron's spectrum changes with temperature; Draper point, recalescence as signposts): size-variable packets
+  (excess above the box price), packets travel at random and are reabsorbed (closed): Wien-like shift (mean size 1.3/2.9/4.8 at
+  5/10/20 per site), field share 0.16/0.50/0.69, lattice gets a roughly geometric tail from arriving packets (context). Occupancy
+  matches Bose-Einstein at s 1-2, tail ~s^-1.3 (too heavy, not Planck); hard onset at fill 1 - 1/b0 for any capacity (Draper-like
+  but dark below).
+NEXT (resume): glow.py price rule that makes big packets rarer (per-unit cost counted at post-ejection fill / needs all s units held
+at once) -> aim at exponential tail; then lift S cap; metal.py + glow merge (free pool, bound lines, lattice continuum); recalescence
+(paths rewired at a fill threshold); cold glow (below-onset dimness); then the coarse wall law -> JeansCube Kirchhoff test. Also
+parked: thermal Casimir, integer leapfrog survivor test, far-field detector + threshold receivers (Born click test via ensemble
+uptake), caustic knots (Qian/Karimi PRL 137 233802, 2026) as structure-by-context test.

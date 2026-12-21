@@ -1,0 +1,228 @@
+# 2026-12-21
+
+## Exact pair books, rest cost, recombination (pairs2.py; diag.py, diag2.py; runs/)
+Continues 12-20 (b) (exp/2026/12/20/pairs.py). Same wave train (lam 32, sig 64, free peak 19538, cubic 2048x2x2, periodic),
+ceiling 2N = f x peak, Qd 1e7, light out at 1200 steps vs free.
+
+- Invariant of the coupled step at fixed pair count n: H = W(p,C) + sum (2Qd/n) J^2 - 2 p J (12-20 books lacked the cross
+  term -2pJ and accounted creation mid-kick with p^2 only -> 5 % error). Creation now at the step boundary, J solved from
+  H(after) + rest = H(before): creation exact to 1e-15 (diag2.py splits bulk / create / recombine).
+- Remaining bulk drift (1.3e-2 with recombination) = current granularity: J in whole counts, few pairs per link -> one current
+  unit carries 2Qd/n. Fix: current in units 1/S. S 100: drift 5e-6 (S 1: 1.3e-2), books 1.00000-1.00009 to 9600 steps.
+  Same lesson as 12-20: counts must be deep enough, here in the carrier's current.
+- Recombination rule (tau): links no longer above the ceiling lose ceil(n/tau) pairs per step; their current share + rest go back
+  to push along the current (J truncated toward zero; push residue carried). Rest cost r = rf x 4 x 2N per pair.
+
+light out right (left ~ same), S 100:
+
+| f | tau 0 | tau 200 | tau 20 | rf .5 tau 0 | rf .5 tau 20 |
+|---|---|---|---|---|---|
+| 1.2 | 0.64 | 0.92 | 1.00 | 0.64 | 1.00 |
+| 0.8 | 0.37 | 0.51 | 1.00 | 0.35 | 1.00 |
+| 0.4 | 0.11 | 0.13 | blows up ~900 | 0.11 | 0.70 |
+
+- No recombination: energy parks in the pair current (0.33 / 0.57 / 0.74 at f 1.2/0.8/0.4) and stays; with rest cost .22-.23 of
+  the energy sits as rest. f 0.4 now stable to 9600 steps -> the 12-20 blowup at 2400 was the books error, not physics.
+- Fast recombination: pairs are a transient detour, light comes out whole (1.003 / 0.997); slow recombination keeps part.
+- Instability = pair pile-up: on a few links the current re-drives push over the ceiling each cycle, n grows until n ~ Qd
+  (f 0.2 Qd 1e7: n 9.6e6 at blowup; f 0.4 tau 20: 8.6e6 -> 1.2e7 at blowup). Bound from the step: plasma rate 2n/Qd plus
+  field rate must stay below the update (positivity of H: n/(2Qd) + 3/4 < 1 worst mode). Qd 1e8 / 1e9 stable at f 0.2
+  (light 0.03 / 0.02, all into current). So pair density needs its own ceiling n <~ Qd/2 -> where does the excess go? (same
+  destination question one level down).
+
+## Pair density ceiling (pairs3.py; runs/cap_*.log)
+nmax = cap x Qd per link. heat: a full link makes no new pairs, the excess field energy goes into its existing pairs' current
+(same exact solve, m limited). spill: full links pass excess pairs to x neighbours (half each way), target current solved so
+the books hold. Light out at 2400+ steps is NOT usable (periodic wrap); read books / current / nmax.
+- Cases that never pile up (f 0.4 tau 0, f 0.8 tau 20): nmax 3e4 / 1e4, cap never touched, identical to pairs2.
+- Pile-up cases (f 0.2 tau 0; f 0.4 tau 20; both blew up in pairs2):
+  heat: stable for cap 0.5 / 0.1 / 0.01, n held at the cap, books 1.00000-1.00008 (tau 20 lost 1e-3, accounted); f 0.2:
+  current holds 0.85 of the energy, light out 0.025 at 1200 (pairs absorb it and get hotter instead of denser).
+  spill (as built): blows up at cap 0.5 / 0.1 (f 0.2) and even 0.01 (f 0.2, 1200 steps): the interior of a full region cannot
+  pass pairs (neighbours full) and creation is not limited there -> n passes the cap. Stable at f 0.4 tau 20 cap 0.1 / 0.01.
+  A working spill needs transport through full regions (or creation limited too) -> not done.
+- Reading: the density ceiling with the excess going into the existing pairs' motion is enough to remove the pile-up
+  instability, exactly booked. Open: is pair speed J/n bounded (it now grows instead of n); spill/transport version.
+- Pair speed in heat mode (f 0.2, cap 0.1 / 0.01): max |J/n| 0.051 -> 0.055 / 0.053 over 2400 steps, median ~0.035 -> the
+  pairs do not run away in speed either; energy goes into the current spread over the held pairs.
+
+## Spill with transport (pairs3.py spill rewritten; runs/spill2_*.log)
+Links above the ceiling pass half their excess to each x neighbour every step, full or not (excess diffuses outward through
+full regions); creation unlimited; energy booked exactly (source keeps pair velocity, target current solved).
+- No rest cost, f 0.2 Qd 1e7: stable to 2400 at caps 0.1 / 0.01 / 0.001, books 1e-5..2e-4, but pair COUNT keeps growing at
+  0.1 / 0.01 (1.2e8 -> 1.6e9; 3.6e7 -> 6.4e7 -> 1.0e8) and n sits above the cap (diffusion lags creation); cap 0.1 blows up by
+  4800 (n 7e6 at 2400). Cap 0.001: 8e6 pairs, flat, n 1.3-1.4e4 (1.4x cap). Reason: pairs are free (rest 0), so moving
+  them out frees room for more -> unbounded count.
+- f 0.4 tau 20: stable all caps, books 1e-4 (lost 1e-3 accounted).
+- Rest cost rf 0.5 (pairs3 create previously ignored r -- fixed): everything stable to 4800, pair count bounded (1.5e7 / 2.2e7
+  / 8.3e6 for caps .1 / .01 / .001), rest holds .18-.49 of the energy, current .42-.74; at cap 0.1 n peaks 2.2e5 << cap, i.e.
+  the rest cost alone stops the pile-up (no cap needed); spill = heat there (no moves).
+- Reading: pile-up needs pairs to be free. A rest cost per pair is enough to bound density; with it the density ceiling and
+  spill are secondary. Spill spreads pairs ~x 413-2014 (light wraps the box by then; extent not clean).
+
+## Pairs on Kelvin (kpairs.py; runs/kp_f*.log)
+Kelvin coupled pair (C first, then push) + pair current: J updated with C from the old push, push gets -2J/w.
+Invariant H = |C|^2 + sum w p^2 - p.D^T C/2 + 2Jp + (2Qd/n)J^2 (float check with fixed plasma: drift 2.2e-16 / 2000 steps,
+current share 0.28). Same creation rule (per-link ceiling, exact J solve, rest r = rf 4 2N w per pair), S 100, Qd 1e7.
+Wave train along x, lam 32, sig 64, 1600 steps. Free per-link peaks: pol y: square-y 19922, hex 9906 (2:1); pol yz (45 deg
+in the transverse plane): hex and square all ~14050. Same field amplitude and ceiling (f x 19922) for both polarisations.
+
+| f | rf | pol y: light / current / rest | pol yz: light / current / rest |
+|---|---|---|---|
+| 1.2 | 0 | 0.63 / 0.34 / - | 0.99 / 0.01 / - |
+| 0.8 | 0 | 0.38 / 0.56 / - | 0.65 / 0.33 / - |
+| 0.4 | 0 | 0.08 / 0.74 / - | 0.17 / 0.75 / - |
+| 0.2 | 0 | 0.019 / 0.58 / - | 0.050 / 0.81 / - |
+| 0.8 | 0.5 | 0.36 / 0.35 / 0.23 | 0.63 / 0.20 / 0.16 |
+| 0.4 | 0.5 | 0.10 / 0.53 / 0.28 | 0.16 / 0.48 / 0.30 |
+
+- Survives geometry: books 1e-5 (lost <= 6e-6), light out falls with the ceiling like the cubic (f .8: .38 vs cubic .37;
+  f .4: .08 vs .11), rest cost holds .12-.30. f 0.2 Qd 1e7 did not blow up within 1600 steps here (not run long).
+- Orientation artefact (expected): with a per-link ceiling the threshold field depends on polarisation. Pol y loads the
+  square link 2x the hex links -> only square links make pairs; pol yz spreads load (max projection 1.41 instead of 2) ->
+  hex and square share, threshold 41 % higher field, f 1.2 almost transparent (0.99 vs 0.63). Same 41 % holds on the cubic
+  lattice (axis vs 45 deg). So a per-LINK ceiling is a stencil artefact; an observable-level rule needs the ceiling on a
+  site-level quantity (local field magnitude / energy density), which is isotropic by construction.
+
+## Site-level ceiling (siteceil.py; runs/site_*.log)
+Ceiling on the local field magnitude instead of each link. Cubic: |p_site| = sqrt(px^2+py^2+pz^2) over a cell's forward links.
+Kelvin: sqrt(sum over the 14 links touching the site of w p^2 / 32) (isotropic: sum w l l^T = 16 I); each link scaled by the
+smaller factor of its two end sites (forward-only ownership gave a 12 % left/right asymmetry -> symmetrised). Excess scaled
+off all links proportionally (direction kept), pairs + current by the same exact solve. Ceiling = f x free peak of the
+lattice's own measure. 1200 steps, Qd 1e7, S 100. Light out right (left within 0.02):
+
+| f | cubic link y / yz | cubic site y / yz | Kelvin link y / yz | Kelvin site y / yz |
+|---|---|---|---|---|
+| 1.2 | 0.649 / 0.945 | 0.649 / 0.644 | 0.625 / 0.989 | 0.697 / 0.698 |
+| 0.8 | 0.371 / 0.591 | 0.371 / 0.361 | 0.381 / 0.645 | 0.346 / 0.348 |
+| 0.4 | 0.114 / 0.200 | 0.114 / 0.105 | 0.082 / 0.169 | 0.102 / 0.099 |
+
+- Site ceiling removes the polarisation dependence on both lattices (<= 1-3 % vs 40-60 % per link), and cubic vs Kelvin agree
+  to ~5-10 % in light out. Books 1e-5 throughout.
+- Still stencil-dependent: the PAIR COUNT (sum of link tokens removed) -- cubic pol yz makes 1.5x the pairs of pol y for the
+  same light out; Kelvin splits hex/square by orientation. With a rest cost per link pair (rf 0.5, f 0.8) the rest share
+  then differs by polarisation (cubic .22 / .34, Kelvin .53 / .39) and light out by 4-7 %. -> pairs must be counted from the
+  site magnitude excess too (pair count and rest per site, current distributed over the links), not per link token.
+
+## Pairs counted per site (sitepairs.py; runs/sp_k_*.log)
+Site ceiling as siteceil.py; pairs at SITES: m = floor(site energy released / e0), e0 = 4L, link release split half to each
+end site; rest rf x e0 per pair (shared back to the links in proportion to their release); a link's plasma uses the mean pair
+count of its two end sites; released energy minus rest returned to the affected links' current (exact solve, books 1e-5).
+Scaled push rounded to even with a carried residue (truncation toward zero biased the count by the loaded links' sum w|p|:
+Kelvin pol y / yz 14 : 11.3 = 1.24, seen 1.23 -> carry cut the gap to 1.09).
+- Cubic (f 0.8 rf 0.5, 200 steps): pol y and yz identical: pairs 7.723e6 both, light 0.288 both, rest 0.596 both.
+- Kelvin (f 0.8, 400 steps), pol y vs yz:
+
+| lam | rf 0 light | rf 0 pairs y/yz | rf .5 light | rf .5 pairs y/yz | rf .5 rest |
+|---|---|---|---|---|---|
+| 16 | 0.32 / 0.34 | 1.43 | 0.33 / 0.35 | 1.13 | .29 / .25 |
+| 32 | 0.34 / 0.35 | 1.30 | 0.35 / 0.34 | 1.09 | .23 / .21 |
+| 64 | 0.13 / 0.12 | 1.28 | 0.13 / 0.11 | 1.10 | .28 / .25 |
+
+  Light out within 2-15 %, but the Kelvin pair COUNT stays 10-30 % polarisation-dependent and does not shrink with wavelength
+  (so not a resolution effect); transverse box 1 vs 2: identical per site (not the wrap). Global energies of the free wave are
+  isotropic to 1e-5 and the plasma response / current energy are isotropic analytically (sum l l^T = 8 I, sum w l l^T = 16 I),
+  so the source is in the creation bookkeeping (release attributed half to each end site; link n = mean of end sites; or
+  the repeated re-exceeding driven by the plasma). Open.
+
+## Kelvin pair-count anisotropy pinned (kdiag.py, kslab.py, kopt.py)
+- One creation pass on the same free state: pol y / yz identical (pairs 4.3696e5 / 4.3711e5). No plasma (Qd 1e12): identical
+  pair counts to 200 steps (4.724e6 both). Gap appears only with plasma acting (Qd 1e9 late, 1e7 from step ~20).
+- Linear plasma is isotropic: fixed pair profiles (uniform, slab, smooth slab; link n mean-of-ends or own; weighted or not)
+  transmit identically for y and yz (ratio 1.000), exact float books.
+- Weighting the plasma by link weight (J += n w p / Qd; invariant re-derived, 9e-16) made the gap WORSE (1.6-2.0) -> not it.
+- Cause: the CURRENT CREATED at a pair event. Each link's current is solved from that link's own released energy (sqrt of
+  energy -> nonlinear in the push pattern), so the link currents do not form a field pattern. Non-field (optical) share of J
+  right after the first creation: pol y 0.30, pol yz 0.64 (both stay there without plasma). With plasma this current drives
+  non-field push (2e-3 -> 2.4e-2 y, 1.3e-2 yz), which re-exceeds the ceiling differently -> pair count diverges.
+  Cubic has no non-field link patterns (3 links = 3 components) -> isotropic.
+- Fix (not built): the pair current as a site vector V (3 components), link currents its projection J_i = n (V.l_i)-type,
+  coupled through the site field reconstruction; energy solve per site for one scalar -> current is a field pattern by
+  construction.
+
+## Site-vector pair current (sitevec.py; runs/sv32_*.log)
+Pairs AND their current at sites: V = 3-vector per site; links feel l.(V_a + V_b) (push -= that), V += n F / Qd with
+F = sum over the 14 touching links of w l p; invariant term (Qd/n)|V|^2 + V.F (float, fixed pairs: drift 3e-16; wrong
+cross sign drifts 3.5e-2). Creation: site ceiling as before, m = max(1, floor(E/e0)) per site, new current along the removed
+field direction, ONE scalar per site solved exactly (current is a field pattern by construction). Site plasma is ~32x stiffer
+per pair (Qd 1e7 blew up everywhere) -> Qd 3.2e8 to match the per-link plasma. 400 steps, pol y vs yz:
+
+| case | light y / yz | pairs y / yz | rest y / yz | lost |
+|---|---|---|---|---|
+| lam 32 f .8 rf 0 | 0.311 / 0.311 | 2.484e6 / 2.484e6 | - | 1e-5 |
+| lam 32 f .8 rf .5 | 0.325 / 0.323 | 2.619e6 / 2.626e6 | .140 / .141 | 1e-5 |
+| lam 16 f .8 rf .5 | 0.344 / 0.344 | 6.865e6 / 6.864e6 | .181 / .181 | 2e-6 |
+| lam 64 f .8 rf 0 | 0.119 / 0.085 | 2.03e6 / 1.94e6 | - | 2e-3 / 7e-5 |
+| lam 64 f .8 rf .5 | 0.089 / 0.081 | 2.28e6 / 2.22e6 | .146 / .143 | 2e-5 |
+| lam 32 f 1.2 rf 0 / .5 | 0.671 / 0.680, 0.671 / 0.671 | 8.24e5 / 8.49e5, 9.07e5 both | .073 both | 1e-5 |
+| lam 32 f .4 rf 0 | 0.141 / 0.146 | 6.33e7 / 5.86e7 | - | 1-2e-2 |
+| lam 32 f .4 rf .5 | 0.127 / 0.146 | 1.20e7 / 1.27e7 | .321 / .339 | 4e-3 / 1e-2 |
+| lam 16 f .8 rf 0 | blows up both (pile-up without rest cost) | | | |
+
+- Pair-count gap 10-43 % (per-link current) -> 0-8 %; most cases identical to 3-4 digits. Remaining gaps sit where "lost"
+  is large (1e-3..2e-2: energy the site solve could not place -- disc < 0 or current rounding at dense pairs), i.e. a
+  bookkeeping limit, not the lattice.
+- Confirms the diagnosis: the anisotropy came from the created current not being a field pattern.
+
+## Dense-pair energy placement (sitevec.py fallback; runs/sv32b_*.log)
+All "lost" was disc < 0 (target below the minimum along the removed-field direction; rounding only 2e-6). Fallback: solve
+along the line to the site's minimum-energy current V* = -F/(2Qd/n). f .4: lost 1.4e-2 -> 2e-6 / 2e-5 (2 of 380 sites
+impossible). Rerun, 400 steps (1200 marked):
+- lost <= 1e-4 everywhere, books 1.0000x.
+- With rest cost, pol y / yz: lam 16: 6.865e6 / 6.864e6 pairs, light .344 both; lam 32: 2.619 / 2.626e6, .325 / .323;
+  f 1.2: identical; f .4: 1.09 / 1.19e7 at 400, 1.94 / 1.87e7 at 1200 (4 %), light .186 / .178; lam 64 pairs 2.28 / 2.22e6.
+- Without rest cost (free pairs): f .4 pairs 5.1 / 7.1e7 (light .154 / .144); lam 16 pol yz blows up (pile-up), pol y not
+  -> pair COUNT is ill-defined when pairs are free; with a rest cost it is isotropic to ~0-5 %.
+- lam 64 light out (.118 / .085) is a measurement artefact: packet sigma 128 > the 20-cell offset of the "out" regions.
+
+Philip (end of session): compensation is expected in a coarse model; where the substrate is computationally irreducible a
+coarse rule can only approximate without the correct number of discrete states. -> site ceiling, rest cost, minimum-energy
+fallback, remainder carry, finer current units are compensations, not defects; judge them by exact books, survival across
+approximations, and shrinking with state count.
+
+## Resolution / depth convergence (converge.py, runs/conv/)
+Site-vector pair rule (Kelvin), r = resolution factor: lam 16r, sigma 32r, box 1280r, steps 1200r, Qd x4 per doubling (plasma
+rate fixed per wavelength), push depth fixed (peak ~1.8e4). Light out measured beyond +-212r (no wrap). Python r = 1..16
+done (r 12 / 24 / 32 Python too); f .8 settles: light .879 .884 .859 .840 .847 .841 .8415 (r 1,2,3,4,6,8,16), rest .049 ->
+.0280 (converged by r 8), pairs/length 2.54 -> 1.44e5. f .4 still drifting at r 16 (light .256 .260 .266 r 4,8,16; rest .135
+.133 .124) at every depth -> discretisation, not counts.
+Depth (push amplitude x0.1 / x1 / x10): books drift ~ 5e3 r / K^2 (r^1.0 at fixed K, K^-2 at fixed r) = 300 x cells per
+wavelength / K^2; at K 1.8e3 count error overtakes discretisation from r 8 (light .819, spurious mid field .027).
+
+## C++ pair step (continuous lattice, repo working tree, NOT committed)
+inc/eq/core/data/lattice/continuous/adaptive_lattice.hpp: ClusterAnchors::Pair + AdaptiveLattice::set_pair / step_pair /
+pair_energy / pair_kinetic (PairGeo tables: 7 forward links = faces 7 6 5 4 9 11 13, 12 triangle legs from kelvinpair.LEGS);
+src/eq/lattice.cpp bindings set_pair, set_pair_state, pair_array, pair_stats, step_pair. Five threaded passes per step
+(C + V, p, site magnitude, scaled links, site solve). Originals saved here as *.orig. Build: mkn build -dKOqp mod_lattice -x
+mpi -g 0 -W 9 -t 8. Driver cpppair.py (CppPair; box P = (2nx, 2T, 2T), d1 = sqrt3 -> integer positions).
+- Bit-exact vs sitevec.py: p, C, V, ns all identical to 1200 steps incl. creation (f .8 / .4 / 1.2, rf .5, pol y / yz);
+  rf 0 f .4 blows up in both (pile-up), diverging only after overflow. Small box 17-25x faster; cconverge.py reproduces the
+  Python sweep values exactly (r 1 / 2 / 8).
+- C++ sweep (cpp_A/B.log, pol y, ampf 1): f .8 light .8423 .8415 .8413 .8425 .8370 .8438 (r 12 16 24 32 48 64) -> .842 +-.003.
+  f .4 .2571 .2718 .2636 .2758 .2535 .2391; from r 48 count failure: lost 1.4e-3 / 2.2e-3, middle .014 / .017, r 64 max
+  pairs/site 2.1e6 (20x elsewhere) -> fixed depth runs out of counts (books ~ r/K^2), needs deeper push.
+- Launch-phase sweep (phase.log, shift in cells): exact period 1 cell, 1/4 <-> 3/4 mirror L/R, books identical. Phase spread
+  f .4 .022 .014 .012 (r 4 8 16, ~r^-0.4), f .8 .010 .012 .007. Phase averages f .8 .8449 .8427 .8412, f .4 .2580 .2561 .2660.
+  The scatter vs r is launch phase (context the coarse rule does not carry), not noise.
+- Not the whole-pair quantum: Mq 16 / 256 (pair quantum split, set_pair Mq) leaves the phase spread unchanged (r 4 identical).
+  Not the reference: free run moves 1e-5 with shift. Remaining suspect: the sharp site clip.
+- Soft ceiling (set_pair band b): out/ceil = x below 1-b, (1-b) + b tanh((x-1+b)/b) above (C1, saturates at ceil); b 0 still
+  bit-exact vs Python. Running: band .1 / .3 phase sweep; f .4 r 32 48 64 at ampf 10.
+- Deep push (ampf 10, K 1.8e5) f .4: light .2675 .2647 .2720 (r 32 48 64), books 4-6e-6, middle .003 .010 .001 -> the r 48/64
+  ampf 1 drop (.2535 .2391) was count failure. f .4 sits at .267 +-.004, inside the phase spread (~.012 at r 16).
+- Soft band WORSE (band0.1/0.3.log): light f .8 b .1 .813 .790 .724 (r 4 8 16, still falling), b .3 .59 .56 .54; phase spread
+  not reduced (b .1 r 16 f .8 .724-.762); field stuck in the middle .03-.12; lost up to 5.6e-3. Confounded: knee at (1-b) ceil
+  lowers the effective cap, and every lightly clipped site still makes >= 1 whole pair. Not a test of sharpness yet.
+- Rounded knee (cap unchanged, C1 quadratic corner over +-b/2, Mq 256; knee0.1/0.3.log) ALSO worse: f .8 light .834 .795 .795
+  (b .1, r 4 8 16) and .745 .740 .708 (b .3) vs hard .840 .841 .842; rest .036 / .053 vs .028; middle field up to .07 / .12;
+  phase spread not reduced (b .1 r 16 f .4 .213-.253 vs hard .259-.270). Any clipping below the cap traps field in the middle
+  (sub-cap sites trimmed every step). Smoothing the clip is not the compensation; the hard clip is the best behaved rule so far.
+  Phase dependence (+-.006 at r 16) stays unexplained; candidates left: even-rounding of the scaled push, Rs carry start.
+- Phase spread split (shifts 0 .25 .5 both directions; seed*.log = Rs carry seeded pseudo-random, phase_deep = ampf 10):
+  r 4: identical in all (f .8 .010, f .4 .022; deep identical to 4 digits) -> pure lattice geometry at low r.
+  deep push (finer rounding): spread f .8 .010 .012 .0027, f .4 .022 .0044 .0107 (r 4 8 16) vs ampf 1 .010 .012 .0067 /
+  .022 .014 .0124 -> at r >= 8 part of the spread is count granularity.
+  seeded carry (ampf 1): spread up to .03, mean down (f .8 r 16 .833-.836 vs .841), middle field up to .046 -> the carry
+  state is a hidden degree of freedom whose weight grows with r at fixed depth (same as books ~ r/K^2); zero carry start is
+  the favourable special case. Two parts: geometric (falls with r) + count (grows with r/K^2, removed by depth).
+  Coarse observable = deep push + phase average: f .8 .8405 +-.0014, f .4 .265 +-.005 at r 16.
