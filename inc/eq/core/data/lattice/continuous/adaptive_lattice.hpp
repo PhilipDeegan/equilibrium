@@ -210,11 +210,12 @@ struct ClusterAnchors {
     double ceil = 0.0, Qd = 1.0, e0 = 0.0, rr = 0.0;
     std::int64_t S = 100, Qi = 1, Mq = 1, iD = 0, iC = 0;
     bool kc = false;
+    std::int64_t wF = 0, wG = 0;
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
-    std::vector<double> Re, Rs, sc, pc, rel, F0, F1, g, tmp;
+    std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
     std::vector<std::int64_t> pcs, ks, Rsi;
   } pair;
 
@@ -934,6 +935,9 @@ struct AdaptiveLattice {
     static constexpr int LV[7][3] = {{1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1},
                                      {2, 0, 0}, {0, 2, 0},  {0, 0, 2}};
     static constexpr std::int64_t W[7] = {3, 3, 3, 3, 1, 1, 1};
+    static constexpr int NT[12][3] = {{0, -1, 1}, {0, 1, 1},   {0, -1, -1}, {0, 1, -1},
+                                      {1, 0, -1}, {-1, 0, -1}, {1, 0, 1},   {-1, 0, 1},
+                                      {-1, 1, 0}, {1, 1, 0},   {-1, -1, 0}, {1, -1, 0}};
     static constexpr int LEG_I[12][3] = {{3, 0, 4}, {2, 1, 4}, {1, 2, 4}, {0, 3, 4},
                                          {2, 0, 5}, {3, 1, 5}, {1, 3, 5}, {0, 2, 5},
                                          {1, 0, 6}, {3, 2, 6}, {2, 3, 6}, {0, 1, 6}};
@@ -972,7 +976,7 @@ struct AdaptiveLattice {
 
   void set_pair(AdaptiveCellCluster& cl, double ceil, std::int64_t Qd, std::int64_t S, double rf,
                 std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0, std::int64_t iD = 0,
-                bool kc = false) {
+                bool kc = false, std::int64_t wF = 0, std::int64_t wG = 0) {
     auto& an = anchors(cl);
     auto const L = cl.leaf_indices.size();
     for (std::size_t j = 0; j < L; ++j)
@@ -997,6 +1001,9 @@ struct AdaptiveLattice {
     q.g.assign(7 * L, 0.0), q.tmp.assign(3 * L, 0.0), q.pcs.assign(7 * L, 0);
     q.ks.assign(L, iD), q.Rsi.assign(7 * L, 0);
     q.kc = kc, q.Re.assign(L, 0.0);
+    if (wF < 0 || wG < 0 || (wF + wG > 0 && (iD > 0 || band > 0)))
+      throw std::invalid_argument("set_pair: wF, wG >= 0; invariant clip takes no iD or band");
+    q.wF = wF, q.wG = wG, q.ms.assign(L, 0.0);
     if (seed != 0)
       for (std::size_t a = 0; a < q.Rs.size(); ++a) {
         std::uint64_t z = seed * 0x9E3779B97F4A7C15ull + a * 0xBF58476D1CE4E5B9ull;
@@ -1128,6 +1135,40 @@ struct AdaptiveLattice {
             auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
             double const pv = static_cast<double>(q.p[7 * jb + i]);
             m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
+          }
+          if (q.wF + q.wG > 0) {
+            __int128 P[3] = {0, 0, 0}, B[3] = {0, 0, 0};
+            for (int i = 0; i < 7; ++i) {
+              auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              __int128 const both = q.p[7 * j + i] + q.p[7 * jb + i];
+              for (int c = 0; c < 3; ++c) P[c] += G::W[i] * G::LV[i][c] * both;
+            }
+            for (int t = 0; t < 12; ++t)
+              for (int c = 0; c < 3; ++c) B[c] += G::NT[t][c] * q.C[12 * j + t];
+            __int128 const P2 = P[0] * P[0] + P[1] * P[1] + P[2] * P[2];
+            __int128 const B2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
+            __int128 const PB = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
+            auto const ld = [](__int128 v) { return static_cast<long double>(v); };
+            long double const Fv = ld(P2 - 8 * B2) / 2, G2 = 8 * ld(PB) * ld(PB);
+            long double const Qv = q.wF * Fv * Fv + q.wG * G2;
+            long double const c4 = static_cast<long double>(q.ceil) * q.ceil * q.ceil * q.ceil;
+            q.ms[j] = static_cast<double>(std::sqrt(std::sqrt(Qv)));
+            if (Qv <= c4) {
+              q.sc[j] = 1.0;
+              continue;
+            }
+            long double const a = q.wF * ld(P2) * ld(P2) / 4;
+            long double const b = -2 * q.wF * ld(P2) * ld(B2) + 8 * q.wG * ld(PB) * ld(PB);
+            long double const c0 = 16 * q.wF * ld(B2) * ld(B2) - c4;
+            long double u = 0;
+            if (a > 0) {
+              long double const disc = b * b - 4 * a * c0;
+              u = disc >= 0 ? (-b + std::sqrt(disc)) / (2 * a) : -b / (2 * a);
+            } else if (b > 0) {
+              u = -c0 / b;
+            }
+            q.sc[j] = static_cast<double>(std::sqrt(std::clamp<long double>(u, 0, 1)));
+            continue;
           }
           if (q.iD > 0) {
             __int128 mi = 0;

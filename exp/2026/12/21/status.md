@@ -261,3 +261,42 @@ Pooled over 4 rounding variants x 3 phases x 2 ends:
   r 16: f .8 .8405 +- .0013, f .4 .2646 +- .0036; r 32: f .8 .8422 +- .0022, f .4 .2692 +- .0043.
 Reading: at f .4 the outcome depends on the rounding context below one count; the coarse observable is the pooled
 mean (spread ~.004), as with the launch phase. f .4 mean still rises r 16 -> 32 (.265 -> .269).
+
+## Counter-propagating pulses, polarisation (pol.py, runs/pol/r4.log)
+Two launches at x0 -+ 1200 (r 4), free until the halves separate (1200 steps), outer halves zeroed, then the clip
+(ceil = f x single travelling peak 89459) for 4800 steps. f > 1: single pulses never clip (singles 1.0000), so all
+loss is from the meeting. Interaction loss (1 - pair out / free pair out):
+| f | y:y | y:-y | y:yz (45) | y:z (crossed) |
+|---|---|---|---|---|
+| 1.1 | .672 | .580 | .534 | .345 |
+| 1.3 | .481 | .443 | .423 | .082 |
+| 1.5 | .347 | .300 | .178 | 0 |
+| 1.7 | .156 | .158 | .050 | 0 |
+| 1.9 | .019 | .022 | 0 | 0 |
+Cut-offs follow the peak of |a + b| over the overlap: crossed sqrt 2 (1.41), 45 deg sqrt(2 + sqrt 2) = 1.85, parallel 2.
+Books 1 +- 3e-6.
+Reading: the clip sees only the site magnitude of p, so (1) parallel > crossed, the reverse of the EH order
+(crossed : parallel = 7 : 4); (2) a threshold, not a smooth amplitude^4 onset; (3) a single pulse self-clips
+(light out .84 at f .8), while EH has no single-wave self-interaction. All three point at the clip's argument:
+a quantity that vanishes for one travelling pulse (p sector vs C sector balance, plus their alignment) is the EH analogue.
+
+## Invariant clip (set_pair wF, wG; inv.py, pol.py --w; runs/pol/inv*_r4.log)
+Site vectors from the rule's own state: P = sum_i W_i LV_i (p_j,i + p_jb,i), B = sum_t NT_t C_j,t with NT the 12
+triangle normals halved (all |n|^2 = 8 -> small-integer vectors). Single travelling pulse: sum|P|^2 / sum|B_unit|^2 =
+16.059 (r 2), 16.015 (r 4): -> 16 as 1/r^2, i.e. exactly 8 with the integer normals. Balance F = (P^2 - 8 B^2)/2,
+alignment G^2 = 8 (P.B)^2. Single pulse: G = 0 exactly, max|F| .067 (r 2) .034 (r 4) of the meeting scale (-> 0 as 1/r).
+Parallel meeting: F ~ 1, G = 0. Crossed meeting: G ~ 1, F .05/.024. The two EH invariants appear unasked.
+Clip: site clips when wF F^2 + wG G^2 > ceil^4; p scaled by s, s^2 the largest root of the quadratic in s^2.
+Ceil = f x peak over the free y:y meeting. Interaction loss at r 4:
+| f | 1:1 y:y | y:-y | y:yz | y:z | 4:7 y:y | y:-y | y:yz | y:z |
+|---|---|---|---|---|---|---|---|---|
+| .3 | .896 | .907 | .899 | .888 | .904 | .927 | .892 | .905 |
+| .5 | .810 | .780 | .680 | .621 | .804 | .799 | .710 | .731 |
+| .7 | .427 | .429 | .341 | .349 | .395 | .405 | .418 | .485 |
+| .9 | .031 | .049 | .044 | .065 | .032 | .048 | .110 | .191 |
+| 1.1 | | | | | 0 | 0 | 0 | .017 |
+Single pulses pass untouched from f .3 (single peak .130 of the meeting at r 4, .185 at r 2: -> 0 as 1/sqrt r);
+at f .1 they self-clip (light out .19). Books 1 +- 3e-6. Bit-exact vs sitevec.py with wF = wG = 0.
+4:7 puts crossed above parallel near the cut-off (cut-offs 1 vs (7/4)^(1/4) = 1.149): the EH order, but the
+weights are inputs here. Derived: the F/G split, beta = 8, single-pulse transparency as r grows.
+Still a threshold, not the EH weak-field amplitude^4 onset.
