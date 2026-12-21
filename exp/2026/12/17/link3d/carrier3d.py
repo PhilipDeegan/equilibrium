@@ -55,20 +55,42 @@ def main():
     At = seed_A(bpos, lb, n, a.R, a.w, 1.0, 0.0)
     Apl = seed_A(bpos, lb, n, a.R, a.w, 0.0, 1.0)
     st, sp_ = np.sqrt(1 / eB(At)), np.sqrt(1 / eB(Apl))
-    A = {"linked": np.sqrt(a.Etot / 2) * (st * At + sp_ * Apl), "mirror": np.sqrt(a.Etot / 2) * (st * At - sp_ * Apl),
-         "tor": np.sqrt(a.Etot) * st * At, "pol": np.sqrt(a.Etot) * sp_ * Apl}[a.kind]
+    A = {
+        "linked": np.sqrt(a.Etot / 2) * (st * At + sp_ * Apl),
+        "mirror": np.sqrt(a.Etot / 2) * (st * At - sp_ * Apl),
+        "tor": np.sqrt(a.Etot) * st * At,
+        "pol": np.sqrt(a.Etot) * sp_ * Apl,
+    }[a.kind]
     B = C @ A
     Bp = B.copy()
     D = np.zeros_like(A)
     J = np.zeros_like(A)
     rng = np.random.default_rng(1)
-    region = (np.linalg.norm(cen, axis=1) < a.R + a.wc + 2)
+    region = np.linalg.norm(cen, axis=1) < a.R + a.wc + 2
 
     def vec_b(f):
-        return np.stack([np.bincount(site_b, weights=f * lb[:, k], minlength=N3) for k in range(3)], 1) / 2
+        return (
+            np.stack(
+                [
+                    np.bincount(site_b, weights=f * lb[:, k], minlength=N3)
+                    for k in range(3)
+                ],
+                1,
+            )
+            / 2
+        )
 
     def vec_p(f):
-        return np.stack([np.bincount(site_p, weights=f * Ap[:, k], minlength=N3) for k in range(3)], 1) / 3
+        return (
+            np.stack(
+                [
+                    np.bincount(site_p, weights=f * Ap[:, k], minlength=N3)
+                    for k in range(3)
+                ],
+                1,
+            )
+            / 3
+        )
 
     def report():
         eE = 0.5 * (D**2).sum()
@@ -76,13 +98,23 @@ def main():
         eK = 0.5 * (J[has] ** 2 / wp2[has]).sum()
         dB = np.bincount(site_p, weights=0.5 * B**2, minlength=N3)
         dall = dB + np.bincount(site_b, weights=0.5 * D**2, minlength=N3)
-        return eE, eM, eK, dB[region].sum(), dall[region].sum() / dall.sum(), (vec_b(A) * vec_p(B)).sum()
+        return (
+            eE,
+            eM,
+            eK,
+            dB[region].sum(),
+            dall[region].sum() / dall.sum(),
+            (vec_b(A) * vec_p(B)).sum(),
+        )
 
     steps = int(round(a.t / dt))
     ev_ = int(round(a.every / dt))
-    print(f"carrier3d: Kelvin lattice {n}^3 periodic, linear lossless; imposed carriers (cold, collisionless: dJ/dt = wp2 E, wp2 {a.wp2}, "
-          f"{a.shape} wc {a.wc}, skin depth ~ {np.sqrt(1.5 / a.wp2):.2f}), J = 0 at start; seed {a.kind} tube R {a.R} w {a.w}, E {a.Etot}; "
-          f"kick at t {a.kick} | setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"carrier3d: Kelvin lattice {n}^3 periodic, linear lossless; imposed carriers (cold, collisionless: dJ/dt = wp2 E, wp2 {a.wp2}, "
+        f"{a.shape} wc {a.wc}, skin depth ~ {np.sqrt(1.5 / a.wp2):.2f}), J = 0 at start; seed {a.kind} tube R {a.R} w {a.w}, E {a.Etot}; "
+        f"kick at t {a.kick} | setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     E00 = None
     for s in range(1, steps + 1):
         Eb = D
@@ -92,15 +124,23 @@ def main():
         Bp = B.copy()
         B -= dt * (C @ D)
         if a.kick > 0 and abs(s * dt - a.kick) < dt / 2:
-            D += a.kamp * np.sqrt(2 * a.Etot / D.size) * rng.standard_normal(D.size) * has
+            D += (
+                a.kamp
+                * np.sqrt(2 * a.Etot / D.size)
+                * rng.standard_normal(D.size)
+                * has
+            )
         if s == 1:
             eE, eM, eK, _, _, h0 = report()
             E00 = eE + eM + eK
         if s % ev_ == 0:
             eE, eM, eK, mreg, fin, hel = report()
             tot = eE + eM + eK
-            print(f"  t {s * dt:7.1f}: magnetic {eM / E00:.4f} (in region {mreg / E00:.4f}) electric {eE / E00:.4f} carrier {eK / E00:.4f} | "
-                  f"region share {fin:.4f} | helicity/E0 {hel / E00:+.4f} | total/E0 {tot / E00:.6f} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {s * dt:7.1f}: magnetic {eM / E00:.4f} (in region {mreg / E00:.4f}) electric {eE / E00:.4f} carrier {eK / E00:.4f} | "
+                f"region share {fin:.4f} | helicity/E0 {hel / E00:+.4f} | total/E0 {tot / E00:.6f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

@@ -1,14 +1,25 @@
 import argparse
 import time
+
 import numpy as np
-from tokens import propagate, xmom
 from costly import choose
-from tokstream import piston
 from saha import SCAT
+from tokens import propagate, xmom
+from tokstream import piston
 
 VEC = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
-MOM = np.array([[sum(VEC[i] for i in range(6) if (s >> i) & 1)] for s in range(64)]).reshape(64, 3) if False else np.array(
-    [sum((VEC[i] for i in range(6) if (s >> i) & 1), np.zeros(3, int)) for s in range(64)])
+MOM = (
+    np.array(
+        [[sum(VEC[i] for i in range(6) if (s >> i) & 1)] for s in range(64)]
+    ).reshape(64, 3)
+    if False
+    else np.array(
+        [
+            sum((VEC[i] for i in range(6) if (s >> i) & 1), np.zeros(3, int))
+            for s in range(64)
+        ]
+    )
+)
 SINV = np.zeros(64, dtype=np.uint8)
 SINV[SCAT] = np.arange(64, dtype=np.uint8)
 
@@ -62,7 +73,7 @@ def main():
     for i in range(6):
         S |= bits[..., i].astype(np.uint8) << i
     nsite = S.size
-    nc = int(round(nsite / a.d ** 3))
+    nc = int(round(nsite / a.d**3))
     idx = np.sort(rng.choice(nsite, nc, replace=False))
     cap = None if a.cap < 0 else a.cap
     F = Field(S, idx, cap)
@@ -71,13 +82,16 @@ def main():
     G = Field(F.S.copy(), idx, cap)
     G.P = F.P.copy()
     X1 = np.zeros(sh, dtype=bool)
-    X1[a.x0:a.x0 + a.w] = True
+    X1[a.x0 : a.x0 + a.w] = True
     moved = piston(F.S, X1, True)
     p0 = int(xmom(F.S).sum() - xmom(G.S).sum())
-    print(f"carriers: costly background fill {a.p}, {nc} carriers at random sites (density {nc / nsite:.2e}, mean spacing {a.d}), "
-          f"capacity {'unlimited' if cap is None else cap} (capture = turn tokens one step along the direction cycle; at capacity "
-          f"release or reject, whichever lowers the store); settled {a.settle}; pulse {moved} tokens turned, extra x-push {p0}; "
-          f"{time.time() - t0:.0f} s", flush=True)
+    print(
+        f"carriers: costly background fill {a.p}, {nc} carriers at random sites (density {nc / nsite:.2e}, mean spacing {a.d}), "
+        f"capacity {'unlimited' if cap is None else cap} (capture = turn tokens one step along the direction cycle; at capacity "
+        f"release or reject, whichever lowers the store); settled {a.settle}; pulse {moved} tokens turned, extra x-push {p0}; "
+        f"{time.time() - t0:.0f} s",
+        flush=True,
+    )
     for k in range(1, a.n + 1):
         F.step()
         G.step()
@@ -86,8 +100,11 @@ def main():
             front = (a.x0 + a.w // 2 + k) % a.Lx
             win = np.arange(front - a.win, front + a.win + 1) % a.Lx
             held = int(F.P[:, 0].sum() - G.P[:, 0].sum())
-            print(f"  step {k}: front {dp[win].sum() / p0:.4f}, in tokens elsewhere {(dp.sum() - dp[win].sum()) / p0:.4f}, held by "
-                  f"carriers {held / p0:.4f}, total {(dp.sum() + held) / p0:.4f}", flush=True)
+            print(
+                f"  step {k}: front {dp[win].sum() / p0:.4f}, in tokens elsewhere {(dp.sum() - dp[win].sum()) / p0:.4f}, held by "
+                f"carriers {held / p0:.4f}, total {(dp.sum() + held) / p0:.4f}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

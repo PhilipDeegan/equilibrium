@@ -1,4 +1,5 @@
 import argparse
+
 import numpy as np
 from pairq3 import Field, band, launch
 
@@ -6,7 +7,7 @@ from pairq3 import Field, band, launch
 def run(d, sigma, cap, sh, n, K, seed):
     F = Field(sh, 100000)
     if d:
-        F.carriers(np.random.default_rng(seed).random(sh) < 1 / d ** 3, sigma, cap)
+        F.carriers(np.random.default_rng(seed).random(sh) < 1 / d**3, sigma, cap)
     x0 = sh[0] // 2
     launch(F, band(sh, 0, K, 6, x0))
     amps = []
@@ -34,16 +35,25 @@ def main():
     sh = (1536, 8, 8)
     cap = None if a.cap < 0 else a.cap
     base, _, _ = run(0, 0, None, sh, a.n, a.K, a.seed)
-    print(f"cond: coherent pulse amplitude (rms of the plane-averaged pattern over the pulse window) after crossing carriers; carriers at random sites move "
-          f"push into their store by sigma per step (conduction), store cap {cap if cap is not None else 'unlimited'} (full = rejects further intake, gives back when the field reverses); no-carrier amplitude {base[0]:.1f} -> {base[-1]:.1f}; prediction for the coherent part (uniform "
-          f"conduction f*sigma): amplitude x exp(-f*sigma*steps/2)", flush=True)
+    print(
+        f"cond: coherent pulse amplitude (rms of the plane-averaged pattern over the pulse window) after crossing carriers; carriers at random sites move "
+        f"push into their store by sigma per step (conduction), store cap {cap if cap is not None else 'unlimited'} (full = rejects further intake, gives back when the field reverses); no-carrier amplitude {base[0]:.1f} -> {base[-1]:.1f}; prediction for the coherent part (uniform "
+        f"conduction f*sigma): amplitude x exp(-f*sigma*steps/2)",
+        flush=True,
+    )
     for d in [int(x) for x in a.ds.split(",")]:
         for s in [float(x) for x in a.sigmas.split(",")]:
             amps, f, held = run(d, s, cap, sh, a.n, a.K, a.seed)
             rel = [amps[i] / base[i] for i in range(len(amps))]
             pred = [np.exp(-f * s * 100 * (i + 1) / 2) for i in range(len(amps))]
-            print(f"  d {d} (f {f:.4f}) sigma {s}: amplitude / no-carrier at steps 100..{a.n}: " + " ".join(f"{r:.3f}" for r in rel)
-                  + "  | uniform-conduction prediction: " + " ".join(f"{p:.3f}" for p in pred) + f" | held |push| {held}", flush=True)
+            print(
+                f"  d {d} (f {f:.4f}) sigma {s}: amplitude / no-carrier at steps 100..{a.n}: "
+                + " ".join(f"{r:.3f}" for r in rel)
+                + "  | uniform-conduction prediction: "
+                + " ".join(f"{p:.3f}" for p in pred)
+                + f" | held |push| {held}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

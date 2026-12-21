@@ -1,4 +1,5 @@
 import argparse
+
 import numpy as np
 from ehlat import curl, curlT
 
@@ -34,16 +35,21 @@ def main():
     r0 = m / 2 - 10
     damp = 0.3 * np.clip((r - r0) / 8, 0, 1) ** 2 * a.open
     fac = np.exp(-damp * dt)
-    beta = a.beta * om0 ** 2 * a.det / a.qe ** 2 * 4 / 3
-    print(f"exch: linear bond/loop lattice m {m} with absorbing outer shell (r > {r0:.0f}); emitter + two receivers (each "
-          f"{len(zs)} bonds along z, antenna coupling {a.kap}) in a line across the polarization, spacing {a.d}; resonance "
-          f"{om0:.3f} (lambda {a.lam}); emitter starts holding amplitude {a.qe}; receivers start detuned +{a.det:.0%} (squared "
-          f"freq) with softening beta {beta:.3g} (x{a.beta}: resonant at amplitude {a.qe}), stabiliser b6 {a.b6}", flush=True)
+    beta = a.beta * om0**2 * a.det / a.qe**2 * 4 / 3
+    print(
+        f"exch: linear bond/loop lattice m {m} with absorbing outer shell (r > {r0:.0f}); emitter + two receivers (each "
+        f"{len(zs)} bonds along z, antenna coupling {a.kap}) in a line across the polarization, spacing {a.d}; resonance "
+        f"{om0:.3f} (lambda {a.lam}); emitter starts holding amplitude {a.qe}; receivers start detuned +{a.det:.0%} (squared "
+        f"freq) with softening beta {beta:.3g} (x{a.beta}: resonant at amplitude {a.qe}), stabiliser b6 {a.b6}",
+        flush=True,
+    )
     for eps in [float(s) for s in a.eps.split(",")]:
         sh = (m, m, m)
         A = [np.zeros(sh) for _ in range(3)]
         v = [np.zeros(sh) for _ in range(3)]
-        om2 = np.array([om0 ** 2, om0 ** 2 * (1 + a.det * (1 - eps)), om0 ** 2 * (1 + a.det * (1 + eps))])
+        om2 = np.array(
+            [om0**2, om0**2 * (1 + a.det * (1 - eps)), om0**2 * (1 + a.det * (1 + eps))]
+        )
         bet = np.array([0.0, beta, beta])
         q = np.zeros(3)
         qd = np.array([om0 * a.qe, 0.0, 0.0])
@@ -52,25 +58,30 @@ def main():
         om2b = om2.copy()
         c2 = dt * dt * a.kap * a.kap * w / 4
         lost = 0.0
+
         def eosc():
-            return 0.5 * qd ** 2 + 0.5 * om2 * q ** 2 + bet * q ** 4 / 4 + a.b6 * q ** 6 / 6
+            return 0.5 * qd**2 + 0.5 * om2 * q**2 + bet * q**4 / 4 + a.b6 * q**6 / 6
+
         E0 = eosc().sum()
         hist = []
         nsteps = int(a.T / dt)
         for s in range(nsteps):
             C = curlT(curl(A))
-            F = om2 * q + bet * q ** 3 + a.b6 * q ** 5
+            F = om2 * q + bet * q**3 + a.b6 * q**5
             ve = np.array([v[2][i, j, zs].sum() for i, j in sites])
             ce = np.array([C[2][i, j, zs].sum() for i, j in sites])
-            qn = (qd * (1 - 0.5 * g * dt - c2) + dt * (-F - a.kap * w * (ve - 0.5 * dt * ce))) / (1 + 0.5 * g * dt + c2)
+            qn = (
+                qd * (1 - 0.5 * g * dt - c2)
+                + dt * (-F - a.kap * w * (ve - 0.5 * dt * ce))
+            ) / (1 + 0.5 * g * dt + c2)
             qm = 0.5 * (qn + qd)
-            kept += g * qm ** 2 * dt
+            kept += g * qm**2 * dt
             if a.ks > 0:
                 fr = np.clip(kept / (a.ks * E0), 0, 1)
-                eo = 0.5 * om2 * q ** 2
-                om2 = om0 ** 2 + (om2b - om0 ** 2) * (1 - fr)
-                om2[0] = om0 ** 2
-                kept += eo - 0.5 * om2 * q ** 2
+                eo = 0.5 * om2 * q**2
+                om2 = om0**2 + (om2b - om0**2) * (1 - fr)
+                om2[0] = om0**2
+                kept += eo - 0.5 * om2 * q**2
             qd = qn
             for d in range(3):
                 v[d] -= dt * C[d]
@@ -90,12 +101,19 @@ def main():
         e = eosc() / E0
         kp = kept / E0
         peak = np.max(np.array(hist), axis=0)
-        print(f"  eps {eps:+.3f} (receiver 1 detuned {a.det * (1 - eps):.3f}, receiver 2 {a.det * (1 + eps):.3f}): final holds "
-              f"emitter {e[0]:.3f}, R1 holds {e[1]:.3f} kept {kp[1]:.3f}, R2 holds {e[2]:.3f} kept {kp[2]:.3f}; R1 share of kept "
-              f"{kp[1] / max(kp[1] + kp[2], 1e-300):.3f}; lost outward {lost / E0:.3f}, in field {Ef / E0:.3f}, balance "
-              f"{e.sum() + kp.sum() + (lost + Ef) / E0 - 1:+.1e}; "
-              f"peak R1 {peak[1]:.3f} R2 {peak[2]:.3f}", flush=True)
-        print("     kept every 50 (-, R1, R2): " + " ".join(f"{h[0]:.2f}/{h[1]:.2f}/{h[2]:.2f}" for h in hist), flush=True)
+        print(
+            f"  eps {eps:+.3f} (receiver 1 detuned {a.det * (1 - eps):.3f}, receiver 2 {a.det * (1 + eps):.3f}): final holds "
+            f"emitter {e[0]:.3f}, R1 holds {e[1]:.3f} kept {kp[1]:.3f}, R2 holds {e[2]:.3f} kept {kp[2]:.3f}; R1 share of kept "
+            f"{kp[1] / max(kp[1] + kp[2], 1e-300):.3f}; lost outward {lost / E0:.3f}, in field {Ef / E0:.3f}, balance "
+            f"{e.sum() + kp.sum() + (lost + Ef) / E0 - 1:+.1e}; "
+            f"peak R1 {peak[1]:.3f} R2 {peak[2]:.3f}",
+            flush=True,
+        )
+        print(
+            "     kept every 50 (-, R1, R2): "
+            + " ".join(f"{h[0]:.2f}/{h[1]:.2f}/{h[2]:.2f}" for h in hist),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

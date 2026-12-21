@@ -1,7 +1,6 @@
 import argparse
 
 import numpy as np
-
 from qnm import resonances
 from wkb import family
 
@@ -11,7 +10,11 @@ def ladder(fam, K, rc, w, p, m, ell, R0=None, dr=0.1):
     R0 = R0 or max(4 * rc, 150.0)
     rr = np.linspace(1, 3 * rc, 6000)
     nr = n(rr) * rr
-    top = ell / nr.min() if False else ell / (nr[np.argmax(np.diff(nr) < 0)] if (np.diff(nr) < 0).any() else rc)
+    top = (
+        ell / nr.min()
+        if False
+        else ell / (nr[np.argmax(np.diff(nr) < 0)] if (np.diff(nr) < 0).any() else rc)
+    )
     seen = []
     for t in np.linspace(0.3, 2.5, 12) * top:
         try:
@@ -39,7 +42,9 @@ def main():
         L = ladder(a.fam, a.K, a.rc, a.w, a.p, a.m, ell)
         print(f"{a.fam} K {a.K} w {a.w} p {a.p} ell {ell}: {len(L)} trapped")
         for x in L:
-            print(f"   omega {x['om']:.4f} (x{x['om'] / L[0]['om']:.3f}) g/w {x['gam'] / x['om']:.2e} omega*rms {x['om'] * x['rms']:.2f}")
+            print(
+                f"   omega {x['om']:.4f} (x{x['om'] / L[0]['om']:.3f}) g/w {x['gam'] / x['om']:.2e} omega*rms {x['om'] * x['rms']:.2f}"
+            )
 
 
 if __name__ == "__main__":

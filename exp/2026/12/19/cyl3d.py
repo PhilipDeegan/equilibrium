@@ -17,7 +17,9 @@ class SoftNet(Net):
         return x * (self.kmin + (1 - self.kmin) / (1 + self.soft * x**2))
 
     def sU(self, x):
-        return 0.5 * self.kmin * x**2 + (1 - self.kmin) * np.log1p(self.soft * x**2) / (2 * self.soft)
+        return 0.5 * self.kmin * x**2 + (1 - self.kmin) * np.log1p(
+            self.soft * x**2
+        ) / (2 * self.soft)
 
     def strain_energy(self, X):
         if self.soft == 0:
@@ -45,27 +47,47 @@ class SoftNet(Net):
         gl = self.kL * self.sf(l / self.l0 - 1)
         u = dv / l[:, None]
         for k in range(3):
-            F[:, k] += np.bincount(self.E[:, 0], gl * u[:, k], self.n) - np.bincount(self.E[:, 1], gl * u[:, k], self.n)
+            F[:, k] += np.bincount(self.E[:, 0], gl * u[:, k], self.n) - np.bincount(
+                self.E[:, 1], gl * u[:, k], self.n
+            )
         return F
 
 
 def bcc_box(mx, my, mz):
-    I, J, K = [a.ravel() for a in np.meshgrid(np.arange(mx), np.arange(my), np.arange(mz), indexing="ij")]
+    I, J, K = [
+        a.ravel()
+        for a in np.meshgrid(np.arange(mx), np.arange(my), np.arange(mz), indexing="ij")
+    ]
     n = mx * my * mz
     corner = lambda i, j, k: ((i % mx) * my + (j % my)) * mz + (k % mz)
     centre = lambda i, j, k: n + corner(i, j, k)
-    X = np.concatenate([np.stack([I, J, K], 1), np.stack([I, J, K], 1) + 0.5]).astype(float)
+    X = np.concatenate([np.stack([I, J, K], 1), np.stack([I, J, K], 1) + 0.5]).astype(
+        float
+    )
     T = []
     for ax in range(3):
-        e = np.zeros(3, int); e[ax] = 1
-        u = np.zeros(3, int); u[(ax + 1) % 3] = 1
-        v = np.zeros(3, int); v[(ax + 2) % 3] = 1
+        e = np.zeros(3, int)
+        e[ax] = 1
+        u = np.zeros(3, int)
+        u[(ax + 1) % 3] = 1
+        v = np.zeros(3, int)
+        v[(ax + 2) % 3] = 1
         c0 = centre(I, J, K)
         c1 = centre(I + e[0], J + e[1], K + e[2])
         sq = [np.zeros(3, int), u, u + v, v]
         for q in range(4):
             a, b = e + sq[q], e + sq[(q + 1) % 4]
-            T.append(np.stack([c0, c1, corner(I + a[0], J + a[1], K + a[2]), corner(I + b[0], J + b[1], K + b[2])], 1))
+            T.append(
+                np.stack(
+                    [
+                        c0,
+                        c1,
+                        corner(I + a[0], J + a[1], K + a[2]),
+                        corner(I + b[0], J + b[1], K + b[2]),
+                    ],
+                    1,
+                )
+            )
     return X, np.array([mx, my, mz], float), np.concatenate(T)
 
 
@@ -80,7 +102,12 @@ def cylinder(mx, R):
     remap = -np.ones(len(X), int)
     remap[used] = np.arange(len(used))
     X, T = X[used], remap[T]
-    E = np.unique(np.sort(np.concatenate([T[:, [i, j]] for i in range(4) for j in range(i + 1, 4)]), 1), axis=0)
+    E = np.unique(
+        np.sort(
+            np.concatenate([T[:, [i, j]] for i in range(4) for j in range(i + 1, 4)]), 1
+        ),
+        axis=0,
+    )
     return X, L, T, E, c
 
 
@@ -130,7 +157,7 @@ def main():
     k = 2 * np.pi / lam
     dy, dz = X[:, 1] - c, X[:, 2] - c
     rp = np.hypot(dy, dz)
-    g = np.exp(-(rp / a.w) ** 2)
+    g = np.exp(-((rp / a.w) ** 2))
     ph = k * X[:, 0]
     U = np.zeros_like(X)
     Pv = np.zeros_like(X)
@@ -150,9 +177,12 @@ def main():
     if a.wall == "sponge":
         q = np.clip((rp - (a.R - a.sw)) / a.sw, 0, 1)
         damp = np.exp(-2.0 * a.dt * q**2)
-    print(f"cyl3d: BCC cell net in a cylinder radius {a.R}, length {a.lx} periodic along the axis (ends joined), wall {a.wall}; {n} points, {len(T)} cells; "
-          f"compression wave along the axis, {a.nw} wavelengths of {lam:.1f} cells in the length, core width {a.w}, strain amplitude {a.amp}, twist part {a.twist}; "
-          f"stiffening b {a.b}; even softening s {a.soft} floor {a.kmin} (stiffness kmin + (1 - kmin) / (1 + s strain^2): loaded cells slower, compression and expansion alike); background core radius {a.rc} with stiffness x{a.kc} (speed x{np.sqrt(a.kc):.2f}), edge width {a.edge}; long-wave speeds: compression {cl:.3f}, shear {ct:.3f}", flush=True)
+    print(
+        f"cyl3d: BCC cell net in a cylinder radius {a.R}, length {a.lx} periodic along the axis (ends joined), wall {a.wall}; {n} points, {len(T)} cells; "
+        f"compression wave along the axis, {a.nw} wavelengths of {lam:.1f} cells in the length, core width {a.w}, strain amplitude {a.amp}, twist part {a.twist}; "
+        f"stiffening b {a.b}; even softening s {a.soft} floor {a.kmin} (stiffness kmin + (1 - kmin) / (1 + s strain^2): loaded cells slower, compression and expansion alike); background core radius {a.rc} with stiffness x{a.kc} (speed x{np.sqrt(a.kc):.2f}), edge width {a.edge}; long-wave speeds: compression {cl:.3f}, shear {ct:.3f}",
+        flush=True,
+    )
     pc0 = X[T[:, 0]] + sum(net.legs(X)) / 4
     rpc = np.hypot(pc0[:, 1] - c, pc0[:, 2] - c)
     core_t = rpc < 1.5 * a.w
@@ -168,21 +198,29 @@ def main():
 
     e0, es0 = energy_pts(Y, P)
     E0 = e0.sum()
-    print(f"  start: core cell strain rms {np.sqrt((es0[core_t]**2).mean()):.4f}, max |strain| {np.abs(es0).max():.4f}; init {a.init or 'launched'}", flush=True)
+    print(
+        f"  start: core cell strain rms {np.sqrt((es0[core_t]**2).mean()):.4f}, max |strain| {np.abs(es0).max():.4f}; init {a.init or 'launched'}",
+        flush=True,
+    )
     prof0 = es0[core_t]
     xs0 = pc0[core_t, 0]
     bins = np.arange(0, a.lx + 1e-9, 0.5)
 
     def axial(es):
-        h = np.histogram(xs0, bins, weights=es[core_t])[0] / np.maximum(np.histogram(xs0, bins)[0], 1)
+        h = np.histogram(xs0, bins, weights=es[core_t])[0] / np.maximum(
+            np.histogram(xs0, bins)[0], 1
+        )
         return h
 
     A0 = axial(es0)
     absorbed = 0.0
     F = net.forces(Y)
     steps = int(round(a.T / a.dt))
-    print(f"  wave energy {E0:.4e}; {steps} steps dt {a.dt}; columns: t | share of energy in core (r < 1.5 w) / near wall (r > R - 1) | "
-          f"axial profile: best overlap with the start profile (shifted) and the shift / (speed x t) | core amplitude / start | wall {a.wall} absorbed", flush=True)
+    print(
+        f"  wave energy {E0:.4e}; {steps} steps dt {a.dt}; columns: t | share of energy in core (r < 1.5 w) / near wall (r > R - 1) | "
+        f"axial profile: best overlap with the start profile (shifted) and the shift / (speed x t) | core amplitude / start | wall {a.wall} absorbed",
+        flush=True,
+    )
     for it in range(1, steps + 1):
         P += 0.5 * a.dt * F
         Y += a.dt * P
@@ -201,13 +239,18 @@ def main():
             A = axial(es)
             best, sh = -2, 0
             for s in range(len(A)):
-                o = np.dot(np.roll(A0, s), A) / (np.linalg.norm(A0) * np.linalg.norm(A) + 1e-30)
+                o = np.dot(np.roll(A0, s), A) / (
+                    np.linalg.norm(A0) * np.linalg.norm(A) + 1e-30
+                )
                 if o > best:
                     best, sh = o, s
             t = it * a.dt
             exp_sh = (cl * t) % a.lx
-            print(f"  t {t:7.1f} | {e[rp < 1.5 * a.w].sum() / tot:.3f} / {e[wallpt].sum() / tot:.4f} | overlap {best:.4f} at shift {sh * 0.5:5.1f} "
-                  f"(free travel {exp_sh:5.1f}) | core amp {np.abs(A).max() / np.abs(A0).max():.3f} | energy {(tot + absorbed) / E0 - 1:+.1e} absorbed {absorbed / E0:.3f} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {t:7.1f} | {e[rp < 1.5 * a.w].sum() / tot:.3f} / {e[wallpt].sum() / tot:.4f} | overlap {best:.4f} at shift {sh * 0.5:5.1f} "
+                f"(free travel {exp_sh:5.1f}) | core amp {np.abs(A).max() / np.abs(A0).max():.3f} | energy {(tot + absorbed) / E0 - 1:+.1e} absorbed {absorbed / E0:.3f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
     if a.out:
         np.savez(a.out, Y=Y, P=P, X=X, T=T, c=c)
 

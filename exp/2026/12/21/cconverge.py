@@ -1,8 +1,9 @@
 import argparse
 import time
+
 import numpy as np
-from sitevec import KV, klaunch, POLS
 from cpppair import CppPair
+from sitevec import KV, POLS, klaunch
 
 FWD = [7, 6, 5, 4, 9, 11, 13]
 MIR = {7: 0, 6: 1, 5: 2, 4: 3, 9: 8, 11: 10, 13: 12}
@@ -14,8 +15,12 @@ def setup(r, ampf, ceil, Qd, rf, pol, T, nt, shift=0.0, Mq=1, band=0.0, seed=0):
     nx = 640 * r
     x0 = float(nx) + shift
     amp = ampf * 1.3e5 * lam / 32
-    prof = lambda xx: amp * np.exp(-((xx - x0) ** 2) / (2 * sig ** 2)) * np.cos(2 * np.pi * (xx - x0) / lam)
-    P = KV((nx, T, T), 1e18, 10 ** 9, 0.0)
+    prof = (
+        lambda xx: amp
+        * np.exp(-((xx - x0) ** 2) / (2 * sig**2))
+        * np.cos(2 * np.pi * (xx - x0) / lam)
+    )
+    P = KV((nx, T, T), 1e18, 10**9, 0.0)
     klaunch(P, prof, POLS[pol], 1.0)
     Cp = CppPair(nx, T, ceil, Qd, rf, n_threads=nt, Mq=Mq, band=band, seed=seed)
     Cp.from_py(P)
@@ -26,7 +31,7 @@ def setup(r, ampf, ceil, Qd, rf, pol, T, nt, shift=0.0, Mq=1, band=0.0, seed=0):
 
 def site_mag(Cp):
     p = Cp.arr("p").astype(float)
-    q = WV[None, :] * p ** 2
+    q = WV[None, :] * p**2
     m2 = q.sum(axis=1)
     for i, f in enumerate(FWD):
         m2 = m2 + q[Cp.nb[:, MIR[f]], i]
@@ -35,9 +40,13 @@ def site_mag(Cp):
 
 def out(Cp, x0, r):
     p = Cp.arr("p").astype(float)
-    e = (WV[None, :] * p ** 2).sum(axis=1)
+    e = (WV[None, :] * p**2).sum(axis=1)
     cut = 212 * r
-    return e[Cp.x > x0 + cut].sum(), e[Cp.x < x0 - cut].sum(), e[np.abs(Cp.x - x0) <= cut].sum()
+    return (
+        e[Cp.x > x0 + cut].sum(),
+        e[Cp.x < x0 - cut].sum(),
+        e[np.abs(Cp.x - x0) <= cut].sum(),
+    )
 
 
 def main():
@@ -68,21 +77,34 @@ def main():
             Cp, x0 = setup(r, a.ampf, 1e18, Qd, 0.0, pn, a.T, a.nt)
             Cp.step(1200 * r)
             free[pn] = out(Cp, x0, r)
-        print(f"cconverge (C++) r {r}: lam {16 * r} steps {1200 * r} Qd {Qd:.2e} ampf {a.ampf} T {a.T}, site peak {pk:.0f}, "
-              f"rf {a.rf} Mq {a.Mq} band {a.band}; free {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"cconverge (C++) r {r}: lam {16 * r} steps {1200 * r} Qd {Qd:.2e} ampf {a.ampf} T {a.T}, site peak {pk:.0f}, "
+            f"rf {a.rf} Mq {a.Mq} band {a.band}; free {time.time() - t0:.0f}s",
+            flush=True,
+        )
         for f in [float(v) for v in a.fs.split(",")]:
-            for pn, sh, sd in [(pn, float(sh), int(sd)) for pn in a.pols.split(",") for sh in a.shifts.split(",") for sd in a.seeds.split(",")]:
+            for pn, sh, sd in [
+                (pn, float(sh), int(sd))
+                for pn in a.pols.split(",")
+                for sh in a.shifts.split(",")
+                for sd in a.seeds.split(",")
+            ]:
                 t1 = time.time()
-                Cp, x0 = setup(r, a.ampf, f * pk, Qd, a.rf, pn, a.T, a.nt, sh, a.Mq, a.band, sd)
+                Cp, x0 = setup(
+                    r, a.ampf, f * pk, Qd, a.rf, pn, a.T, a.nt, sh, a.Mq, a.band, sd
+                )
                 B0 = Cp.stats()["books"]
                 Cp.step(1200 * r)
                 er, el, mid = out(Cp, x0, r)
                 st = Cp.stats()
                 ns = Cp.arr("ns")
-                print(f"  r {r} f {f:g} pol {pn} shift {sh:g} seed {sd}: light out {er / free[pn][0]:.4f} / {el / free[pn][1]:.4f}; current "
-                      f"{st['K'] / B0:.4f} rest {st['rest'] / B0:.4f} middle {mid / B0:.4f}; books {st['books'] / B0:.6f} lost "
-                      f"{st['lost'] / B0:.1e}; pairs per unit length {st['created'] / a.Mq / r / (a.T / 2) ** 2:.4e}, max per site "
-                      f"{ns.max() / a.Mq:.3e}; {time.time() - t1:.0f}s", flush=True)
+                print(
+                    f"  r {r} f {f:g} pol {pn} shift {sh:g} seed {sd}: light out {er / free[pn][0]:.4f} / {el / free[pn][1]:.4f}; current "
+                    f"{st['K'] / B0:.4f} rest {st['rest'] / B0:.4f} middle {mid / B0:.4f}; books {st['books'] / B0:.6f} lost "
+                    f"{st['lost'] / B0:.1e}; pairs per unit length {st['created'] / a.Mq / r / (a.T / 2) ** 2:.4e}, max per site "
+                    f"{ns.max() / a.Mq:.3e}; {time.time() - t1:.0f}s",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

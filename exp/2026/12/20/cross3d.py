@@ -34,7 +34,9 @@ class RuleNet(Net):
         gl = self.kL * df(l / self.l0 - 1)
         u = dv / l[:, None]
         for k in range(3):
-            F[:, k] += np.bincount(self.E[:, 0], gl * u[:, k], self.n) - np.bincount(self.E[:, 1], gl * u[:, k], self.n)
+            F[:, k] += np.bincount(self.E[:, 0], gl * u[:, k], self.n) - np.bincount(
+                self.E[:, 1], gl * u[:, k], self.n
+            )
         return F
 
 
@@ -62,13 +64,19 @@ def main():
     ctr = np.array([c0, c0, c0])
     th = np.radians(a.angle)
     dirs = [np.array([1.0, 0, 0]), np.array([np.cos(th), np.sin(th), 0.0])]
-    speed = [np.sqrt((net.V0.sum() + (net.l0 * (eh @ n) ** 4).sum()) / vol / rho) for n in dirs]
+    speed = [
+        np.sqrt((net.V0.sum() + (net.l0 * (eh @ n) ** 4).sum()) / vol / rho)
+        for n in dirs
+    ]
     k = 2 * np.pi / a.lam
     T_end = 2 * a.start / min(speed)
     steps = int(round(T_end / a.dt))
-    print(f"cross3d: BCC net m {a.m}, rule {a.rule} coef {a.coef} (cell energy 1/2 e^2 + g e^3/3 [odd] + b e^4/4 [even]); two compression packets "
-          f"(wavelength {a.lam}, width {a.w}) crossing at {a.angle} deg at the centre, starting {a.start} out; speeds {speed[0]:.3f}, {speed[1]:.3f}; "
-          f"{steps} steps; scattered = run(A+B) - run(A) - run(B), measured after the crossing", flush=True)
+    print(
+        f"cross3d: BCC net m {a.m}, rule {a.rule} coef {a.coef} (cell energy 1/2 e^2 + g e^3/3 [odd] + b e^4/4 [even]); two compression packets "
+        f"(wavelength {a.lam}, width {a.w}) crossing at {a.angle} deg at the centre, starting {a.start} out; speeds {speed[0]:.3f}, {speed[1]:.3f}; "
+        f"{steps} steps; scattered = run(A+B) - run(A) - run(B), measured after the crossing",
+        flush=True,
+    )
 
     def packet(i, amp):
         n = dirs[i]
@@ -113,13 +121,19 @@ def main():
         Eself = lin_energy(Ua2 - 2 * Ua, Pa2 - 2 * Pa)
         Ea = lin_energy(pa[0], pa[1])
         rows.append((amp, Esc / Ein, Eself / (4 * Ea)))
-        print(f"  strain amplitude {amp}: crossing-made share {Esc / Ein:.3e} | single-packet self-change share (2A vs 2 x A) {Eself / (4 * Ea):.3e} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  strain amplitude {amp}: crossing-made share {Esc / Ein:.3e} | single-packet self-change share (2A vs 2 x A) {Eself / (4 * Ea):.3e} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
     r = np.array(rows)
     if len(r) > 1 and (r[:, 1] > 0).all() and (r[:, 2] > 0).all():
         s1 = np.polyfit(np.log(r[:, 0]), np.log(r[:, 1]), 1)[0]
         s2 = np.polyfit(np.log(r[:, 0]), np.log(r[:, 2]), 1)[0]
-        print(f"  share vs amplitude exponent: crossing {s1:+.2f}, single self-change {s2:+.2f} (odd 3-wave: share ~ A^2; even 4-wave: ~ A^4; "
-              f"linear: round-off)", flush=True)
+        print(
+            f"  share vs amplitude exponent: crossing {s1:+.2f}, single self-change {s2:+.2f} (odd 3-wave: share ~ A^2; even 4-wave: ~ A^4; "
+            f"linear: round-off)",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

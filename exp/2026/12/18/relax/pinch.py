@@ -7,15 +7,25 @@ import numpy as np
 
 def tri_mesh(m):
     J, I = np.meshgrid(np.arange(m), np.arange(m), indexing="ij")
-    X = np.stack([I + 0.5 * (J % 2), J * np.sqrt(3) / 2], -1).reshape(-1, 2).astype(float)
+    X = (
+        np.stack([I + 0.5 * (J % 2), J * np.sqrt(3) / 2], -1)
+        .reshape(-1, 2)
+        .astype(float)
+    )
     idx = lambda i, j: (j % m) * m + (i % m)
     T = []
     for j in range(m):
         for i in range(m):
             if j % 2 == 0:
-                T += [(idx(i, j), idx(i + 1, j), idx(i, j + 1)), (idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1))]
+                T += [
+                    (idx(i, j), idx(i + 1, j), idx(i, j + 1)),
+                    (idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)),
+                ]
             else:
-                T += [(idx(i, j), idx(i + 1, j + 1), idx(i, j + 1)), (idx(i, j), idx(i + 1, j), idx(i + 1, j + 1))]
+                T += [
+                    (idx(i, j), idx(i + 1, j + 1), idx(i, j + 1)),
+                    (idx(i, j), idx(i + 1, j), idx(i + 1, j + 1)),
+                ]
     T = np.array(T)
     E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
     E = np.unique(np.sort(E, 1), axis=0)
@@ -35,7 +45,11 @@ class Net:
 
     def tri(self, X):
         p0 = X[self.T[:, 0]]
-        return p0, p0 + self.wrap(X[self.T[:, 1]] - p0), p0 + self.wrap(X[self.T[:, 2]] - p0)
+        return (
+            p0,
+            p0 + self.wrap(X[self.T[:, 1]] - p0),
+            p0 + self.wrap(X[self.T[:, 2]] - p0),
+        )
 
     def area(self, X):
         p0, p1, p2 = self.tri(X)
@@ -62,7 +76,9 @@ class Net:
 
     def forces(self, X):
         p0, p1, p2 = self.tri(X)
-        A = 0.5 * ((p1 - p0)[:, 0] * (p2 - p0)[:, 1] - (p1 - p0)[:, 1] * (p2 - p0)[:, 0])
+        A = 0.5 * (
+            (p1 - p0)[:, 0] * (p2 - p0)[:, 1] - (p1 - p0)[:, 1] * (p2 - p0)[:, 0]
+        )
         s = A / self.A0 - 1
         e = s - self.rest(s)
         gA = self.kA * (e + self.b * e**3)
@@ -79,7 +95,9 @@ class Net:
         gl = self.kL * (q + self.b * q**3)
         u = dv / l[:, None]
         for c in range(2):
-            F[:, c] += np.bincount(self.E[:, 0], gl * u[:, c], self.n) - np.bincount(self.E[:, 1], gl * u[:, c], self.n)
+            F[:, c] += np.bincount(self.E[:, 0], gl * u[:, c], self.n) - np.bincount(
+                self.E[:, 1], gl * u[:, c], self.n
+            )
         return F
 
 
@@ -120,9 +138,12 @@ def main():
     ant = rr < a.wid
     nr = r[ring_v] / rr[ring_v, None]
     R1 = 3 * a.wid
-    print(f"pinch: periodic triangular cell net m {a.m} ({len(X)} cells' vertices, {len(T)} triangles), box {box[0]:.0f}x{box[1]:.1f} (edge {min(box) / 2:.0f} from pinch); "
-          f"cells: area pressure + edge tension, kind {a.kind} (stiffening b {b}, rest-size levels delta {delta}); pinch = inward squeeze of width {a.wid}, "
-          f"core area strain {s_core0:+.3f} (requested depth {a.depth}), energy put in {E0:.4e}; released from rest; ring at r {a.ring} | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"pinch: periodic triangular cell net m {a.m} ({len(X)} cells' vertices, {len(T)} triangles), box {box[0]:.0f}x{box[1]:.1f} (edge {min(box) / 2:.0f} from pinch); "
+        f"cells: area pressure + edge tension, kind {a.kind} (stiffening b {b}, rest-size levels delta {delta}); pinch = inward squeeze of width {a.wid}, "
+        f"core area strain {s_core0:+.3f} (requested depth {a.depth}), energy put in {E0:.4e}; released from rest; ring at r {a.ring} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     F = net.forces(Y)
     steps = int(round(a.t / a.dt))
     rec = []
@@ -143,7 +164,18 @@ def main():
             vr = (V[ring_v] * nr).sum(1).mean()
             lev = int((np.round(s / delta) != 0).sum()) if delta > 0 else 0
             eout = UA[rc >= R1].sum() + UL[re >= R1].sum() + K[rr >= R1].sum()
-            rec.append((it * a.dt, s[core_t].mean(), ein / E0, vr, tot / E0 - 1, lev, UA[rc < R1].sum() / E0, eout))
+            rec.append(
+                (
+                    it * a.dt,
+                    s[core_t].mean(),
+                    ein / E0,
+                    vr,
+                    tot / E0 - 1,
+                    lev,
+                    UA[rc < R1].sum() / E0,
+                    eout,
+                )
+            )
     R = np.array(rec)
     tt, sc, ein, vr = R[:, 0], R[:, 1], R[:, 2], R[:, 3]
     arr = tt[np.argmax(np.abs(vr))]
@@ -162,17 +194,26 @@ def main():
         k0 = np.argmin(np.abs(fr - a.f))
         harm = [sp[np.argmin(np.abs(fr - h * a.f))] / sp[k0] for h in (2, 3)]
         lv = int(R[-1, 5])
-        print(f"antenna f {a.f}: drive amplitude (core strain) {a.depth}, radiated power {P:.4e} (energy per drive cycle {P / a.f:.4e}); ring spectrum peak {fpk:.4f}, "
-              f"harmonics 2f/f {harm[0]:.2e}, 3f/f {harm[1]:.2e}; ring signal rms {sig.std():.3e}; cells off rest level at end {lv}, max {int(R[:, 5].max())} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"antenna f {a.f}: drive amplitude (core strain) {a.depth}, radiated power {P:.4e} (energy per drive cycle {P / a.f:.4e}); ring spectrum peak {fpk:.4f}, "
+            f"harmonics 2f/f {harm[0]:.2e}, 3f/f {harm[1]:.2e}; ring signal rms {sig.std():.3e}; cells off rest level at end {lv}, max {int(R[:, 5].max())} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
         if a.out:
             Path(a.out).parent.mkdir(parents=True, exist_ok=True)
             np.savez(a.out, rec=R, Y=Y, V=V, X=X, T=T)
         return
     for q in (2, 5, 10, 20, 40, 80, 120):
         k = np.argmin(np.abs(tt - q))
-        print(f"  t {tt[k]:6.1f}: energy within r {R1:.0f} {ein[k]:.4f} of input (pressure part {R[k, 6]:.4f}) | core strain {sc[k]:+.4f} | cells off rest level {int(R[k, 5])} | total-1 {R[k, 4]:+.1e}", flush=True)
-    print(f"  ring r {a.ring}: first arrival t {arr:.1f} (speed {a.ring / arr:.2f}); ripple peak frequency {fpk:.4f}, centroid {fcen:.4f}; core oscillation period {per:.2f} "
-          f"(zero crossings {len(zc)}); remnant core strain {sc[-50:].mean():+.4f}, energy left within r {R1:.0f} {ein[-50:].mean():.4f} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  t {tt[k]:6.1f}: energy within r {R1:.0f} {ein[k]:.4f} of input (pressure part {R[k, 6]:.4f}) | core strain {sc[k]:+.4f} | cells off rest level {int(R[k, 5])} | total-1 {R[k, 4]:+.1e}",
+            flush=True,
+        )
+    print(
+        f"  ring r {a.ring}: first arrival t {arr:.1f} (speed {a.ring / arr:.2f}); ripple peak frequency {fpk:.4f}, centroid {fcen:.4f}; core oscillation period {per:.2f} "
+        f"(zero crossings {len(zc)}); remnant core strain {sc[-50:].mean():+.4f}, energy left within r {R1:.0f} {ein[-50:].mean():.4f} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         np.savez(a.out, rec=R, Y=Y, V=V, X=X, T=T)

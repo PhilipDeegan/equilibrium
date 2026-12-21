@@ -1,7 +1,6 @@
 import argparse
 
 import numpy as np
-
 from qnm import resonances
 
 
@@ -22,7 +21,11 @@ def pick(res, prev, rc):
         return None
     if prev is None:
         return c[0]
-    return max(c, key=lambda x: (np.sqrt(x["rho"] * prev)).sum() / np.sqrt(x["rho"].sum() * prev.sum()))
+    return max(
+        c,
+        key=lambda x: (np.sqrt(x["rho"] * prev)).sum()
+        / np.sqrt(x["rho"].sum() * prev.sum()),
+    )
 
 
 def run(a, j, K0, A, Z):
@@ -35,9 +38,14 @@ def run(a, j, K0, A, Z):
         Kb = K0 * max(0.0, 1 - it / max(1, a.fade)) if a.fade else K0
         tab = 1 + bg(r, Kb, a.rc, a.w) + dn
         n = lambda x, tab=tab: np.interp(x, r, tab)
-        res = resonances(n, a.ell, a.R0, a.R0 + 100, a.dr, target=target, k=12, vec=True)
+        res = resonances(
+            n, a.ell, a.R0, a.R0 + 100, a.dr, target=target, k=12, vec=True
+        )
         if prev is None:
-            c = sorted([x for x in res if x["rms"] < 1.5 * a.rc and x["gam"] > -1e-9], key=lambda x: x["om"])
+            c = sorted(
+                [x for x in res if x["rms"] < 1.5 * a.rc and x["gam"] > -1e-9],
+                key=lambda x: x["om"],
+            )
             if len(c) <= j:
                 return None, hist
             x = c[j]
@@ -51,7 +59,9 @@ def run(a, j, K0, A, Z):
         if a.nmax > 0:
             new = a.nmax * np.tanh(new / a.nmax)
         dn = (1 - a.mix) * dn + a.mix * new
-        hist.append((it, Kb, x["om"], x["gam"] / x["om"], x["rms"], dn.max(), r[np.argmax(dn)]))
+        hist.append(
+            (it, Kb, x["om"], x["gam"] / x["om"], x["rms"], dn.max(), r[np.argmax(dn)])
+        )
     return x, hist
 
 
@@ -75,15 +85,24 @@ def main():
     r = np.arange(a.dr, a.R0 + 100, a.dr)
     n0 = lambda x: np.interp(x, r, 1 + bg(r, a.K0, a.rc, a.w))
     res = resonances(n0, a.ell, a.R0, a.R0 + 100, a.dr, target=a.target, k=12, vec=True)
-    g = sorted([x for x in res if x["rms"] < 1.5 * a.rc and x["gam"] > -1e-9], key=lambda x: x["om"])[0]
+    g = sorted(
+        [x for x in res if x["rms"] < 1.5 * a.rc and x["gam"] > -1e-9],
+        key=lambda x: x["om"],
+    )[0]
     Z = smooth(g["rho"], a.dr, a.s).max()
-    print(f"scf: ell {a.ell}, imposed tanh K0 {a.K0} rc {a.rc} w {a.w} faded to 0 over {a.fade} iterations; self term dn = A rho_smooth(s {a.s}) / Z, A {a.A}, floor (index cap) {a.nmax or 'none'} "
-          f"(Z = fixed-profile ground peak); mix {a.mix}", flush=True)
+    print(
+        f"scf: ell {a.ell}, imposed tanh K0 {a.K0} rc {a.rc} w {a.w} faded to 0 over {a.fade} iterations; self term dn = A rho_smooth(s {a.s}) / Z, A {a.A}, floor (index cap) {a.nmax or 'none'} "
+        f"(Z = fixed-profile ground peak); mix {a.mix}",
+        flush=True,
+    )
     for j in map(int, a.states.split(",")):
         x, hist = run(a, j, a.K0, a.A, Z)
         print(f" state {j}:", flush=True)
         for h in hist[:: max(1, len(hist) // 8)] + hist[-1:]:
-            print(f"   it {h[0]:3d} K_imposed {h[1]:.2f}: omega {h[2]:.4f} g/w {h[3]:.2e} rms {h[4]:.1f} dn max {h[5]:.2f} at r {h[6]:.1f}", flush=True)
+            print(
+                f"   it {h[0]:3d} K_imposed {h[1]:.2f}: omega {h[2]:.4f} g/w {h[3]:.2e} rms {h[4]:.1f} dn max {h[5]:.2f} at r {h[6]:.1f}",
+                flush=True,
+            )
         if x is None:
             print("   lost (no trapped state)")
 

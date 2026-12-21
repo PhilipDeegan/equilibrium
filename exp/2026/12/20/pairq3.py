@@ -1,5 +1,6 @@
 import argparse
 import time
+
 import numpy as np
 from ehlat import curl, curlT
 from pairq import rdiv
@@ -53,17 +54,24 @@ class Field:
 
     def energy(self):
         p = self.push()
-        return 0.5 * sum(float((p[d].astype(float) ** 2).sum() + (self.C[d].astype(float) ** 2).sum()) for d in range(3))
+        return 0.5 * sum(
+            float(
+                (p[d].astype(float) ** 2).sum() + (self.C[d].astype(float) ** 2).sum()
+            )
+            for d in range(3)
+        )
 
     def edens(self):
         p = self.push()
-        return 0.5 * sum(p[d].astype(float) ** 2 + self.C[d].astype(float) ** 2 for d in range(3))
+        return 0.5 * sum(
+            p[d].astype(float) ** 2 + self.C[d].astype(float) ** 2 for d in range(3)
+        )
 
 
 def band(sh, axis, K, w, c0, polar=2):
     L = sh[axis]
     x = np.arange(L)
-    prof = K * np.exp(-((x - c0) ** 2) / (2 * w ** 2))
+    prof = K * np.exp(-((x - c0) ** 2) / (2 * w**2))
     shape = [1, 1, 1]
     shape[axis] = L
     A0 = [np.zeros(sh) for _ in range(3)]
@@ -75,7 +83,7 @@ def diag_band(sh, dirv, K, w):
     m = sh[0]
     X = np.meshgrid(*[np.arange(n) for n in sh], indexing="ij")
     u = sum(X[i] * dirv[i] for i in range(3)) % m
-    prof = K * np.exp(-((u - m / 2) ** 2) / (2 * w ** 2))
+    prof = K * np.exp(-((u - m / 2) ** 2) / (2 * w**2))
     pol = np.cross(dirv, (0, 0, 1)) if tuple(dirv) != (0, 0, 1) else np.array([1, 0, 0])
     if np.abs(pol).sum() == 0:
         pol = np.array([0, 1, -1]) if dirv[0] else np.array([1, 0, 0])
@@ -92,8 +100,11 @@ def launch(F, A0):
 def iso(a):
     m = a.m
     sh = (m, m, m)
-    print(f"iso: band of circulation along a direction (uniform across it, periodic box {m}, width {a.w} sites along the direction), "
-          f"splits into two halves; speed = growth of the energy-weighted mean distance from the launch plane", flush=True)
+    print(
+        f"iso: band of circulation along a direction (uniform across it, periodic box {m}, width {a.w} sites along the direction), "
+        f"splits into two halves; speed = growth of the energy-weighted mean distance from the launch plane",
+        flush=True,
+    )
     for name, dv in (("x", (1, 0, 0)), ("xy", (1, 1, 0)), ("xyz", (1, 1, 1))):
         dv = np.array(dv)
         norm = np.linalg.norm(dv)
@@ -109,15 +120,22 @@ def iso(a):
                 e = F.edens()
                 res.append((k, float((e * np.abs(dist)).sum() / e.sum())))
         sp = [(res[i + 1][1] - res[i][1]) / 10 for i in range(1, len(res) - 1)]
-        print(f"  direction {name}: mean distance " + " ".join(f"{r[0]}:{r[1]:.2f}" for r in res)
-              + f"; speed {np.mean(sp):.4f} +- {np.std(sp):.4f}/step; energy {F.energy() / e0:.4f}", flush=True)
+        print(
+            f"  direction {name}: mean distance "
+            + " ".join(f"{r[0]}:{r[1]:.2f}" for r in res)
+            + f"; speed {np.mean(sp):.4f} +- {np.std(sp):.4f}/step; energy {F.energy() / e0:.4f}",
+            flush=True,
+        )
 
 
 def cross(a):
     m = a.m
     sh = (m, m, m)
-    print(f"cross: two circulation bands, one across x, one across y (both polarised along z), crossing; scattered = run(A+B) - "
-          f"run(A) - run(B), share of energy; box {m}, {a.n} steps", flush=True)
+    print(
+        f"cross: two circulation bands, one across x, one across y (both polarised along z), crossing; scattered = run(A+B) - "
+        f"run(A) - run(B), share of energy; box {m}, {a.n} steps",
+        flush=True,
+    )
     for K in [int(x) for x in a.Ks.split(",")]:
         A = band(sh, 0, K, a.w, m / 4)
         B = band(sh, 1, K, a.w, m / 4, polar=2)
@@ -131,25 +149,37 @@ def cross(a):
             for _ in range(a.n):
                 F.step()
             out[name] = F
-        dp = [out["ab"].push()[d] - out["a"].push()[d] - out["b"].push()[d] for d in range(3)]
+        dp = [
+            out["ab"].push()[d] - out["a"].push()[d] - out["b"].push()[d]
+            for d in range(3)
+        ]
         dC = [out["ab"].C[d] - out["a"].C[d] - out["b"].C[d] for d in range(3)]
-        es = 0.5 * sum(float((dp[d].astype(float) ** 2).sum() + (dC[d].astype(float) ** 2).sum()) for d in range(3))
+        es = 0.5 * sum(
+            float((dp[d].astype(float) ** 2).sum() + (dC[d].astype(float) ** 2).sum())
+            for d in range(3)
+        )
         nz = sum(int((dC[d] != 0).sum()) for d in range(3))
-        print(f"  K {K}: scattered share {es / e0:.3e} ({nz} faces differ), max |difference| "
-              f"{max(int(np.abs(x).max()) for x in dC + dp)} counts", flush=True)
+        print(
+            f"  K {K}: scattered share {es / e0:.3e} ({nz} faces differ), max |difference| "
+            f"{max(int(np.abs(x).max()) for x in dC + dp)} counts",
+            flush=True,
+        )
 
 
 def carry(a):
     Lx, Lt = a.Lx, a.Lt
     sh = (Lx, Lt, Lt)
     rng = np.random.default_rng(a.seed)
-    print(f"carry: circulation band across x (K {a.K}), box {sh}; carriers at random sites relax local push by sigma {a.sigma} "
-          f"(conduction), store capacity {a.cap if a.cap >= 0 else 'unlimited'} (full -> reject, and release a quarter of the store "
-          f"when idle)", flush=True)
+    print(
+        f"carry: circulation band across x (K {a.K}), box {sh}; carriers at random sites relax local push by sigma {a.sigma} "
+        f"(conduction), store capacity {a.cap if a.cap >= 0 else 'unlimited'} (full -> reject, and release a quarter of the store "
+        f"when idle)",
+        flush=True,
+    )
     for d in [float(x) for x in a.ds.split(",")]:
         F = Field(sh, a.N)
         if d > 0:
-            mask = rng.random(sh) < 1 / d ** 3
+            mask = rng.random(sh) < 1 / d**3
             F.carriers(mask, a.sigma, None if a.cap < 0 else a.cap)
         A0 = band(sh, 0, a.K, a.w, Lx / 2)
         launch(F, A0)
@@ -164,11 +194,22 @@ def carry(a):
                 right[: Lx // 2] = 0
                 pk = int(np.argmax(right))
                 lo, hi = pk - 20, pk + 20
-                inpulse = e[max(lo, 0):hi].sum()
-                held = 0.0 if F.car is None else 0.5 * sum(float((F.store[q].astype(float) ** 2).sum()) for q in range(3))
+                inpulse = e[max(lo, 0) : hi].sum()
+                held = (
+                    0.0
+                    if F.car is None
+                    else 0.5
+                    * sum(
+                        float((F.store[q].astype(float) ** 2).sum()) for q in range(3)
+                    )
+                )
                 line.append(f"{k}: pulse {inpulse / (e0 / 2):.3f}")
         nc = 0 if F.car is None else int(F.car.sum())
-        print(f"  d {d} ({nc} carriers, {nc / np.prod(sh):.1e}): right-half pulse energy share " + ", ".join(line), flush=True)
+        print(
+            f"  d {d} ({nc} carriers, {nc / np.prod(sh):.1e}): right-half pulse energy share "
+            + ", ".join(line),
+            flush=True,
+        )
 
 
 def main():

@@ -1,4 +1,5 @@
 import argparse
+
 import numpy as np
 from ehlat import curl, curlT
 from remain import rnd
@@ -11,14 +12,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--Lx", type=int, default=3072)
     ap.add_argument("--kap", type=float, default=0.1)
-    ap.add_argument("--NF", type=int, default=10 ** 12)
+    ap.add_argument("--NF", type=int, default=10**12)
     ap.add_argument("--amp", type=float, default=20000.0)
     ap.add_argument("--lam", type=float, default=32.0)
     ap.add_argument("--n", type=int, default=6000)
     ap.add_argument("--rF", type=int, default=2)
     a = ap.parse_args()
     sh = (a.Lx, 2, 2)
-    L = Pair(sh, 10 ** 12, 1)
+    L = Pair(sh, 10**12, 1)
     F = Pair(sh, a.NF, a.rF)
     kM = int(round(a.kap * M))
     fM = M // a.rF
@@ -30,10 +31,12 @@ def main():
     r = x > a.Lx - 300
     sig[r] = 0.05 * ((x[r] - (a.Lx - 300)) / 300) ** 2
     sig3 = sig[:, None, None]
-    print(f"twofield2: light (speed .5) + finer field (speed {0.5 / a.rF:.3f} alone, ceiling N {a.NF}) on the same cells, coupled "
-          f"symmetrically through circulation (C_L += [curl p_L + k curl p_F]/2, C_F += [k curl p_L + curl p_F/r]/2, pushes by the "
-          f"transpose; conserves the joint energy unrounded), k {a.kap}. Driven plane at {xs}, probe {xp}; sponges at both ends.",
-          flush=True)
+    print(
+        f"twofield2: light (speed .5) + finer field (speed {0.5 / a.rF:.3f} alone, ceiling N {a.NF}) on the same cells, coupled "
+        f"symmetrically through circulation (C_L += [curl p_L + k curl p_F]/2, C_F += [k curl p_L + curl p_F/r]/2, pushes by the "
+        f"transpose; conserves the joint energy unrounded), k {a.kap}. Driven plane at {xs}, probe {xp}; sponges at both ends.",
+        flush=True,
+    )
     win = []
     for t in range(1, a.n + 1):
         kz = int(round(a.amp * np.sin(w * t) * min(1.0, t / 100) / 2))
@@ -68,10 +71,15 @@ def main():
             seg = lambda e, lo, hi: e[lo:hi].sum()
             pw = np.mean(win[-200:]) / (a.amp / 2) ** 2
             fmax = max(int(np.abs(F.push()[d]).max()) for d in range(3))
-            prof = " ".join(f"{seg(eL, s0, s0 + 200) / max(seg(eL, 300, 500), 1):.2f}/{seg(eF, s0, s0 + 200) / max(seg(eL, 300, 500), 1):.2f}"
-                            for s0 in range(300, 2700, 300))
-            print(f"  t {t}: probe light power {pw:.4f}; light/finer energy per 200-site segment from x 300 (relative to light "
-                  f"at 300-500): {prof}; finer peak/ceiling {fmax / (2 * a.NF):.2e}", flush=True)
+            prof = " ".join(
+                f"{seg(eL, s0, s0 + 200) / max(seg(eL, 300, 500), 1):.2f}/{seg(eF, s0, s0 + 200) / max(seg(eL, 300, 500), 1):.2f}"
+                for s0 in range(300, 2700, 300)
+            )
+            print(
+                f"  t {t}: probe light power {pw:.4f}; light/finer energy per 200-site segment from x 300 (relative to light "
+                f"at 300-500): {prof}; finer peak/ceiling {fmax / (2 * a.NF):.2e}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

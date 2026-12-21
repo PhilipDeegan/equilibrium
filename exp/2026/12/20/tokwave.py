@@ -1,6 +1,7 @@
 import argparse
+
 import numpy as np
-from tokens import step, counts
+from tokens import counts, step
 
 
 def main():
@@ -36,15 +37,20 @@ def main():
             S = step(S)
             B = step(B)
             if k in marks:
-                d = counts(S).sum(axis=(1, 2)).astype(float) - counts(B).sum(axis=(1, 2))
+                d = counts(S).sum(axis=(1, 2)).astype(float) - counts(B).sum(
+                    axis=(1, 2)
+                )
                 acc[k] += d
                 if sd == 0:
                     single[k] = d
     ker = np.ones(a.sm) / a.sm
     plane = a.Lt * a.Lt
-    print(f"tokwave: background fill {a.p}/link ({6 * a.p:.1f}/site), pulse {extra_tot / a.seeds:.0f} extra +x tokens "
-          f"({extra_tot / a.seeds / (a.w * plane):.3f}/site in slab), {a.seeds} background arrangements, profile smoothed over "
-          f"{a.sm} planes; sound speed of this rule 1/sqrt(3) = 0.577", flush=True)
+    print(
+        f"tokwave: background fill {a.p}/link ({6 * a.p:.1f}/site), pulse {extra_tot / a.seeds:.0f} extra +x tokens "
+        f"({extra_tot / a.seeds / (a.w * plane):.3f}/site in slab), {a.seeds} background arrangements, profile smoothed over "
+        f"{a.sm} planes; sound speed of this rule 1/sqrt(3) = 0.577",
+        flush=True,
+    )
     for k in marks:
         m = np.convolve(acc[k] / a.seeds, ker, mode="same")
         s1 = np.convolve(single[k], ker, mode="same")
@@ -53,10 +59,16 @@ def main():
         inside = m[lo:hi].sum()
         rest = np.abs(np.delete(m, np.arange(lo, hi))).max()
         rest1 = np.abs(np.delete(s1, np.arange(lo, hi))).max()
-        print(f"  step {k}: averaged peak at {pk} (speed {(pk - a.x0 - a.w / 2) / k:.3f}), height {m[pk]:.1f} per plane, "
-              f"{inside / (extra_tot / a.seeds):.2f} of the extra tokens within +/-20 planes; largest scatter elsewhere "
-              f"{rest:.1f} (one arrangement alone: peak {s1[pk]:.1f}, scatter {rest1:.1f})", flush=True)
-        print("    averaged every 8th plane: " + " ".join(f"{v:.0f}" for v in m[::8]), flush=True)
+        print(
+            f"  step {k}: averaged peak at {pk} (speed {(pk - a.x0 - a.w / 2) / k:.3f}), height {m[pk]:.1f} per plane, "
+            f"{inside / (extra_tot / a.seeds):.2f} of the extra tokens within +/-20 planes; largest scatter elsewhere "
+            f"{rest:.1f} (one arrangement alone: peak {s1[pk]:.1f}, scatter {rest1:.1f})",
+            flush=True,
+        )
+        print(
+            "    averaged every 8th plane: " + " ".join(f"{v:.0f}" for v in m[::8]),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 import argparse
 import time
 from pathlib import Path
+
 import numpy as np
 
 
@@ -36,7 +37,9 @@ def quad(f, a1, a2):
 
 
 def unode(B):
-    return 0.125 * (quad(B[0] ** 2, 1, 2) + quad(B[1] ** 2, 0, 2) + quad(B[2] ** 2, 0, 1))
+    return 0.125 * (
+        quad(B[0] ** 2, 1, 2) + quad(B[1] ** 2, 0, 2) + quad(B[2] ** 2, 0, 1)
+    )
 
 
 def edge_sum(D):
@@ -96,7 +99,10 @@ class Lattice:
             D = self.dfield(v, UA, A1)
             G2 = self.force(A, D)
             S = edge_sum(D)
-            vn = tuple((self.p[d] - 0.5 * dt * (G1[d] + G2[d])) / (1 + self.g * S[d]) for d in range(3))
+            vn = tuple(
+                (self.p[d] - 0.5 * dt * (G1[d] + G2[d])) / (1 + self.g * S[d])
+                for d in range(3)
+            )
             err = max(np.abs(vn[d] - v[d]).max() for d in range(3))
             v = vn
             if err < tol:
@@ -113,7 +119,7 @@ class Lattice:
         return 0.5 * sum((self.v[d] ** 2).sum() + (B[d] ** 2).sum() for d in range(3))
 
     def full_energy(self):
-        L = (self.D + self.g * self.D ** 2).sum()
+        L = (self.D + self.g * self.D**2).sum()
         return sum((self.p[d] * self.v[d]).sum() for d in range(3)) - L
 
 
@@ -123,7 +129,7 @@ def packet(m, lam, wid, c0, axis, pol, amp, dt):
     X = np.meshgrid(*[x + off[d] for d in range(3)], indexing="ij")
     r2 = sum(((X[d] - c0[d] + m / 2) % m - m / 2) ** 2 for d in range(3))
     k0 = 2 * np.pi / lam
-    f = np.exp(-r2 / (2 * wid ** 2)) * np.cos(k0 * X[axis])
+    f = np.exp(-r2 / (2 * wid**2)) * np.cos(k0 * X[axis])
     F = np.fft.fftn(f)
     kk = 2 * np.pi * np.fft.fftfreq(m)
     K = np.meshgrid(kk, kk, kk, indexing="ij")
@@ -177,9 +183,12 @@ def main():
     ca = (m / 2 - d, m / 2, m / 2)
     cb = (m / 2, m / 2 - d, m / 2)
     nsteps = int(round(2 * d / a.dt))
-    print(f"ehlat: bond/loop lattice m {m}, quadratic energy 1/2 sum v^2 + 1/2 sum (loop)^2, nonlinearity g (T - U)^2 per node, "
-          f"g {a.g}; two packets lambda {a.lam}, envelope sigma {wid:.1f}, crossing at 90 deg, polarization axis {a.pol}, "
-          f"dt {a.dt}, {nsteps} steps (travel {2 * d:.0f})", flush=True)
+    print(
+        f"ehlat: bond/loop lattice m {m}, quadratic energy 1/2 sum v^2 + 1/2 sum (loop)^2, nonlinearity g (T - U)^2 per node, "
+        f"g {a.g}; two packets lambda {a.lam}, envelope sigma {wid:.1f}, crossing at 90 deg, polarization axis {a.pol}, "
+        f"dt {a.dt}, {nsteps} steps (travel {2 * d:.0f})",
+        flush=True,
+    )
     rows = []
     for amp in [float(s) for s in a.amps.split(",")]:
         t0 = time.time()
@@ -198,14 +207,20 @@ def main():
         drift = (Lab.full_energy() - eab[1]) / eab[1]
         dmax = np.abs(Lab.D).max() * a.g
         rows.append((amp, cross, selfc))
-        print(f"  peak bond rate {amp}: crossing-made share {cross:.3e}, lone-packet self-change share {selfc:.3e}, "
-              f"ratio self/crossing {selfc / max(cross, 1e-300):.3g}; max g|T-U| {dmax:.2e}, full-energy drift {drift:.1e}, "
-              f"mean iterations {Lab.iters / nsteps:.1f}; {time.time() - t0:.0f} s", flush=True)
+        print(
+            f"  peak bond rate {amp}: crossing-made share {cross:.3e}, lone-packet self-change share {selfc:.3e}, "
+            f"ratio self/crossing {selfc / max(cross, 1e-300):.3g}; max g|T-U| {dmax:.2e}, full-energy drift {drift:.1e}, "
+            f"mean iterations {Lab.iters / nsteps:.1f}; {time.time() - t0:.0f} s",
+            flush=True,
+        )
     if len(rows) > 1:
         lx = np.log([r[0] for r in rows])
         for j, name in ((1, "crossing"), (2, "self-change")):
             ly = np.log([max(r[j], 1e-300) for r in rows])
-            print(f"  {name} share exponent vs amplitude: {np.polyfit(lx, ly, 1)[0]:+.2f}", flush=True)
+            print(
+                f"  {name} share exponent vs amplitude: {np.polyfit(lx, ly, 1)[0]:+.2f}",
+                flush=True,
+            )
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         np.savez(a.out, rows=np.array(rows), m=m, lam=a.lam, g=a.g)

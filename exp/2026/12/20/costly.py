@@ -1,6 +1,7 @@
 import argparse
+
 import numpy as np
-from tokens import propagate, counts, DIRS
+from tokens import counts, propagate
 
 VEC = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
 
@@ -81,18 +82,25 @@ def main():
     for i in range(6):
         S |= bits[..., i].astype(np.uint8) << i
     c0 = int(counts(S).sum())
-    print(f"costly ({('keep current on ties', 'must exchange when an alternative exists, direction chosen by neighbours', 'change on ties, keep only if strictly best')[a.force]}): same count and push per site, arrangement chosen to match the neighbours' occupied links (keep current on ties; "
-          f"prior arrangement not recoverable); random start fill {a.p}/link, box {a.L}^3; multi-member classes "
-          f"{int((NCAND > 1).sum())} of 64 states", flush=True)
+    print(
+        f"costly ({('keep current on ties', 'must exchange when an alternative exists, direction chosen by neighbours', 'change on ties, keep only if strictly best')[a.force]}): same count and push per site, arrangement chosen to match the neighbours' occupied links (keep current on ties; "
+        f"prior arrangement not recoverable); random start fill {a.p}/link, box {a.L}^3; multi-member classes "
+        f"{int((NCAND > 1).sum())} of 64 states",
+        flush=True,
+    )
     prev = S.copy()
     for k in range(a.n + 1):
         if k in (0, 1, 2, 5, 10, 20, 50, 100, 200, 400) and k <= a.n:
-            Cs = choose(S, {0: False, 1: True, 2: 'tie'}[a.force])
+            Cs = choose(S, {0: False, 1: True, 2: "tie"}[a.force])
             act = (Cs != S).mean()
             hist = np.bincount(S.ravel(), minlength=64)
             top = np.argsort(hist)[::-1][:4]
-            print(f"  step {k}: tokens {int(counts(S).sum())} (start {c0}), sites rearranged this step {act:.4f}, neighbour sites "
-                  f"identical {order_stats(S):.4f}, top states " + ", ".join(f"{t:06b}:{hist[t] / S.size:.3f}" for t in top), flush=True)
+            print(
+                f"  step {k}: tokens {int(counts(S).sum())} (start {c0}), sites rearranged this step {act:.4f}, neighbour sites "
+                f"identical {order_stats(S):.4f}, top states "
+                + ", ".join(f"{t:06b}:{hist[t] / S.size:.3f}" for t in top),
+                flush=True,
+            )
         S = (step_cost, step_xcost, step_tcost)[a.force](S)
 
 

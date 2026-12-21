@@ -43,9 +43,12 @@ def main():
     sp = 40
     edge = np.minimum.reduce([X - x.min(), x.max() - X, Y - y.min(), y.max() - Y])
     damp = np.where(edge < sp, np.exp(-0.15 * ((sp - edge) / sp) ** 2), 1.0)
-    print(f"rest2d: 2D TLM shunt node + resting stub (lossless for any y); beams lam {a.lam}, length sigma {a.sig} lam, width {a.wid} lam, "
-          f"N {a.N} each, {'single' if a.single else 'head-on'} (offset +-{a.off}); n^2 = 1 + min(cap {a.cap}, alpha {a.alpha} ((D - th {a.th})+ + |s|^2)), "
-          f"D = incoming - |net incoming flow|; grid {a.nx}x{a.ny}, edge sponge {sp}", flush=True)
+    print(
+        f"rest2d: 2D TLM shunt node + resting stub (lossless for any y); beams lam {a.lam}, length sigma {a.sig} lam, width {a.wid} lam, "
+        f"N {a.N} each, {'single' if a.single else 'head-on'} (offset +-{a.off}); n^2 = 1 + min(cap {a.cap}, alpha {a.alpha} ((D - th {a.th})+ + |s|^2)), "
+        f"D = incoming - |net incoming flow|; grid {a.nx}x{a.ny}, edge sponge {sp}",
+        flush=True,
+    )
     Rh = 2 * sg
     for t in range(a.T + 1):
         aW = np.roll(bE, 1, 0)
@@ -57,7 +60,9 @@ def main():
         Jy = abs(aS) ** 2 - abs(aN) ** 2
         Dn = inc - np.sqrt(Jx**2 + Jy**2)
         Dav = Dn if a.tau <= 1 else Dav + (Dn - Dav) / a.tau
-        n2 = 1 + np.minimum(a.cap, a.alpha * (np.maximum(0.0, Dav - a.th) + abs(s) ** 2))
+        n2 = 1 + np.minimum(
+            a.cap, a.alpha * (np.maximum(0.0, Dav - a.th) + abs(s) ** 2)
+        )
         yv = 4 * (n2 - 1)
         ry = np.sqrt(yv)
         V = 2 * (aW + aE + aS + aN + ry * s) / (4 + yv)
@@ -69,8 +74,11 @@ def main():
             Lz = (X * Jy - Y * Jx)[m]
             up = (X * Jy - Y * Jx)[m & (Y > 0)].sum()
             dn = (X * Jy - Y * Jx)[m & (Y < 0)].sum()
-            print(f"  t {t:6d}: total {tot / E0:.6f} | within r<{Rh:.0f}: {e[m].sum() / E0:.4f} (rest {(abs(s[m]) ** 2).sum() / max(e[m].sum(), 1e-300):.2f}) | "
-                  f"n max {np.sqrt(n2.max()):.2f} | circulation upper {up:+.3e} lower {dn:+.3e} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {t:6d}: total {tot / E0:.6f} | within r<{Rh:.0f}: {e[m].sum() / E0:.4f} (rest {(abs(s[m]) ** 2).sum() / max(e[m].sum(), 1e-300):.2f}) | "
+                f"n max {np.sqrt(n2.max()):.2f} | circulation upper {up:+.3e} lower {dn:+.3e} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
         for q in (bE, bW, bN, bS):
             q *= damp
     if a.save:

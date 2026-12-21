@@ -1,9 +1,10 @@
 import argparse
+
 import numpy as np
-from ehlat import curl, curlT
-from remain import RField, observe
-from helix import helix_A, launch
 from books import Q, helicity
+from ehlat import curl, curlT
+from helix import helix_A, launch
+from remain import RField, observe
 
 
 class DebtField(RField):
@@ -18,7 +19,7 @@ class DebtField(RField):
         for d in range(3):
             ke = -g[d] / 4.0
             lo = np.floor(ke)
-            f = lambda dl: dl * (2 * p[d] - g[d] / 2) + dl ** 2
+            f = lambda dl: dl * (2 * p[d] - g[d] / 2) + dl**2
             fe = f(2 * ke)
             dlo = self.Dp[d] + fe - f(2 * lo)
             dhi = self.Dp[d] + fe - f(2 * (lo + 1))
@@ -32,7 +33,7 @@ class DebtField(RField):
         for d in range(3):
             ee = cp[d] / 2.0
             lo = np.floor(ee)
-            h = lambda e: e * (2 * self.C[d] - cp[d] / 2) + e ** 2
+            h = lambda e: e * (2 * self.C[d] - cp[d] / 2) + e**2
             he = h(ee)
             dlo = self.Dc[d] + he - h(lo)
             dhi = self.Dc[d] + he - h(lo + 1)
@@ -48,14 +49,17 @@ def main():
     a = ap.parse_args()
     sh = (2048, 2, 2)
     lam, sig = 32.0, 48.0
-    print("debt: each cell rounds up or down so as to pay back its own energy debt (debt = what the exact increment would have "
-          "done to the local invariant minus what the chosen integer increment did; kept per cell, a local field). Compared with "
-          "carry and the unrounded rule: W drift, debt held, shape error, turns, energy outside the packet window (wake)", flush=True)
+    print(
+        "debt: each cell rounds up or down so as to pay back its own energy debt (debt = what the exact increment would have "
+        "done to the local invariant minus what the chosen integer increment did; kept per cell, a local field). Compared with "
+        "carry and the unrounded rule: W drift, debt held, shape error, turns, energy outside the packet window (wake)",
+        flush=True,
+    )
     for K in [float(v) for v in a.Ks.split(",")]:
         A = helix_A(sh, lam, sig, 400, K * lam / (2 * np.pi), 1)
-        Fx = RField(sh, 10 ** 9, "away", exact=True)
-        Fc = RField(sh, 10 ** 9, "carry")
-        Fd = DebtField(sh, 10 ** 9)
+        Fx = RField(sh, 10**9, "away", exact=True)
+        Fc = RField(sh, 10**9, "carry")
+        Fd = DebtField(sh, 10**9)
         for F in (Fx, Fc, Fd):
             launch(F, A, -1.0)
         W0 = Q(Fd.push(), Fd.C)
@@ -70,11 +74,23 @@ def main():
                 res = []
                 for name, F in (("carry", Fc), ("debt", Fd)):
                     _, _, _, y, z = observe(F, lam)
-                    err = np.sqrt((((y - yx) ** 2 + (z - zx) ** 2).sum()) / (yx ** 2 + zx ** 2).sum())
-                    wake = (((y - yx) ** 2 + (z - zx) ** 2)[~win]).sum() / (yx ** 2 + zx ** 2).sum()
+                    err = np.sqrt(
+                        (((y - yx) ** 2 + (z - zx) ** 2).sum()) / (yx**2 + zx**2).sum()
+                    )
+                    wake = (((y - yx) ** 2 + (z - zx) ** 2)[~win]).sum() / (
+                        yx**2 + zx**2
+                    ).sum()
                     hh, _ = helicity(F.push(), lam)
-                    res.append(f"{name} W {Q(F.push(), F.C) / W0 - 1:+.1e} err {err:.3f} wake {wake:.1e} turns {hh:+.3f}")
-                held = sum(float(np.abs(Fd.Dp[d]).sum() + np.abs(Fd.Dc[d]).sum()) for d in range(3)) / W0
+                    res.append(
+                        f"{name} W {Q(F.push(), F.C) / W0 - 1:+.1e} err {err:.3f} wake {wake:.1e} turns {hh:+.3f}"
+                    )
+                held = (
+                    sum(
+                        float(np.abs(Fd.Dp[d]).sum() + np.abs(Fd.Dc[d]).sum())
+                        for d in range(3)
+                    )
+                    / W0
+                )
                 out.append(f"step {k}: " + "; ".join(res) + f"; debt held {held:.1e}")
         print(f"  K {K:g}: " + " | ".join(out), flush=True)
 

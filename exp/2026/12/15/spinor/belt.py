@@ -13,7 +13,10 @@ def setup(n, rin_frac):
     nbr = bcc(n)
     idx = np.arange(2 * n**3)
     c = idx % n**3
-    pos = np.stack([c // (n * n), (c // n) % n, c % n], 1).astype(float) + 0.5 * (idx // n**3)[:, None]
+    pos = (
+        np.stack([c // (n * n), (c // n) % n, c % n], 1).astype(float)
+        + 0.5 * (idx // n**3)[:, None]
+    )
     r = np.linalg.norm(pos - n / 2, axis=1)
     rout = n / 2 - 1.5
     rin = rin_frac * rout
@@ -74,10 +77,13 @@ def main():
         CMIN = np.cos(np.radians(a.maxturn) / 2) ** 2
     t0 = time.time()
     nbr, pos, r, rin, rout, inside, core, outer, free = setup(a.n, a.rin)
-    print(f"belt: BCC {a.n}^3 x2, ball r < {rout:.1f} ({inside.sum()} sites, 8 nbrs); each site a 3D orientation (unit quaternion, q and -q "
-          f"the same orientation); neighbour cost 4(1-(q_i.q_j)^2) = 3 - tr(R_i^T R_j); outer shell held at rest (surroundings), core "
-          f"r < {rin:.1f} turned about z by N x 360 deg, start = smooth radial twist + noise {a.noise}, {a.seeds} seeds; relax by local "
-          f"steps (no jumps); bond turn limit {a.maxturn or 'none'} deg (finite stretch) | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"belt: BCC {a.n}^3 x2, ball r < {rout:.1f} ({inside.sum()} sites, 8 nbrs); each site a 3D orientation (unit quaternion, q and -q "
+        f"the same orientation); neighbour cost 4(1-(q_i.q_j)^2) = 3 - tr(R_i^T R_j); outer shell held at rest (surroundings), core "
+        f"r < {rin:.1f} turned about z by N x 360 deg, start = smooth radial twist + noise {a.noise}, {a.seeds} seeds; relax by local "
+        f"steps (no jumps); bond turn limit {a.maxturn or 'none'} deg (finite stretch) | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     for N in [int(v) for v in a.turns.split(",")]:
         res = []
         for seed in range(a.seeds):
@@ -89,12 +95,35 @@ def main():
             q /= np.linalg.norm(q, axis=1)[:, None]
             e0 = energy(q, nbr, inside)
             q, hist = relax(q, nbr, free, inside, a.steps, a.eta, a.steps // 6)
-            tilt = np.degrees(np.arccos(np.clip(np.abs(q[free, 3]) / np.maximum(np.linalg.norm(q[free, 1:], axis=1), 1e-12), 0, 1))).max()
-            dmin = np.degrees(2 * np.arccos(np.clip(np.abs(np.einsum("ik,imk->im", q, q[nbr]))[inside[:, None] & inside[nbr]], 0, 1))).max()
+            tilt = np.degrees(
+                np.arccos(
+                    np.clip(
+                        np.abs(q[free, 3])
+                        / np.maximum(np.linalg.norm(q[free, 1:], axis=1), 1e-12),
+                        0,
+                        1,
+                    )
+                )
+            ).max()
+            dmin = np.degrees(
+                2
+                * np.arccos(
+                    np.clip(
+                        np.abs(np.einsum("ik,imk->im", q, q[nbr]))[
+                            inside[:, None] & inside[nbr]
+                        ],
+                        0,
+                        1,
+                    )
+                )
+            ).max()
             res.append((e0, hist, tilt, dmin))
-        print(f"  core turned {N} x 360 deg: start energy {np.mean([x[0] for x in res]):9.2f} -> relaxation " +
-              " ".join(f"{np.mean([x[1][k] for x in res]):8.3f}" for k in range(6)) +
-              f" | seeds final {' '.join(f'{x[1][-1]:.3f}' for x in res)} | max axis tilt {max(x[2] for x in res):.0f} deg | largest bond turn {max(x[3] for x in res):.0f} deg | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  core turned {N} x 360 deg: start energy {np.mean([x[0] for x in res]):9.2f} -> relaxation "
+            + " ".join(f"{np.mean([x[1][k] for x in res]):8.3f}" for k in range(6))
+            + f" | seeds final {' '.join(f'{x[1][-1]:.3f}' for x in res)} | max axis tilt {max(x[2] for x in res):.0f} deg | largest bond turn {max(x[3] for x in res):.0f} deg | {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

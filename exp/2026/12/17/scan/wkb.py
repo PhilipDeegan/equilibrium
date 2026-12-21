@@ -15,6 +15,7 @@ def family(name, K, rc, w, p, m):
         elif name == "ramp":
             core = np.logaddexp(0, (rc - r) / w) / np.logaddexp(0, rc / w)
         return 1 + K * core + (2 * m / np.sqrt(r**2 + rc**2) if m else 0)
+
     return n
 
 
@@ -23,7 +24,13 @@ def qeff(n, r, om, ell):
     n0, np1, nm1 = n(r), n(r + h), n(r - h)
     d1 = (np1 - nm1) / (2 * h)
     d2 = (np1 - 2 * n0 + nm1) / h**2
-    return om**2 * n0**2 - ell**2 / r**2 + d1 / (2 * n0 * r) - 0.75 * (d1 / n0) ** 2 + d2 / (2 * n0)
+    return (
+        om**2 * n0**2
+        - ell**2 / r**2
+        + d1 / (2 * n0 * r)
+        - 0.75 * (d1 / n0) ** 2
+        + d2 / (2 * n0)
+    )
 
 
 def mode(n, ell, rmax, nr=0, N=20000, rmin=1e-4):
@@ -48,7 +55,10 @@ def mode(n, ell, rmax, nr=0, N=20000, rmin=1e-4):
         if len(a) < 2:
             return -1e9
         i1, i2 = a[-2], a[-1]
-        return np.trapezoid(np.sqrt(np.clip(q[i1:i2 + 1], 0, None)), r[i1:i2 + 1]) - (nr + 0.5) * np.pi
+        return (
+            np.trapezoid(np.sqrt(np.clip(q[i1 : i2 + 1], 0, None)), r[i1 : i2 + 1])
+            - (nr + 0.5) * np.pi
+        )
 
     oms = np.linspace(lo, hi * 0.999999, 400)
     vals = np.array([S(o) for o in oms])
@@ -63,15 +73,25 @@ def mode(n, ell, rmax, nr=0, N=20000, rmin=1e-4):
     if not len(b):
         return None
     i3 = b[0]
-    kap = np.trapezoid(np.sqrt(np.clip(-q[i2:i3 + 1], 0, None)), r[i2:i3 + 1])
-    wq = om * n(r[i1:i2 + 1]) ** 2 / np.sqrt(np.clip(q[i1:i2 + 1], 1e-12, None))
+    kap = np.trapezoid(np.sqrt(np.clip(-q[i2 : i3 + 1], 0, None)), r[i2 : i3 + 1])
+    wq = om * n(r[i1 : i2 + 1]) ** 2 / np.sqrt(np.clip(q[i1 : i2 + 1], 1e-12, None))
     dw = 1e-4 * om
     dSdw = (S(om + dw) - S(om - dw)) / (2 * dw)
     T = np.exp(-2 * kap)
     gam = T / (2 * dSdw)
-    rr = r[i1:i2 + 1]
+    rr = r[i1 : i2 + 1]
     rms = np.sqrt(np.trapezoid(rr**2 * wq, rr) / np.trapezoid(wq, rr))
-    return dict(om=om, gam=gam, rms=rms, r1=r[i1], r2=r[i2], r3=r[i3], kap=kap, nedge=n(r[ip]), redge=r[ip])
+    return dict(
+        om=om,
+        gam=gam,
+        rms=rms,
+        r1=r[i1],
+        r2=r[i2],
+        r3=r[i3],
+        kap=kap,
+        nedge=n(r[ip]),
+        redge=r[ip],
+    )
 
 
 def main():
@@ -90,8 +110,10 @@ def main():
         if res is None:
             print(f"ell {ell}: no trapped mode")
             continue
-        print(f"ell {ell}: omega {res['om']:.4f} leak {res['gam']:.3e} (exp(-2 kappa) {np.exp(-2 * res['kap']):.2e}) "
-              f"omega*rms {res['om'] * res['rms']:.3f} turning r {res['r1']:.1f} {res['r2']:.1f} {res['r3']:.1f} n_edge {res['nedge']:.3f}")
+        print(
+            f"ell {ell}: omega {res['om']:.4f} leak {res['gam']:.3e} (exp(-2 kappa) {np.exp(-2 * res['kap']):.2e}) "
+            f"omega*rms {res['om'] * res['rms']:.3f} turning r {res['r1']:.1f} {res['r2']:.1f} {res['r3']:.1f} n_edge {res['nedge']:.3f}"
+        )
 
 
 if __name__ == "__main__":

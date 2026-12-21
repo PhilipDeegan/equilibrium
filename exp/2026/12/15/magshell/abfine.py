@@ -19,14 +19,27 @@ DIRS = np.array(list(itertools.product((-1, 1), repeat=3)))
 def coarse_vector(n, A0):
     C, bpos, ev, od, ppos = geometry(n)
     N = n**3
-    iv = lambda p: ((np.floor(p[:, 0]).astype(int) % n) * n + np.floor(p[:, 1]).astype(int) % n) * n + np.floor(p[:, 2]).astype(int) % n
+    iv = (
+        lambda p: (
+            (np.floor(p[:, 0]).astype(int) % n) * n + np.floor(p[:, 1]).astype(int) % n
+        )
+        * n
+        + np.floor(p[:, 2]).astype(int) % n
+    )
     ie, io = iv(ev + 0.25), N + iv(od)
     dvec = od - ev
-    pos = np.concatenate([np.stack(np.unravel_index(np.arange(N), (n, n, n)), 1).astype(float),
-                          np.stack(np.unravel_index(np.arange(N), (n, n, n)), 1) + 0.5])
+    pos = np.concatenate(
+        [
+            np.stack(np.unravel_index(np.arange(N), (n, n, n)), 1).astype(float),
+            np.stack(np.unravel_index(np.arange(N), (n, n, n)), 1) + 0.5,
+        ]
+    )
     a = np.zeros((2 * N, 3))
     for k in range(3):
-        a[:, k] = 0.5 * (np.bincount(ie, A0 * dvec[:, k], 2 * N) + np.bincount(io, A0 * dvec[:, k], 2 * N))
+        a[:, k] = 0.5 * (
+            np.bincount(ie, A0 * dvec[:, k], 2 * N)
+            + np.bincount(io, A0 * dvec[:, k], 2 * N)
+        )
     return pos, a, ie, io, dvec
 
 
@@ -44,7 +57,14 @@ def lattice(lo, hi, h):
         bi.append(np.nonzero(ok)[0])
         bo.append(M + flat(oj[ok]))
         bd.append(np.full(ok.sum(), di))
-    return shape, M, np.concatenate([pe, po]), np.concatenate(bi), np.concatenate(bo), np.concatenate(bd)
+    return (
+        shape,
+        M,
+        np.concatenate([pe, po]),
+        np.concatenate(bi),
+        np.concatenate(bo),
+        np.concatenate(bd),
+    )
 
 
 def holonomy(lo, h, shape, M, Ab, bi, bd, start, legs):
@@ -101,16 +121,56 @@ def main():
     mid = pos[bi] + bvec / 2
     Ab = (interp(mid) * bvec).sum(1)
     Ab = np.nan_to_num(Ab)
-    print(f"AB, carrier refined x{a.ratio} (fine BCC h {h:.3f}, {2 * M} sites, {len(bi)} bonds) in a box around its path; magnet stays coarse "
-          f"(L0 n {n}); fine bond displacement = coarse vector field (site fits, linear interpolation) integrated along each fine bond | "
-          f"{time.time() - t0:.0f}s", flush=True)
-    cl = holonomy(np.zeros(3), 1.0, (n, n, n), n**3, A0, cie, np.array([int(np.nonzero((DIRS == np.sign(v * 2)).all(1))[0][0]) for v in cdv]),
-                  np.array([cen + a.R0 - 6, cen, cen - 6]), [("x+", 12), ("z+", 12), ("x-", 12), ("z-", 12)])
+    print(
+        f"AB, carrier refined x{a.ratio} (fine BCC h {h:.3f}, {2 * M} sites, {len(bi)} bonds) in a box around its path; magnet stays coarse "
+        f"(L0 n {n}); fine bond displacement = coarse vector field (site fits, linear interpolation) integrated along each fine bond | "
+        f"{time.time() - t0:.0f}s",
+        flush=True,
+    )
+    cl = holonomy(
+        np.zeros(3),
+        1.0,
+        (n, n, n),
+        n**3,
+        A0,
+        cie,
+        np.array([int(np.nonzero((DIRS == np.sign(v * 2)).all(1))[0][0]) for v in cdv]),
+        np.array([cen + a.R0 - 6, cen, cen - 6]),
+        [("x+", 12), ("z+", 12), ("x-", 12), ("z-", 12)],
+    )
     for half in (5, 6, 8):
         m = int(round(2 * half / h)) // 2
-        fl = holonomy(lo, h, shape, M, Ab, bi, bd, np.array([cen + a.R0 - half, cen, cen - half]), [("x+", 2 * m), ("z+", 2 * m), ("x-", 2 * m), ("z-", 2 * m)])
-        print(f"  lattice holonomy around the tube, square half-side {half}: fine {fl:+.3f}" + (f" | coarse (same square, L0 bonds) {cl:+.3f}" if half == 6 else ""))
-    fl0 = holonomy(lo, h, shape, M, Ab, bi, bd, np.array([cen + a.R0 - 9, cen, cen - 20]), [("x+", 3 * a.ratio), ("z+", 3 * a.ratio), ("x-", 3 * a.ratio), ("z-", 3 * a.ratio)])
+        fl = holonomy(
+            lo,
+            h,
+            shape,
+            M,
+            Ab,
+            bi,
+            bd,
+            np.array([cen + a.R0 - half, cen, cen - half]),
+            [("x+", 2 * m), ("z+", 2 * m), ("x-", 2 * m), ("z-", 2 * m)],
+        )
+        print(
+            f"  lattice holonomy around the tube, square half-side {half}: fine {fl:+.3f}"
+            + (f" | coarse (same square, L0 bonds) {cl:+.3f}" if half == 6 else "")
+        )
+    fl0 = holonomy(
+        lo,
+        h,
+        shape,
+        M,
+        Ab,
+        bi,
+        bd,
+        np.array([cen + a.R0 - 9, cen, cen - 20]),
+        [
+            ("x+", 3 * a.ratio),
+            ("z+", 3 * a.ratio),
+            ("x-", 3 * a.ratio),
+            ("z-", 3 * a.ratio),
+        ],
+    )
     print(f"  non-linking square (side 3, below the tube): fine {fl0:+.4f}", flush=True)
     q = pos - cen
     dtube = np.hypot(np.hypot(q[:, 0], q[:, 1]) - a.R0, q[:, 2])
@@ -120,16 +180,25 @@ def main():
     gam = np.clip((2.5 - bord) / 2.5, 0, 1) ** 2 * 2.0
     x0 = np.array([cen + a.R0, cen, cen - 16])
     d = pos - x0
-    psi0 = np.exp(-(d[:, 0] ** 2 + d[:, 1] ** 2) / (2 * (2 * a.width) ** 2) - d[:, 2] ** 2 / (2 * a.width**2) + 1j * a.k * pos[:, 2])
+    psi0 = np.exp(
+        -(d[:, 0] ** 2 + d[:, 1] ** 2) / (2 * (2 * a.width) ** 2)
+        - d[:, 2] ** 2 / (2 * a.width**2)
+        + 1j * a.k * pos[:, 2]
+    )
     psi0[block | (pos[:, 2] > cen - a.ra - 3)] = 0
     psi0 /= np.linalg.norm(psi0)
     reg = ~block & (pos[:, 2] < cen - a.ra - 2)
     kr = keep & reg[bi] & reg[bo]
-    G = sp.csr_matrix((np.arange(1, kr.sum() + 1, dtype=float), (bi[kr], bo[kr])), shape=(2 * M, 2 * M))
+    G = sp.csr_matrix(
+        (np.arange(1, kr.sum() + 1, dtype=float), (bi[kr], bo[kr])),
+        shape=(2 * M, 2 * M),
+    )
     G = (G + G.T).tocsr()
     bidx = np.nonzero(kr)[0]
     root = int(np.argmin(np.linalg.norm(pos - x0, axis=1)))
-    order_, pred = breadth_first_order(G, root, directed=False, return_predecessors=True)
+    order_, pred = breadth_first_order(
+        G, root, directed=False, return_predecessors=True
+    )
     chi = np.zeros(2 * M)
     for v in order_[1:]:
         u = pred[v]
@@ -137,11 +206,16 @@ def main():
         chi[v] = chi[u] - Ab[b] if v >= M else chi[u] + Ab[b]
     tf = 1.0 / h**2
     dt = a.dt * h**2
-    scr = (np.abs(pos[:, 1] - cen) < 0.75 * h * 1.5) & (np.abs(pos[:, 2] - (cen + a.screen)) < 0.75 * h * 1.5)
+    scr = (np.abs(pos[:, 1] - cen) < 0.75 * h * 1.5) & (
+        np.abs(pos[:, 2] - (cen + a.screen)) < 0.75 * h * 1.5
+    )
     xs = pos[scr, 0] - cen
     order = np.argsort(xs)
-    print(f"  carrier: hop {tf:.0f} (same dispersion as coarse at long wavelength), dt {dt:.4f}, start gauge from a tree over "
-          f"{len(order_)} sites | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"  carrier: hop {tf:.0f} (same dispersion as coarse at long wavelength), dt {dt:.4f}, start gauge from a tree over "
+        f"{len(order_)} sites | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     q0 = np.pi / a.flux
     pats = {}
     for fs in [float(v) for v in a.fluxscale.split(",")]:
@@ -161,11 +235,20 @@ def main():
         pats[fs] = dose[order] / dose.sum()
         xx = xs[order]
         cut = np.abs(xx - a.R0) <= 6
-        prof = [pats[fs][cut & (np.abs(xx - x) < 0.5)].sum() * 1e3 for x in np.arange(a.R0 - 6, a.R0 + 6.1, 1)]
-        print(f"  flux x{fs:.0f} (q*flux {fs:.0f} pi): dose by unit x {a.R0 - 6:.0f}..{a.R0 + 6:.0f}: " + " ".join(f"{v:.1f}" for v in prof) +
-              f" | carrier left {np.linalg.norm(psi) ** 2:.3f} | {time.time() - t0:.0f}s", flush=True)
+        prof = [
+            pats[fs][cut & (np.abs(xx - x) < 0.5)].sum() * 1e3
+            for x in np.arange(a.R0 - 6, a.R0 + 6.1, 1)
+        ]
+        print(
+            f"  flux x{fs:.0f} (q*flux {fs:.0f} pi): dose by unit x {a.R0 - 6:.0f}..{a.R0 + 6:.0f}: "
+            + " ".join(f"{v:.1f}" for v in prof)
+            + f" | carrier left {np.linalg.norm(psi) ** 2:.3f} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
     for fs, v in pats.items():
-        print(f"  flux x{fs:.0f} vs 0: pattern difference {np.abs(v - pats[0.0]).sum():.4f}")
+        print(
+            f"  flux x{fs:.0f} vs 0: pattern difference {np.abs(v - pats[0.0]).sum():.4f}"
+        )
 
 
 if __name__ == "__main__":

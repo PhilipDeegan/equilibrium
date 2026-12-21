@@ -2,7 +2,6 @@ import argparse
 import time
 
 import numpy as np
-
 from live2d import mesh, tri_lattice
 
 
@@ -29,7 +28,10 @@ def main():
     C = np.zeros((nf, ne))
     np.add.at(C, (np.repeat(np.arange(nf), 3), trie.ravel()), tsg.ravel())
     p = P[tv] + toff
-    A0 = 0.5 * ((p[:, 1, 0] - p[:, 0, 0]) * (p[:, 2, 1] - p[:, 0, 1]) - (p[:, 2, 0] - p[:, 0, 0]) * (p[:, 1, 1] - p[:, 0, 1]))
+    A0 = 0.5 * (
+        (p[:, 1, 0] - p[:, 0, 0]) * (p[:, 2, 1] - p[:, 0, 1])
+        - (p[:, 2, 0] - p[:, 0, 0]) * (p[:, 1, 1] - p[:, 0, 1])
+    )
     cots = np.zeros((nf, 3))
     for j in range(3):
         u = p[:, (j + 1) % 3] - p[:, j]
@@ -55,9 +57,9 @@ def main():
     pc = p.mean(1)
     k = 2 * np.pi / a.lam
     xc = Lx / 2
-    g = np.exp(-(((mid[:, 0] - xc + Lx / 2) % Lx - Lx / 2) / a.wid) ** 2)
+    g = np.exp(-((((mid[:, 0] - xc + Lx / 2) % Lx - Lx / 2) / a.wid) ** 2))
     D = a.amp * w * dv[:, 1] * g * np.cos(k * (mid[:, 0] - xc))
-    gf = np.exp(-(((pc[:, 0] - xc + Lx / 2) % Lx - Lx / 2) / a.wid) ** 2)
+    gf = np.exp(-((((pc[:, 0] - xc + Lx / 2) % Lx - Lx / 2) / a.wid) ** 2))
     Phi = -a.amp * A * gf * np.cos(k * (pc[:, 0] - xc))
     D0 = D.copy()
     nbin = int(round(Lx))
@@ -67,8 +69,12 @@ def main():
         return W, ulev(nlev).sum(), store.sum()
 
     def profile():
-        h1 = np.histogram(mid[:, 0] % Lx, bins=nbin, range=(0, Lx), weights=0.5 * D**2 / w)[0]
-        h2 = np.histogram(pc[:, 0] % Lx, bins=nbin, range=(0, Lx), weights=0.5 * Phi**2 / A)[0]
+        h1 = np.histogram(
+            mid[:, 0] % Lx, bins=nbin, range=(0, Lx), weights=0.5 * D**2 / w
+        )[0]
+        h2 = np.histogram(
+            pc[:, 0] % Lx, bins=nbin, range=(0, Lx), weights=0.5 * Phi**2 / A
+        )[0]
         return h1 + h2
 
     def width(pr):
@@ -80,12 +86,17 @@ def main():
     W0, U0, S0 = energies()
     E0 = W0 + U0 + S0
     wid0 = width(profile())
-    step_cost = ulev(np.ones(1))[0] if np.isscalar(A0) else 0.5 * a.kap * A0.mean() * a.delta**2
+    step_cost = (
+        ulev(np.ones(1))[0] if np.isscalar(A0) else 0.5 * a.kap * A0.mean() * a.delta**2
+    )
     fe_tri = (0.5 * Phi**2 / A)[gf > 0.5].mean()
-    print(f"discrete2d: triangular lattice n {a.n}, {ne} edges, {nf} triangles; each triangle has an integer size level n (area A0 (1 + {a.delta} n)), "
-          f"level cost kap/2 A0 (delta n)^2 (first step {step_cost:.3e}), per-triangle store pays / receives each step exactly (flux kept as a count); "
-          f"a step progresses over K {a.K} ticks: a progress count advances one per tick while the bond pattern pushes that way (downhill, or back toward level 0 if the store covers it), falls back one per tick otherwise, and the level changes only when the count reaches K (settled exactly through the store); live {bool(a.live)}; wave lam {a.lam}, width {a.wid}, amp {a.amp}; "
-          f"field energy {W0:.4e}, mean flux energy per triangle in the packet {fe_tri:.3e} ({fe_tri / step_cost:.2f} step costs) | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"discrete2d: triangular lattice n {a.n}, {ne} edges, {nf} triangles; each triangle has an integer size level n (area A0 (1 + {a.delta} n)), "
+        f"level cost kap/2 A0 (delta n)^2 (first step {step_cost:.3e}), per-triangle store pays / receives each step exactly (flux kept as a count); "
+        f"a step progresses over K {a.K} ticks: a progress count advances one per tick while the bond pattern pushes that way (downhill, or back toward level 0 if the store covers it), falls back one per tick otherwise, and the level changes only when the count reaches K (settled exactly through the store); live {bool(a.live)}; wave lam {a.lam}, width {a.wid}, amp {a.amp}; "
+        f"field energy {W0:.4e}, mean flux energy per triangle in the packet {fe_tri:.3e} ({fe_tri / step_cost:.2f} step costs) | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     steps = int(round(a.transits * Lx / a.dt))
     ev_ = int(round(Lx / a.dt))
     nsteps = 0
@@ -98,7 +109,15 @@ def main():
             for d in (1, -1):
                 nn = nlev + d
                 An = area(nn)
-                dEs.append(np.where(An > 0, 0.5 * Phi**2 * (1 / np.where(An > 0, An, 1) - 1 / A) + ulev(nn) - ulev(nlev), np.inf))
+                dEs.append(
+                    np.where(
+                        An > 0,
+                        0.5 * Phi**2 * (1 / np.where(An > 0, An, 1) - 1 / A)
+                        + ulev(nn)
+                        - ulev(nlev),
+                        np.inf,
+                    )
+                )
             up, dn = dEs
             push = np.where((up < 0) & (up <= dn), 1, np.where(dn < 0, -1, 0))
             back = -np.sign(nlev)
@@ -119,8 +138,11 @@ def main():
             W, U, S = energies()
             pr = profile()
             ov = (D * D0 / w).sum() / (D0 * D0 / w).sum()
-            print(f"  transit {it // ev_}: width {width(pr) / wid0:.4f} | field {W / E0:.6f} levels {U / E0:.2e} stores {S / E0:.2e} | total-1 {(W + U + S) / E0 - 1:+.1e} | "
-                  f"overlap {ov:+.4f} | completed steps {nsteps}, in progress {(prog != 0).sum()}, triangles off level 0 {(nlev != 0).sum()}, level range [{nlev.min()}, {nlev.max()}] | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  transit {it // ev_}: width {width(pr) / wid0:.4f} | field {W / E0:.6f} levels {U / E0:.2e} stores {S / E0:.2e} | total-1 {(W + U + S) / E0 - 1:+.1e} | "
+                f"overlap {ov:+.4f} | completed steps {nsteps}, in progress {(prog != 0).sum()}, triangles off level 0 {(nlev != 0).sum()}, level range [{nlev.min()}, {nlev.max()}] | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

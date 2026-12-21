@@ -1,5 +1,6 @@
 import argparse
 import time
+
 import numpy as np
 from ehlat import curl, curlT, packet
 
@@ -60,7 +61,10 @@ class FloatLattice(IntLattice):
 def energy(A, Am, dt):
     v = [(A[d] - Am[d]) / dt for d in range(3)]
     B = curl(A)
-    return 0.5 * sum((v[d].astype(float) ** 2).sum() + (B[d].astype(float) ** 2).sum() for d in range(3))
+    return 0.5 * sum(
+        (v[d].astype(float) ** 2).sum() + (B[d].astype(float) ** 2).sum()
+        for d in range(3)
+    )
 
 
 def denergy(Ls, ws, dt):
@@ -74,7 +78,9 @@ def make(m, lam, wid, c0, axis, N, dt, integer):
     Am = [A0[d] - dt * vm[d] for d in range(3)]
     sc = N / max(np.abs(A0[d]).max() for d in range(3))
     if integer:
-        return [np.rint(A0[d] * sc).astype(np.int64) for d in range(3)], [np.rint(Am[d] * sc).astype(np.int64) for d in range(3)]
+        return [np.rint(A0[d] * sc).astype(np.int64) for d in range(3)], [
+            np.rint(Am[d] * sc).astype(np.int64) for d in range(3)
+        ]
     return [A0[d] * sc for d in range(3)], [Am[d] * sc for d in range(3)]
 
 
@@ -82,7 +88,9 @@ KIND = IntLattice
 
 
 def run(A0, Am, n, integer, den):
-    L = (KIND if integer else FloatLattice)(tuple(x.copy() for x in A0), tuple(x.copy() for x in Am), den)
+    L = (KIND if integer else FloatLattice)(
+        tuple(x.copy() for x in A0), tuple(x.copy() for x in Am), den
+    )
     for _ in range(n):
         L.step()
     return L
@@ -106,9 +114,11 @@ def main():
     ca = (m / 2 - d, m / 2, m / 2)
     cb = (m / 2, m / 2 - d, m / 2)
     n = int(round(2 * d / dt))
-    print(f"intlat ({'remainder carried per bond' if a.carry else 'plain rounding'}): bond/loop lattice with integer counts, update A' = 2A - A_prev - round(L A / {den}) (sign-symmetric rounding, "
-          f"exactly invertible; dt^2 = 1/{den}); m {m}, packets lambda {a.lam}, sigma {wid:.1f}, crossing at 90 deg, {n} steps",
-          flush=True)
+    print(
+        f"intlat ({'remainder carried per bond' if a.carry else 'plain rounding'}): bond/loop lattice with integer counts, update A' = 2A - A_prev - round(L A / {den}) (sign-symmetric rounding, "
+        f"exactly invertible; dt^2 = 1/{den}); m {m}, packets lambda {a.lam}, sigma {wid:.1f}, crossing at 90 deg, {n} steps",
+        flush=True,
+    )
     for N in [int(x) for x in a.counts.split(",")]:
         t0 = time.time()
         Aa, Ama = make(m, a.lam, wid, ca, 0, N, dt, True)
@@ -123,7 +133,9 @@ def main():
         e_a = energy(Aa, Ama, dt)
         cross = denergy([Lab, La, Lb], [1, -1, -1], dt) / e_ab
         selfc = denergy([L2, La], [1, -2], dt) / (4 * e_a)
-        Fa = run([x.astype(float) for x in Aa], [x.astype(float) for x in Ama], n, False, den)
+        Fa = run(
+            [x.astype(float) for x in Aa], [x.astype(float) for x in Ama], n, False, den
+        )
         dev = denergy([La, Fa], [1, -1], dt) / e_a
         drift = (energy(La.A, La.Am, dt) - e_a) / e_a
         R = KIND(La.A, La.Am, den)
@@ -131,11 +143,17 @@ def main():
             R.r = La.r
         for _ in range(n):
             R.back()
-        exact = all(np.array_equal(R.A[k], Aa[k]) and np.array_equal(R.Am[k], Ama[k]) for k in range(3))
+        exact = all(
+            np.array_equal(R.A[k], Aa[k]) and np.array_equal(R.Am[k], Ama[k])
+            for k in range(3)
+        )
         nz = sum(int((x != 0).sum()) for x in Aa)
-        print(f"  peak {N} counts ({nz} nonzero bonds): crossing-made share {cross:.3e}, lone-packet self-change {selfc:.3e}, "
-              f"lone packet vs same start on the float lattice {dev:.3e}, energy drift {drift:+.2e}, stepped back to the exact "
-              f"start: {exact}; {time.time() - t0:.0f} s", flush=True)
+        print(
+            f"  peak {N} counts ({nz} nonzero bonds): crossing-made share {cross:.3e}, lone-packet self-change {selfc:.3e}, "
+            f"lone packet vs same start on the float lattice {dev:.3e}, energy drift {drift:+.2e}, stepped back to the exact "
+            f"start: {exact}; {time.time() - t0:.0f} s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

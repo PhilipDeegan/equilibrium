@@ -1,6 +1,5 @@
 import argparse
 import sys
-import time
 from pathlib import Path
 
 import numpy as np
@@ -57,7 +56,9 @@ def main():
     for i, g in enumerate([v for v in a.grids.split(",") if v]):
         z = zs + 7 + 6 * i
         zg.append(z)
-        frozen |= grid_bonds(bpos, z, int(g), a.spacing if int(g) in (0, 90) else a.dspacing, a.thick)
+        frozen |= grid_bonds(
+            bpos, z, int(g), a.spacing if int(g) in (0, 90) else a.dspacing, a.thick
+        )
     zm0 = zs + 7 + 6 * 3 + 2
     meas = (ev[:, 2] >= zm0) & (ev[:, 2] < zm0 + 4)
     cells = np.nonzero(meas[::8])[0]
@@ -77,13 +78,18 @@ def main():
         if tt >= a.t - a.avg:
             Ec = E.reshape(-1, 8)[cells]
             v = 0.5 * Ec @ H
-            acc += np.array([(v[:, 0] ** 2).sum(), (v[:, 1] ** 2).sum(), (v[:, 0] * v[:, 1]).sum()])
+            acc += np.array(
+                [(v[:, 0] ** 2).sum(), (v[:, 1] ** 2).sum(), (v[:, 0] * v[:, 1]).sum()]
+            )
             cnt += 1
     xx, yy, xy = acc / cnt
     ang = 0.5 * np.degrees(np.arctan2(2 * xy, xx - yy))
     tot = xx + yy
-    print(f"{a.grids or 'none':>12} | pol in {a.pol:.0f} | transmitted {tot:.5e} | x share {xx / tot:.3f}, axis angle {ang:+.1f} deg | grids at z {zg} "
-          f"({frozen.sum()} conductor bonds)", flush=True)
+    print(
+        f"{a.grids or 'none':>12} | pol in {a.pol:.0f} | transmitted {tot:.5e} | x share {xx / tot:.3f}, axis angle {ang:+.1f} deg | grids at z {zg} "
+        f"({frozen.sum()} conductor bonds)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

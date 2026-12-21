@@ -3,7 +3,21 @@ import argparse
 import numpy as np
 
 
-def run(lam, sig, N, alpha, th, cap, tau=1.0, D=None, hold=4000, single=False, nx=None, sw=0, snap=None):
+def run(
+    lam,
+    sig,
+    N,
+    alpha,
+    th,
+    cap,
+    tau=1.0,
+    D=None,
+    hold=4000,
+    single=False,
+    nx=None,
+    sw=0,
+    snap=None,
+):
     sg = sig * lam
     D = D or int(4 * sg) + 10
     steps = 2 * D + hold
@@ -40,8 +54,12 @@ def run(lam, sig, N, alpha, th, cap, tau=1.0, D=None, hold=4000, single=False, n
     W = int(3 * sg) + 5
     m = np.abs(x) < W
     held = (abs(oR[m]) ** 2 + abs(oL[m]) ** 2 + abs(s[m]) ** 2).sum() / tot
-    rest = (abs(s[m]) ** 2).sum() / max((abs(oR[m]) ** 2 + abs(oL[m]) ** 2 + abs(s[m]) ** 2).sum(), 1e-300)
-    return dict(norm=tot / E0, held=held, rest=rest, nmax=np.sqrt(n2.max()), snaps=out, x=x)
+    rest = (abs(s[m]) ** 2).sum() / max(
+        (abs(oR[m]) ** 2 + abs(oL[m]) ** 2 + abs(s[m]) ** 2).sum(), 1e-300
+    )
+    return dict(
+        norm=tot / E0, held=held, rest=rest, nmax=np.sqrt(n2.max()), snaps=out, x=x
+    )
 
 
 def main():
@@ -56,15 +74,31 @@ def main():
     ap.add_argument("--sw", type=int, default=0)
     ap.add_argument("--hold", type=int, default=4000)
     a = ap.parse_args()
-    print(f"rest1d: TLM walk with a resting stub (index n^2 = 1 + y/2), lossless for any y; y from balanced content D = e - |aL^2 - aR^2| "
-          f"(moving balanced share, zero for one-directional; resting stub content always counts, no threshold), averaged tau {a.tau}, smoothed +-{a.sw}; n^2 = 1 + min(cap {a.cap}, alpha {a.alpha} (D - th {a.th})+); "
-          f"held = share within 3 sigma of the meeting point {a.hold} ticks after the packets would have left; rest = stub share there")
+    print(
+        f"rest1d: TLM walk with a resting stub (index n^2 = 1 + y/2), lossless for any y; y from balanced content D = e - |aL^2 - aR^2| "
+        f"(moving balanced share, zero for one-directional; resting stub content always counts, no threshold), averaged tau {a.tau}, smoothed +-{a.sw}; n^2 = 1 + min(cap {a.cap}, alpha {a.alpha} (D - th {a.th})+); "
+        f"held = share within 3 sigma of the meeting point {a.hold} ticks after the packets would have left; rest = stub share there"
+    )
     for lam in map(int, a.lams.split(",")):
         for N in map(float, a.Ns.split(",")):
-            s1 = run(lam, a.sig, N, a.alpha, a.th, a.cap, a.tau, hold=a.hold, single=True, sw=a.sw)
+            s1 = run(
+                lam,
+                a.sig,
+                N,
+                a.alpha,
+                a.th,
+                a.cap,
+                a.tau,
+                hold=a.hold,
+                single=True,
+                sw=a.sw,
+            )
             s2 = run(lam, a.sig, N, a.alpha, a.th, a.cap, a.tau, hold=a.hold, sw=a.sw)
-            print(f"  lam {lam:3d} N {N:5g}: single held {s1['held']:.3f} (n max {s1['nmax']:.2f}) | head-on held {s2['held']:.3f} rest {s2['rest']:.3f} "
-                  f"n max {s2['nmax']:.2f} | energy {s2['norm']:.12f}", flush=True)
+            print(
+                f"  lam {lam:3d} N {N:5g}: single held {s1['held']:.3f} (n max {s1['nmax']:.2f}) | head-on held {s2['held']:.3f} rest {s2['rest']:.3f} "
+                f"n max {s2['nmax']:.2f} | energy {s2['norm']:.12f}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

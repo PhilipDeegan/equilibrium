@@ -101,14 +101,28 @@ def main():
     sz = szu + szd
     big = np.nonzero(sz)[0].max()
     edges = np.unique(np.round(np.logspace(0, np.log10(N), 12)).astype(int))
-    hist = [sz[edges[i]:edges[i + 1]].sum() for i in range(len(edges) - 1)]
+    hist = [sz[edges[i] : edges[i + 1]].sum() for i in range(len(edges) - 1)]
     jump = np.abs(np.diff(Mup)).max()
-    print(f"domains: BCC {a.n}^3 x2 = {N} sites (8 nbrs), alignment J {a.J}, random local preference sd R {a.R} (seed {a.seed}), bias ramp "
-          f"+-{a.hmax} step {a.dh} | {time.time() - t0:.0f}s")
-    print(f"  coercive bias: up {hc_up:+.2f}, down {hc_dn:+.2f} (loop width {hc_up - hc_dn:.2f}); largest single jump in M {jump:.3f}; "
-          f"largest avalanche {big} sites ({big / N:.3f} of all); avalanches {sz.sum()}")
-    print("  avalanche sizes (counts in log bins " + " ".join(f"{edges[i]}-{edges[i + 1] - 1}" for i in range(len(hist))) + "): " + " ".join(str(x) for x in hist))
-    print("  M along the up ramp at bias -4..4: " + " ".join(f"{Mup[np.argmin(np.abs(hs - h))]:+.2f}" for h in np.arange(-4, 4.1, 1)))
+    print(
+        f"domains: BCC {a.n}^3 x2 = {N} sites (8 nbrs), alignment J {a.J}, random local preference sd R {a.R} (seed {a.seed}), bias ramp "
+        f"+-{a.hmax} step {a.dh} | {time.time() - t0:.0f}s"
+    )
+    print(
+        f"  coercive bias: up {hc_up:+.2f}, down {hc_dn:+.2f} (loop width {hc_up - hc_dn:.2f}); largest single jump in M {jump:.3f}; "
+        f"largest avalanche {big} sites ({big / N:.3f} of all); avalanches {sz.sum()}"
+    )
+    print(
+        "  avalanche sizes (counts in log bins "
+        + " ".join(f"{edges[i]}-{edges[i + 1] - 1}" for i in range(len(hist)))
+        + "): "
+        + " ".join(str(x) for x in hist)
+    )
+    print(
+        "  M along the up ramp at bias -4..4: "
+        + " ".join(
+            f"{Mup[np.argmin(np.abs(hs - h))]:+.2f}" for h in np.arange(-4, 4.1, 1)
+        )
+    )
 
 
 if __name__ == "__main__":

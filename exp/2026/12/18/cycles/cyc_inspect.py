@@ -1,9 +1,7 @@
 import argparse
-import sys
 import time
 
 import numpy as np
-
 from cycles import SCHED, key, ref, setup, spread
 from swap import census
 
@@ -16,7 +14,11 @@ def cycle(g, n, tmax):
             kk = key(g, r)
             if kk in seen:
                 t1, r1 = seen[kk]
-                return t1, t - t1, tuple(int(v) for v in (((r - r1) + n // 2) % n - n // 2))
+                return (
+                    t1,
+                    t - t1,
+                    tuple(int(v) for v in (((r - r1) + n // 2) % n - n // 2)),
+                )
             seen[kk] = (t, r)
         g.step()
     return None
@@ -50,7 +52,10 @@ def main():
     g = setup(a.n, a.k, a.bg, a.e, a.seed)
     T0 = g.total()
     c = cycle(g, a.n, a.tmax)
-    print(f"inspect n {a.n} k {a.k} bg {a.bg} e {a.e} seed {a.seed}: cycle {c} | {describe(g, a.n, a.bg)} | E kept {g.total() == T0} | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"inspect n {a.n} k {a.k} bg {a.bg} e {a.e} seed {a.seed}: cycle {c} | {describe(g, a.n, a.bg)} | E kept {g.total() == T0} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     if c is None or c[2] != (0, 0, 0):
         return
     rng = np.random.default_rng(7)
@@ -60,7 +65,10 @@ def main():
         x = tuple(w[rng.integers(len(w))])
         g.d[lat][x] += a.kamp
         c = cycle(g, a.n, a.tmax)
-        print(f"  kick {i + 1} (+{a.kamp} store at a cluster site): cycle {c} | {describe(g, a.n, a.bg)} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  kick {i + 1} (+{a.kamp} store at a cluster site): cycle {c} | {describe(g, a.n, a.bg)} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

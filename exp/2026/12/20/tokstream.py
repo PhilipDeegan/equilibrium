@@ -1,8 +1,10 @@
 import argparse
 import time
+
 import numpy as np
-from tokens import step as step_rev, counts
-from costly import step_cost, step_xcost, step_tcost
+from costly import step_cost, step_tcost, step_xcost
+from tokens import counts
+from tokens import step as step_rev
 from tokorder import background
 
 
@@ -36,14 +38,18 @@ def main():
     a = ap.parse_args()
     sh = (a.Lx, a.Lt, a.Lt)
     bg = background(a.bg, sh, a.p, 100)
-    step = {"cost": step_cost, "xcost": step_xcost, "tcost": step_tcost}.get(a.rule, step_rev)
+    step = {"cost": step_cost, "xcost": step_xcost, "tcost": step_tcost}.get(
+        a.rule, step_rev
+    )
     for _ in range(a.settle):
         bg = step(bg)
-    X, Y, Z = np.meshgrid(np.arange(a.Lx), np.arange(a.Lt), np.arange(a.Lt), indexing="ij")
+    X, Y, Z = np.meshgrid(
+        np.arange(a.Lx), np.arange(a.Lt), np.arange(a.Lt), indexing="ij"
+    )
     c = (a.Lt - 1) / 2
     inside = (X >= a.x0) & (X < a.x0 + a.w)
     if a.shape == "disc":
-        inside &= (Y - c) ** 2 + (Z - c) ** 2 <= a.r ** 2
+        inside &= (Y - c) ** 2 + (Z - c) ** 2 <= a.r**2
     planes = [int(s) for s in a.planes.split(",")]
     n = a.period * a.pulses + 800
     S = bg.copy()
@@ -63,18 +69,28 @@ def main():
         cs = counts(S)
         cb = counts(B)
         for p in planes:
-            ser[p].append(int(cs[p - 2:p + 2].sum()) - int(cb[p - 2:p + 2].sum()))
-    print(f"tokstream [rule {a.rule}, background settled {a.settle} steps] ({a.emit}: {'tokens turned forward/back, count kept' if a.emit == 'piston' else 'extra tokens added'}): background '{a.bg}' ({counts(bg).mean():.2f}/site), {a.pulses} pulses every {a.period} steps, shape {a.shape}"
-          f"{f' radius {a.r}' if a.shape == 'disc' else ''}, mean {np.mean(added):.0f} tokens moved/added each (first {added[0]}, "
-          f"last {added[-1]}); excess tokens in 4-plane windows at x {planes}; {time.time() - t0:.0f} s", flush=True)
-    np.savez(f"runs/tok/stream_{a.rule}{a.settle}_{a.emit}_{a.bg}_{a.shape}.npz", **{f"x{p}": np.array(ser[p]) for p in planes}, period=a.period, pulses=a.pulses)
+            ser[p].append(int(cs[p - 2 : p + 2].sum()) - int(cb[p - 2 : p + 2].sum()))
+    print(
+        f"tokstream [rule {a.rule}, background settled {a.settle} steps] ({a.emit}: {'tokens turned forward/back, count kept' if a.emit == 'piston' else 'extra tokens added'}): background '{a.bg}' ({counts(bg).mean():.2f}/site), {a.pulses} pulses every {a.period} steps, shape {a.shape}"
+        f"{f' radius {a.r}' if a.shape == 'disc' else ''}, mean {np.mean(added):.0f} tokens moved/added each (first {added[0]}, "
+        f"last {added[-1]}); excess tokens in 4-plane windows at x {planes}; {time.time() - t0:.0f} s",
+        flush=True,
+    )
+    np.savez(
+        f"runs/tok/stream_{a.rule}{a.settle}_{a.emit}_{a.bg}_{a.shape}.npz",
+        **{f"x{p}": np.array(ser[p]) for p in planes},
+        period=a.period,
+        pulses=a.pulses,
+    )
     for p in planes:
         s = np.array(ser[p], dtype=float)
         lag = int(round((p - a.x0) / 0.55))
         T = a.period
         q = a.pulses // 4
-        for half, (j0, j1) in ((f"quarter {i + 1}", (i * q, (i + 1) * q)) for i in range(4)):
-            seg = s[j0 * T + lag: j1 * T + lag]
+        for half, (j0, j1) in (
+            (f"quarter {i + 1}", (i * q, (i + 1) * q)) for i in range(4)
+        ):
+            seg = s[j0 * T + lag : j1 * T + lag]
             if len(seg) < (j1 - j0) * T:
                 print(f"  x {p} {half}: not reached", flush=True)
                 continue
@@ -86,24 +102,39 @@ def main():
             mask[[0, kf, 2 * kf, 3 * kf]] = False
             floor = np.median(F[mask])
             prof = seg.reshape(kf, T).mean(axis=0)
-            print(f"  x {p} {half} of the train: amplitude at the pulse rate {F[kf]:.0f} (+2nd harmonic {F[2 * kf]:.0f}), "
-                  f"median other-rate level {floor:.0f}, ratio {F[kf] / floor:.1f}; period-folded swing {prof.max() - prof.min():.0f}", flush=True)
+            print(
+                f"  x {p} {half} of the train: amplitude at the pulse rate {F[kf]:.0f} (+2nd harmonic {F[2 * kf]:.0f}), "
+                f"median other-rate level {floor:.0f}, ratio {F[kf] / floor:.1f}; period-folded swing {prof.max() - prof.min():.0f}",
+                flush=True,
+            )
     for p in []:
         vis = []
         for j in range(a.pulses):
-            seg = s[j * a.period: (j + 1) * a.period + 300]
+            seg = s[j * a.period : (j + 1) * a.period + 300]
             vis.append(0)
         lag = int(round((p - a.x0) / 0.55))
         amps = []
         for j in range(a.pulses + 6):
             lo = j * a.period + lag - a.period // 2
-            seg = s[max(lo, 0): lo + a.period]
+            seg = s[max(lo, 0) : lo + a.period]
             amps.append(seg.max() - seg.min() if len(seg) else np.nan)
-        mean_ex = [s[j * a.period + lag: j * a.period + lag + a.period].mean() if j * a.period + lag + a.period <= len(s) else np.nan
-                   for j in range(a.pulses + 6)]
-        print(f"  x {p}: per-pulse swing at the window (max - min within each period, arrival-aligned): "
-              + " ".join(f"{v:.0f}" for v in amps), flush=True)
-        print(f"         mean excess per period: " + " ".join(f"{v:.0f}" for v in mean_ex), flush=True)
+        mean_ex = [
+            (
+                s[j * a.period + lag : j * a.period + lag + a.period].mean()
+                if j * a.period + lag + a.period <= len(s)
+                else np.nan
+            )
+            for j in range(a.pulses + 6)
+        ]
+        print(
+            f"  x {p}: per-pulse swing at the window (max - min within each period, arrival-aligned): "
+            + " ".join(f"{v:.0f}" for v in amps),
+            flush=True,
+        )
+        print(
+            "         mean excess per period: " + " ".join(f"{v:.0f}" for v in mean_ex),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

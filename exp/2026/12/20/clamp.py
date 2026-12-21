@@ -1,8 +1,9 @@
 import argparse
+
 import numpy as np
+from books import Q
 from ehlat import curl, curlT
 from remain import rnd
-from books import Q
 
 
 class CField:
@@ -36,9 +37,16 @@ class CField:
 
 def launch(F, sh, lam, sig, x0, amp):
     x = np.arange(sh[0], dtype=float)
-    Ay = amp * np.exp(-((x - x0) ** 2) / (2 * sig ** 2)) * np.cos(2 * np.pi * (x - x0) / lam)
-    A = [np.zeros(sh, dtype=np.int64), np.broadcast_to(np.rint(Ay)[:, None, None], sh).astype(np.int64).copy(),
-         np.zeros(sh, dtype=np.int64)]
+    Ay = (
+        amp
+        * np.exp(-((x - x0) ** 2) / (2 * sig**2))
+        * np.cos(2 * np.pi * (x - x0) / lam)
+    )
+    A = [
+        np.zeros(sh, dtype=np.int64),
+        np.broadcast_to(np.rint(Ay)[:, None, None], sh).astype(np.int64).copy(),
+        np.zeros(sh, dtype=np.int64),
+    ]
     c = curl(A)
     F.C = [F.C[d] + c[d] for d in range(3)]
 
@@ -47,7 +55,7 @@ def measure(F, sh, x0, k, lam):
     py = F.push()[1].mean(axis=(1, 2)).astype(float)
     x = np.arange(sh[0])
     right = x > x0 + 20
-    e = py ** 2
+    e = py**2
     cen = (x[right] * e[right]).sum() / max(e[right].sum(), 1e-30)
     sp = np.abs(np.fft.rfft(np.where(right, py, 0))) ** 2
     kk = np.fft.rfftfreq(sh[0])
@@ -69,15 +77,18 @@ def main():
     a = ap.parse_args()
     sh = (2048, 2, 2)
     x0 = 700
-    F = CField(sh, 10 ** 12)
+    F = CField(sh, 10**12)
     launch(F, sh, a.lam, a.sig, x0, a.amp)
     for _ in range(200):
         F.step()
     pk = float(np.abs(F.push()[1]).max())
-    print(f"clamp: many-token pair with a finite background N tokens per link: a cell cannot move more tokens than it holds, so "
-          f"|push| <= 2N (the ceiling); unmet demand {'kept in the cell remainder (re-applied when room)' if a.keep else 'dropped'}. Wave train lam {a.lam}, envelope {a.sig}, launched as circulation "
-          f"(splits both ways); free push peak {pk:.0f}. f = 2N / free peak. Measured on the right-going half after {a.n} steps: "
-          f"energy share (vs free), speed, 3rd-harmonic power ratio, peak push / ceiling, unmet demand; and invariant W", flush=True)
+    print(
+        f"clamp: many-token pair with a finite background N tokens per link: a cell cannot move more tokens than it holds, so "
+        f"|push| <= 2N (the ceiling); unmet demand {'kept in the cell remainder (re-applied when room)' if a.keep else 'dropped'}. Wave train lam {a.lam}, envelope {a.sig}, launched as circulation "
+        f"(splits both ways); free push peak {pk:.0f}. f = 2N / free peak. Measured on the right-going half after {a.n} steps: "
+        f"energy share (vs free), speed, 3rd-harmonic power ratio, peak push / ceiling, unmet demand; and invariant W",
+        flush=True,
+    )
     ref = None
     for f in [float(v) for v in a.fs.split(",")]:
         N = max(1, int(f * pk / 2))
@@ -89,9 +100,12 @@ def main():
         py, cen, h3, er, el, mx = measure(F, sh, x0, a.n, a.lam)
         if ref is None:
             ref = (er, cen)
-        print(f"  f {f:g} (N {N}): right energy {er / ref[0]:.3f}, left {el / ref[0]:.3f}, speed {(cen - x0) / a.n:.4f} "
-              f"(free {(ref[1] - x0) / a.n:.4f}), 3rd harmonic {h3:.2e}, peak/ceiling {mx / (2 * N):.3f}, unmet "
-              f"{F.unmet:.2e}, W {Q(F.push(), F.C) / W0:.3f}", flush=True)
+        print(
+            f"  f {f:g} (N {N}): right energy {er / ref[0]:.3f}, left {el / ref[0]:.3f}, speed {(cen - x0) / a.n:.4f} "
+            f"(free {(ref[1] - x0) / a.n:.4f}), 3rd harmonic {h3:.2e}, peak/ceiling {mx / (2 * N):.3f}, unmet "
+            f"{F.unmet:.2e}, W {Q(F.push(), F.C) / W0:.3f}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

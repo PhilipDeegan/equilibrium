@@ -7,7 +7,9 @@ def wrap(d, L):
     return d - L * np.round(d / L)
 
 
-print("run | speed | contraction centre offset (+ = ahead) | spread along / across (ratio) | contracted ahead / side / behind (r .5-2.5)")
+print(
+    "run | speed | contraction centre offset (+ = ahead) | spread along / across (ratio) | contracted ahead / side / behind (r .5-2.5)"
+)
 for p in sys.argv[1:]:
     z = np.load(p)
     X, T, es, L = z["X"], z["T"], z["es"], float(z["L"])
@@ -22,5 +24,11 @@ for p in sys.argv[1:]:
     sc = np.sqrt((w * (d[:, 1] ** 2 + d[:, 2] ** 2) / 2).sum() / w.sum())
     cth = d[:, 0] / np.maximum(r, 1e-9)
     sh = (r >= 0.5) & (r < 2.5)
-    cone = [es[sh & (cth > 0.7)].mean(), es[sh & (np.abs(cth) < 0.3)].mean(), es[sh & (cth < -0.7)].mean()]
-    print(f"{p.split('/')[-1]} | {float(z['vel']):.1f} | {off:+.3f} | {sa:.3f} / {sc:.3f} ({sa / sc:.3f}) | {cone[0]:+.3e} / {cone[1]:+.3e} / {cone[2]:+.3e}")
+    cone = [
+        es[sh & (cth > 0.7)].mean(),
+        es[sh & (np.abs(cth) < 0.3)].mean(),
+        es[sh & (cth < -0.7)].mean(),
+    ]
+    print(
+        f"{p.split('/')[-1]} | {float(z['vel']):.1f} | {off:+.3f} | {sa:.3f} / {sc:.3f} ({sa / sc:.3f}) | {cone[0]:+.3e} / {cone[1]:+.3e} / {cone[2]:+.3e}"
+    )

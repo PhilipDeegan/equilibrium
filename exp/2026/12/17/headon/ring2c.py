@@ -67,7 +67,11 @@ def main():
     E0 = a.N
     sp = 30
     edge = np.minimum.reduce([X - x.min(), x.max() - X, Y - x.min(), x.max() - Y])
-    damp = np.where(edge < sp, np.exp(-0.15 * ((sp - edge) / sp) ** 2), 1.0) if a.sponge else np.ones_like(R)
+    damp = (
+        np.where(edge < sp, np.exp(-0.15 * ((sp - edge) / sp) ** 2), 1.0)
+        if a.sponge
+        else np.ones_like(R)
+    )
     rng = np.random.default_rng(a.seed)
     Mr = M
     rho = np.zeros_like(R)
@@ -75,9 +79,12 @@ def main():
     u = np.zeros_like(R)
     uo = np.zeros_like(R)
     hold = R < a.rc + 15
-    print(f"ring2c: 2D TLM + resting stub, {M} component(s) sharing one index (lossless); imposed core n^2 = 1 + {a.K} (rc {a.rc}, w {a.w}) faded over {a.fade}; "
-          f"components ell {ells} (ring at r {r0:.0f}; ell 0 = filled core), kicked at omega {np.round(om.ravel(), 4).tolist()} for {a.drive}, content N {a.N} split equally; content N {a.N}; response {'LIVE' if a.live else 'off'}: n^2 += min(cap {a.cap}, alpha {a.alpha} "
-          f"(src {a.src} averaged tau {a.tau}, smoothed {a.sm}) - th {a.th}); grid {a.n}^2", flush=True)
+    print(
+        f"ring2c: 2D TLM + resting stub, {M} component(s) sharing one index (lossless); imposed core n^2 = 1 + {a.K} (rc {a.rc}, w {a.w}) faded over {a.fade}; "
+        f"components ell {ells} (ring at r {r0:.0f}; ell 0 = filled core), kicked at omega {np.round(om.ravel(), 4).tolist()} for {a.drive}, content N {a.N} split equally; content N {a.N}; response {'LIVE' if a.live else 'off'}: n^2 += min(cap {a.cap}, alpha {a.alpha} "
+        f"(src {a.src} averaged tau {a.tau}, smoothed {a.sm}) - th {a.th}); grid {a.n}^2",
+        flush=True,
+    )
     Td = a.drive
     for t in range(-Td, a.T + 1):
         if t < 0:
@@ -111,16 +118,33 @@ def main():
                 rs = np.maximum(0.0, rho - a.th)
                 f = a.alpha * rs * (1 - rs / a.rf) if a.rf > 0 else a.alpha * rs
                 kap = (a.cb / a.xi) ** 2
-                lap = np.roll(u, 1, 0) + np.roll(u, -1, 0) + np.roll(u, 1, 1) + np.roll(u, -1, 1) - 4 * u
+                lap = (
+                    np.roll(u, 1, 0)
+                    + np.roll(u, -1, 0)
+                    + np.roll(u, 1, 1)
+                    + np.roll(u, -1, 1)
+                    - 4 * u
+                )
                 un = 2 * u - uo + a.cb**2 * lap - kap * (u - f)
                 uo, u = u, un
                 resp = np.clip(u, -a.y0, a.cap)
             elif t % 10 == 0:
                 rs = np.maximum(0.0, gaussian_filter(rho, a.sm) - a.th)
-                resp = np.minimum(a.cap, a.alpha * rs * (1 - rs / a.rf)) if a.rf > 0 else np.minimum(a.cap, a.alpha * rs)
+                resp = (
+                    np.minimum(a.cap, a.alpha * rs * (1 - rs / a.rf))
+                    if a.rf > 0
+                    else np.minimum(a.cap, a.alpha * rs)
+                )
                 resp = np.maximum(resp, -a.y0)
         if t == a.kick:
-            ph = np.exp(1j * a.kamp * rng.normal() * np.cos(P - rng.uniform(0, 2 * np.pi)) * R / a.rc)
+            ph = np.exp(
+                1j
+                * a.kamp
+                * rng.normal()
+                * np.cos(P - rng.uniform(0, 2 * np.pi))
+                * R
+                / a.rc
+            )
             for q in (bE, bW, bN, bS, s):
                 q[:Mr] *= ph
         fb = min(1.0, max(0.0, 1 - t / a.fade)) if a.fade > 0 else 1.0
@@ -132,14 +156,21 @@ def main():
             em = incm + abs(s) ** 2
             e = em.sum(0)
             Lzm = [(X * Jym[i] - Y * Jxm[i])[hold].sum() for i in range(len(Fs))]
-            hm = [em[i][hold].sum() / (a.N / Mr) for i in range(Mr)] + ([em[Mr][hold].sum() / (a.amb * a.N)] if a.amb > 0 else [])
+            hm = [em[i][hold].sum() / (a.N / Mr) for i in range(Mr)] + (
+                [em[Mr][hold].sum() / (a.amb * a.N)] if a.amb > 0 else []
+            )
             Lz = sum(Lzm)
-            prof = np.bincount(R.astype(int).ravel(), weights=resp.ravel()) / np.maximum(np.bincount(R.astype(int).ravel()), 1)
+            prof = np.bincount(
+                R.astype(int).ravel(), weights=resp.ravel()
+            ) / np.maximum(np.bincount(R.astype(int).ravel()), 1)
             er = np.bincount(R.astype(int).ravel(), weights=e.ravel())
             rms = np.sqrt((er * np.arange(len(er)) ** 2).sum() / er.sum())
             ring = np.abs(R - np.argmax(prof)) < 1
-            print(f"  t {t:6d}: core {fb:.2f} | total {e.sum() / E0:.6f} | held {em[:Mr].sum(0)[hold].sum() / E0:.4f} per comp {' '.join(f'{v:.3f}' for v in hm)} Lz per comp {' '.join(f'{v:+.1e}' for v in Lzm)} "
-                  f"rms {rms:5.1f} | self n^2-1 peak {prof.max():5.2f} at r {np.argmax(prof):3d} (azim sd {resp[ring].std():.2f}) | band E {0.5 * ((u - uo) ** 2 + a.cb**2 * ((np.roll(u, 1, 0) - u) ** 2 + (np.roll(u, 1, 1) - u) ** 2) + (a.cb / a.xi) ** 2 * u**2).sum():.3e} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {t:6d}: core {fb:.2f} | total {e.sum() / E0:.6f} | held {em[:Mr].sum(0)[hold].sum() / E0:.4f} per comp {' '.join(f'{v:.3f}' for v in hm)} Lz per comp {' '.join(f'{v:+.1e}' for v in Lzm)} "
+                f"rms {rms:5.1f} | self n^2-1 peak {prof.max():5.2f} at r {np.argmax(prof):3d} (azim sd {resp[ring].std():.2f}) | band E {0.5 * ((u - uo) ** 2 + a.cb**2 * ((np.roll(u, 1, 0) - u) ** 2 + (np.roll(u, 1, 1) - u) ** 2) + (a.cb / a.xi) ** 2 * u**2).sum():.3e} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
         for q in (bE, bW, bN, bS):
             q *= damp
 

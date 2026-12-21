@@ -1,8 +1,7 @@
 import argparse
 
-import numpy as np
-
 import cont
+import numpy as np
 
 
 def run(lam, sig_w, u, ratio=2.0):
@@ -38,8 +37,13 @@ def main():
         wt = np.exp(-((ks - k0) ** 2) / sk**2)
         Rc = (np.array([cont.refl(k, u) for k in ks]) * wt).sum() / wt.sum()
         out = [run(int(l), a.sig, u) for l in a.lams.split(",")]
-        print(f"packet sigma {a.sig} wavelengths, width {u}: continuum {Rc:.4e} | lattice " + " ".join(
-            f"{l}:{r:.4e}" for l, r in zip(a.lams.split(","), out)) + " | rel. error " + " ".join(f"{abs(r - Rc) / Rc:.3f}" for r in out), flush=True)
+        print(
+            f"packet sigma {a.sig} wavelengths, width {u}: continuum {Rc:.4e} | lattice "
+            + " ".join(f"{l}:{r:.4e}" for l, r in zip(a.lams.split(","), out))
+            + " | rel. error "
+            + " ".join(f"{abs(r - Rc) / Rc:.3f}" for r in out),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

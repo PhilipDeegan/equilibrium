@@ -3,7 +3,6 @@ import argparse
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as sla
-
 from wkb import family
 
 
@@ -37,13 +36,19 @@ def resonances(n, ell, R0, Rmax, dr=0.1, sigma=0.6, target=0.1, k=12, vec=False)
         frac = e[inn & (r < R0 * 0.75)].sum() / e[inn].sum()
         rms = np.sqrt((r[inn] ** 2 * e[inn]).sum() / e[inn].sum())
         sgn = np.sign(u[inn].real)
-        nodes = int(np.sum(np.abs(np.diff(sgn[np.abs(u[inn]) > 1e-3 * np.abs(u[inn]).max()])) > 0))
+        nodes = int(
+            np.sum(
+                np.abs(np.diff(sgn[np.abs(u[inn]) > 1e-3 * np.abs(u[inn]).max()])) > 0
+            )
+        )
         d = dict(om=om[j].real, gam=-2 * om[j].imag, rms=rms, nodes=nodes, frac=frac)
         if vec:
             ez = np.where(inn, u, 0)
             dez = np.gradient(ez, dr)
             om2 = abs(om[j]) ** 2
-            rho = nv * np.abs(ez) ** 2 + (np.abs(dez) ** 2 + ell**2 * np.abs(ez) ** 2 / r**2) / (om2 * nv)
+            rho = nv * np.abs(ez) ** 2 + (
+                np.abs(dez) ** 2 + ell**2 * np.abs(ez) ** 2 / r**2
+            ) / (om2 * nv)
             d["rho"] = rho / (rho * r).sum() / dr
             d["r"] = r
             d["u"] = ez
@@ -69,7 +74,9 @@ def main():
     n = family(a.fam, a.K, a.rc, a.w, a.p, a.m)
     for x in resonances(n, a.ell, a.R0, a.Rmax, a.dr, target=a.target, k=a.k):
         if x["gam"] > -1e-9 and x["frac"] > 0.0:
-            print(f"  omega {x['om']:.4f} gamma {x['gam']:.3e} g/w {x['gam'] / x['om']:.2e} nodes {x['nodes']} rms {x['rms']:.1f} omega*rms {x['om'] * x['rms']:.2f}")
+            print(
+                f"  omega {x['om']:.4f} gamma {x['gam']:.3e} g/w {x['gam'] / x['om']:.2e} nodes {x['nodes']} rms {x['rms']:.1f} omega*rms {x['om'] * x['rms']:.2f}"
+            )
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import argparse
+
 import numpy as np
 from ehlat import curl
 from pairq3 import Field
@@ -6,7 +7,7 @@ from pairq3 import Field
 
 def helix_A(sh, lam, sig, x0, amp, hand):
     x = np.arange(sh[0], dtype=float)
-    env = np.exp(-((x - x0) ** 2) / (2 * sig ** 2))
+    env = np.exp(-((x - x0) ** 2) / (2 * sig**2))
     ph = 2 * np.pi * (x - x0) / lam
     Ay = amp * env * np.cos(ph)
     Az = hand * amp * env * np.sin(ph)
@@ -32,8 +33,10 @@ def turns(py, pz, lo, hi, frac=0.1):
         return 0.0, 0.0
     ok = aa > frac * aa.max()
     idx = np.nonzero(ok)[0]
-    th = np.unwrap(np.arctan2(pz[seg][idx[0]:idx[-1] + 1], py[seg][idx[0]:idx[-1] + 1]))
-    return (th[-1] - th[0]) / (2 * np.pi), float((aa ** 2).sum())
+    th = np.unwrap(
+        np.arctan2(pz[seg][idx[0] : idx[-1] + 1], py[seg][idx[0] : idx[-1] + 1])
+    )
+    return (th[-1] - th[0]) / (2 * np.pi), float((aa**2).sum())
 
 
 def main():
@@ -52,7 +55,7 @@ def main():
     a = ap.parse_args()
     sh = (a.Lx, a.Lt, a.Lt)
     x0 = 300
-    F = Field(sh, 10 ** 9)
+    F = Field(sh, 10**9)
     amp = a.K * a.lam / (2 * np.pi)
     launch(F, helix_A(sh, a.lam, a.sig, x0, amp, a.hand), a.sign)
     s0 = s1 = None
@@ -62,16 +65,19 @@ def main():
         mask[s0:s1] = True
         F.carriers(mask, a.sigma, None if a.cap < 0 else a.cap)
     xp = s0 - 10 if s0 is not None else 800
-    print(f"helix: circularly polarised packet (push vector turns once per {a.lam} sites, hand {a.hand:+d}), envelope sigma "
-          f"{a.sig}, peak push ~{a.K:.0f} counts; slab of carriers {a.slab or 'none'} (sigma {a.sigma}, cap "
-          f"{a.cap if a.cap >= 0 else 'unlimited'}); turn density = helicity/energy of the plane-averaged push (1.00 = launch "
-          f"helix, sign = hand); time-turns = how many turns the push vector makes at a fixed point (probe at {xp}) or the slab "
-          f"store vector makes, fractional allowed", flush=True)
+    print(
+        f"helix: circularly polarised packet (push vector turns once per {a.lam} sites, hand {a.hand:+d}), envelope sigma "
+        f"{a.sig}, peak push ~{a.K:.0f} counts; slab of carriers {a.slab or 'none'} (sigma {a.sigma}, cap "
+        f"{a.cap if a.cap >= 0 else 'unlimited'}); turn density = helicity/energy of the plane-averaged push (1.00 = launch "
+        f"helix, sign = hand); time-turns = how many turns the push vector makes at a fixed point (probe at {xp}) or the slab "
+        f"store vector makes, fractional allowed",
+        flush=True,
+    )
 
     def dens(py, pz, lo, hi):
         sl = slice(max(lo, 0), min(hi, len(py)))
         y, z = py[sl], pz[sl]
-        e = float((y ** 2 + z ** 2).sum())
+        e = float((y**2 + z**2).sum())
         h = float((y * np.gradient(z) - z * np.gradient(y)).sum())
         return (h / e) * a.lam / (2 * np.pi) if e > 0 else 0.0, e
 
@@ -81,12 +87,14 @@ def main():
         if mag.max() <= 0:
             return 0.0
         idx = np.nonzero(mag > frac * mag.max())[0]
-        th = np.unwrap(np.arctan2(st[idx[0]:idx[-1] + 1, 1], st[idx[0]:idx[-1] + 1, 0]))
+        th = np.unwrap(
+            np.arctan2(st[idx[0] : idx[-1] + 1, 1], st[idx[0] : idx[-1] + 1, 0])
+        )
         return (th[-1] - th[0]) / (2 * np.pi)
 
     probe, store = [], []
     E0 = None
-    for k in range(0, a.n + 1):
+    for k in range(a.n + 1):
         if k:
             F.step()
         p = F.push()
@@ -94,22 +102,28 @@ def main():
         pz = p[2].mean(axis=(1, 2)).astype(float)
         probe.append((py[xp], pz[xp]))
         if F.car is not None:
-            store.append((F.store[1].sum() / a.Lt ** 2, F.store[2].sum() / a.Lt ** 2))
+            store.append((F.store[1].sum() / a.Lt**2, F.store[2].sum() / a.Lt**2))
         if E0 is None:
-            E0 = float((py ** 2 + pz ** 2).sum())
+            E0 = float((py**2 + pz**2).sum())
         if k % 200 == 0:
             if s0 is None:
                 d, e = dens(py, pz, 0, a.Lx)
-                print(f"  step {k}: turn density {d:+.4f}, energy {e / E0:.4f}; probe time-turns so far {tturns(probe):+.3f}", flush=True)
+                print(
+                    f"  step {k}: turn density {d:+.4f}, energy {e / E0:.4f}; probe time-turns so far {tturns(probe):+.3f}",
+                    flush=True,
+                )
             else:
                 dr, er = dens(py, pz, 0, s0)
                 di, ei = dens(py, pz, s0, s1)
                 dt_, et = dens(py, pz, s1, a.Lx)
-                line = (f"  step {k}: before slab {er / E0:.3f} (density {dr:+.3f}) | in slab {ei / E0:.3f} | beyond {et / E0:.3f} "
-                        f"(density {dt_:+.3f}) | probe time-turns {tturns(probe):+.3f}")
+                line = (
+                    f"  step {k}: before slab {er / E0:.3f} (density {dr:+.3f}) | in slab {ei / E0:.3f} | beyond {et / E0:.3f} "
+                    f"(density {dt_:+.3f}) | probe time-turns {tturns(probe):+.3f}"
+                )
                 if store and np.abs(np.array(store)).max() > 0:
                     line += f" | slab store time-turns {tturns(store):+.3f}"
                 print(line, flush=True)
+
 
 if __name__ == "__main__":
     main()

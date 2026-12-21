@@ -5,7 +5,13 @@ import numpy as np
 
 
 def lap(u):
-    return np.roll(u, 1, 0) + np.roll(u, -1, 0) + np.roll(u, 1, 1) + np.roll(u, -1, 1) - 4 * u
+    return (
+        np.roll(u, 1, 0)
+        + np.roll(u, -1, 0)
+        + np.roll(u, 1, 1)
+        + np.roll(u, -1, 1)
+        - 4 * u
+    )
 
 
 def main():
@@ -37,8 +43,15 @@ def main():
     ap.add_argument("--strapK", type=float, default=0.0)
     a = ap.parse_args()
     S = a.scale
-    a.rc *= S; a.w *= S; a.sr *= S; a.dr0 *= S; a.xi *= S
-    a.drive = int(a.drive * S); a.fade = int(a.fade * S); a.T = int(a.T * S); a.every = int(a.every * S)
+    a.rc *= S
+    a.w *= S
+    a.sr *= S
+    a.dr0 *= S
+    a.xi *= S
+    a.drive = int(a.drive * S)
+    a.fade = int(a.fade * S)
+    a.T = int(a.T * S)
+    a.every = int(a.every * S)
     a.N *= S * S
     t0 = time.time()
     x = np.arange(a.n) - a.n // 2 + 0.5
@@ -54,13 +67,21 @@ def main():
     r0 = a.rc - a.dr0
     ells = [int(v) for v in a.ells.split(",")]
     M = len(ells)
-    F = np.array([np.exp(-0.5 * ((R - r0) / a.sr) ** 2) * np.exp(1j * l * P) for l in ells])
-    om = np.array([a.omf * abs(l) * np.sqrt(0.5) / (np.sqrt(1 + a.K + a.y0) * a.rc) for l in ells])[:, None, None]
+    F = np.array(
+        [np.exp(-0.5 * ((R - r0) / a.sr) ** 2) * np.exp(1j * l * P) for l in ells]
+    )
+    om = np.array(
+        [a.omf * abs(l) * np.sqrt(0.5) / (np.sqrt(1 + a.K + a.y0) * a.rc) for l in ells]
+    )[:, None, None]
     z = np.zeros_like(F)
     bE, bW, bN, bS, s = z.copy(), z.copy(), z.copy(), z.copy(), z.copy()
     sp = int(30 * S)
     edge = np.minimum.reduce([X - x.min(), x.max() - X, Y - x.min(), x.max() - Y])
-    damp = np.where(edge < sp, np.exp(-0.15 * ((sp - edge) / sp) ** 2), 1.0) if a.sponge else np.ones_like(R)
+    damp = (
+        np.where(edge < sp, np.exp(-0.15 * ((sp - edge) / sp) ** 2), 1.0)
+        if a.sponge
+        else np.ones_like(R)
+    )
     hold = R < a.rc + 15 * S
     u = np.zeros_like(R)
     pb = np.zeros_like(R)
@@ -70,11 +91,17 @@ def main():
     y = np.maximum(ymin, 4 * (bg + trap + a.y0))
     absorbed = 0.0
     wcore = 0.0
-    print(f"ringq: 2D TLM, stub admittance y = 4(core + y0 {a.y0} + u), stub {'charge-conserving (y s kept when y changes)' if a.charge else 'voltage-held'}; "
-          f"band u: m u_tt = m(cb^2 lap u - kappa u) + 4|s|^2 (m {a.m}, cb {a.cb}, xi {a.xi}); live {a.live}; ells {ells}; N {a.N}; core faded over {a.fade}", flush=True)
+    print(
+        f"ringq: 2D TLM, stub admittance y = 4(core + y0 {a.y0} + u), stub {'charge-conserving (y s kept when y changes)' if a.charge else 'voltage-held'}; "
+        f"band u: m u_tt = m(cb^2 lap u - kappa u) + 4|s|^2 (m {a.m}, cb {a.cb}, xi {a.xi}); live {a.live}; ells {ells}; N {a.N}; core faded over {a.fade}",
+        flush=True,
+    )
 
     def ec():
-        return sum((abs(q) ** 2).sum() for q in (bE, bW, bN, bS)) + (y * (abs(s) ** 2).sum(0)).sum()
+        return (
+            sum((abs(q) ** 2).sum() for q in (bE, bW, bN, bS))
+            + (y * (abs(s) ** 2).sum(0)).sum()
+        )
 
     def Ku(v):
         return a.m * ((kap + kst) * v - a.cb**2 * lap(v))
@@ -92,7 +119,9 @@ def main():
             for q in (bE, bW, bN, bS):
                 q += g * F
         if t == 0:
-            tot = sum((abs(q) ** 2).sum(axis=(1, 2)) for q in (bE, bW, bN, bS)) + (y * abs(s) ** 2).sum(axis=(1, 2))
+            tot = sum((abs(q) ** 2).sum(axis=(1, 2)) for q in (bE, bW, bN, bS)) + (
+                y * abs(s) ** 2
+            ).sum(axis=(1, 2))
             nrm = np.sqrt(a.N / M / tot)[:, None, None]
             bE, bW, bN, bS, s = (q * nrm for q in (bE, bW, bN, bS, s))
             E0 = ec() + eb()
@@ -149,8 +178,11 @@ def main():
             rp = np.argmax(er / cnt)
             ring = np.abs(R - rp) < 2
             cE, bEn = ec(), eb()
-            print(f"  t {t:6d}: core {fb:.2f} | content {cE / a.N:.4f} held {e[hold].sum() / a.N:.4f} per comp {' '.join(f'{v:.3f}' for v in hm)} | ring r {rp:3d} azim sd/mean {e[ring].std() / max(e[ring].mean(), 1e-300):.2f} | "
-                  f"u max {u.max():6.2f} min {u.min():6.2f} y min {y.min():.3g} at r {np.argmax(np.bincount(Ri, weights=u.ravel()) / cnt):3d} | band {bEn / a.N:+.4f} | absorbed {absorbed / a.N:.4f} | core work {wcore / a.N:+.4f} | total-E0-work {(cE + bEn + absorbed - wcore - E0) / a.N:+.2e} | solver resid {resid:.1e} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {t:6d}: core {fb:.2f} | content {cE / a.N:.4f} held {e[hold].sum() / a.N:.4f} per comp {' '.join(f'{v:.3f}' for v in hm)} | ring r {rp:3d} azim sd/mean {e[ring].std() / max(e[ring].mean(), 1e-300):.2f} | "
+                f"u max {u.max():6.2f} min {u.min():6.2f} y min {y.min():.3g} at r {np.argmax(np.bincount(Ri, weights=u.ravel()) / cnt):3d} | band {bEn / a.N:+.4f} | absorbed {absorbed / a.N:.4f} | core work {wcore / a.N:+.4f} | total-E0-work {(cE + bEn + absorbed - wcore - E0) / a.N:+.2e} | solver resid {resid:.1e} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

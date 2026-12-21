@@ -1,10 +1,10 @@
 import argparse
 import time
-import numpy as np
-from tokens import propagate, counts, xmom
-from costly import choose
-from tokstream import piston
 
+import numpy as np
+from costly import choose
+from tokens import counts, propagate, xmom
+from tokstream import piston
 
 CYC = [0, 2, 4, 1, 3, 5]
 NEXT = {CYC[i]: CYC[(i + 1) % 6] for i in range(6)}
@@ -24,6 +24,7 @@ def make_step(carrier, kind="choice"):
             return propagate(calm)
         act = choose(S, True) if kind == "choice" else SCAT[S]
         return propagate(np.where(carrier, act, calm).astype(np.uint8))
+
     return st
 
 
@@ -49,7 +50,9 @@ def main():
         S |= bits[..., i].astype(np.uint8) << i
     carrier = None
     if a.d > 0:
-        X, Y, Z = np.meshgrid(np.arange(a.Lx), np.arange(a.Lt), np.arange(a.Lt), indexing="ij")
+        X, Y, Z = np.meshgrid(
+            np.arange(a.Lx), np.arange(a.Lt), np.arange(a.Lt), indexing="ij"
+        )
         carrier = (X % a.d == a.d // 2) & (Y % a.d == a.d // 2) & (Z % a.d == a.d // 2)
     st = make_step(carrier, a.kind)
     for _ in range(a.settle):
@@ -57,14 +60,17 @@ def main():
     act = (choose(S) != S).mean()
     B = S.copy()
     X1 = np.zeros(sh, dtype=bool)
-    X1[a.x0:a.x0 + a.w] = True
+    X1[a.x0 : a.x0 + a.w] = True
     moved = piston(S, X1, True)
     p0 = int(xmom(S).sum() - xmom(B).sum())
     nc = 0 if carrier is None else int(carrier.sum())
-    print(f"saha: costly rule (keep current on ties) background fill {a.p}/link settled {a.settle} steps (still rearranging "
-          f"{act:.5f} of sites/step); carriers ({'re-choose among same count and push' if a.kind == 'choice' else 'turn every token one step along a direction cycle, push change taken by the carrier'}) at spacing {a.d if a.d else 'none'} ({nc} sites, "
-          f"{nc / S.size:.2e} of sites); pulse = {moved} tokens turned to +x in a {a.w}-plane slab, extra x-push {p0}; "
-          f"front window +/-{a.win} planes about x0 + step; settle {time.time() - t0:.0f} s", flush=True)
+    print(
+        f"saha: costly rule (keep current on ties) background fill {a.p}/link settled {a.settle} steps (still rearranging "
+        f"{act:.5f} of sites/step); carriers ({'re-choose among same count and push' if a.kind == 'choice' else 'turn every token one step along a direction cycle, push change taken by the carrier'}) at spacing {a.d if a.d else 'none'} ({nc} sites, "
+        f"{nc / S.size:.2e} of sites); pulse = {moved} tokens turned to +x in a {a.w}-plane slab, extra x-push {p0}; "
+        f"front window +/-{a.win} planes about x0 + step; settle {time.time() - t0:.0f} s",
+        flush=True,
+    )
     xs = np.arange(a.Lx)
     for k in range(1, a.n + 1):
         S = st(S)
@@ -76,9 +82,11 @@ def main():
             idx = (np.arange(front - a.win, front + a.win + 1)) % a.Lx
             pin = dp[idx].sum()
             diff_sites = int((S != B).sum())
-            print(f"  step {k}: extra push in the front window {pin:.0f} of {p0} ({pin / p0:.4f}), total extra push {dp.sum():.0f}, "
-                  f"extra tokens total {dc.sum():.0f}, sites differing from the no-pulse run {diff_sites}; {time.time() - t0:.0f} s",
-                  flush=True)
+            print(
+                f"  step {k}: extra push in the front window {pin:.0f} of {p0} ({pin / p0:.4f}), total extra push {dp.sum():.0f}, "
+                f"extra tokens total {dc.sum():.0f}, sites differing from the no-pulse run {diff_sites}; {time.time() - t0:.0f} s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

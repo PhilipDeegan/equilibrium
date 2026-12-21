@@ -34,20 +34,29 @@ def main():
     Nu = int(round(a.aspect * Nv))
     M = Nu * Nv
     v = 2 * np.pi * np.arange(Nv) / Nv
-    zg = (np.log((a.aspect + np.cos(v)) / a.aspect)[None, :] * np.ones((Nu, 1))) * a.geom
+    zg = (
+        np.log((a.aspect + np.cos(v)) / a.aspect)[None, :] * np.ones((Nu, 1))
+    ) * a.geom
     S = smoothf(Nu, Nv, a.width * Nv)
     uu, vv = np.meshgrid(np.arange(Nu), np.arange(Nv), indexing="ij")
     steps = int(a.cross * Nv)
     tau = a.tau * Nv
-    print(f"tick torus {Nu}x{Nv}: amp {a.amp}, response width {a.width} of poloidal circumference, turning average over {tau:.0f} ticks "
-          f"({a.tau} poloidal crossings), {steps} ticks ({a.cross} crossings), noise {a.noise}, geometry {a.geom}", flush=True)
+    print(
+        f"tick torus {Nu}x{Nv}: amp {a.amp}, response width {a.width} of poloidal circumference, turning average over {tau:.0f} ticks "
+        f"({a.tau} poloidal crossings), {steps} ticks ({a.cross} crossings), noise {a.noise}, geometry {a.geom}",
+        flush=True,
+    )
     for pq in a.pq.split(";"):
         p, q = map(int, pq.split(","))
         res = []
         for sd in map(int, a.seeds.split(",")):
             rng = np.random.default_rng(sd)
             ph = 2 * np.pi * (p * uu / Nu + q * vv / Nv)
-            nz = lambda: a.noise * (rng.standard_normal((Nu, Nv)) + 1j * rng.standard_normal((Nu, Nv))) / np.sqrt(2)
+            nz = (
+                lambda: a.noise
+                * (rng.standard_normal((Nu, Nv)) + 1j * rng.standard_normal((Nu, Nv)))
+                / np.sqrt(2)
+            )
             L = np.exp(1j * ph) + nz()
             R = np.exp(-1j * ph) + nz()
             n0 = np.sqrt((abs(L) ** 2 + abs(R) ** 2).sum())
@@ -65,12 +74,25 @@ def main():
             F /= F.sum()
             keep = F[p % Nu, q % Nv]
             o = np.argsort(F.ravel())[::-1][:2]
-            top = [((i // Nv + Nu // 2) % Nu - Nu // 2, (i % Nv + Nv // 2) % Nv - Nv // 2, F.ravel()[i]) for i in o]
+            top = [
+                (
+                    (i // Nv + Nu // 2) % Nu - Nu // 2,
+                    (i % Nv + Nv // 2) % Nv - Nv // 2,
+                    F.ravel()[i],
+                )
+                for i in o
+            ]
             res.append(keep)
-            print(f"  (p,q) ({p},{q}) seed {sd}: seed mode keeps {keep:.3f} of L | top modes {top[0][0]},{top[0][1]}:{top[0][2]:.3f} "
-                  f"{top[1][0]},{top[1][1]}:{top[1][2]:.3f} | layers x{np.exp(zs.min() - zs.max()):.3f}-1 | norm "
-                  f"{(abs(L) ** 2 + abs(R) ** 2).sum():.6f} | {time.time() - t0:.0f}s", flush=True)
-        print(f"  (p,q) ({p},{q}): keeps {np.mean(res):.3f} +- {np.std(res):.3f}", flush=True)
+            print(
+                f"  (p,q) ({p},{q}) seed {sd}: seed mode keeps {keep:.3f} of L | top modes {top[0][0]},{top[0][1]}:{top[0][2]:.3f} "
+                f"{top[1][0]},{top[1][1]}:{top[1][2]:.3f} | layers x{np.exp(zs.min() - zs.max()):.3f}-1 | norm "
+                f"{(abs(L) ** 2 + abs(R) ** 2).sum():.6f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
+        print(
+            f"  (p,q) ({p},{q}): keeps {np.mean(res):.3f} +- {np.std(res):.3f}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

@@ -92,14 +92,18 @@ def build(P, Lb):
         ts = tri_tets.get(k, [])
         if len(ts) == 2:
             side = [(X[S[t]].mean(0) - p[0]) @ nh for t in ts]
-            cpos, cneg = (cc[ts[0]], cc[ts[1]]) if side[0] > 0 else (cc[ts[1]], cc[ts[0]])
+            cpos, cneg = (
+                (cc[ts[0]], cc[ts[1]]) if side[0] > 0 else (cc[ts[1]], cc[ts[0]])
+            )
             star2[r] = ((cpos - cneg) @ nh) / area
         for j in range(3):
             a, b = f[j], f[(j + 1) % 3]
             kk = key((a, b))
             i = eidx[kk]
             e0 = edges[kk][0]
-            sg = 1 if (oid[a] == oid[e0] and (np.allclose(X[b] - X[a], lvec[i]))) else -1
+            sg = (
+                1 if (oid[a] == oid[e0] and (np.allclose(X[b] - X[a], lvec[i]))) else -1
+            )
             Crow.append(r)
             Ccol.append(i)
             Cval.append(sg)
@@ -117,8 +121,21 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     if a.perfect:
-        basis = {"bcc": [(0, 0, 0), (.5, .5, .5)], "fcc": [(0, 0, 0), (.5, .5, 0), (.5, 0, .5), (0, .5, .5)]}[a.perfect]
-        P = np.array([np.array(c) + b for c in itertools.product(range(a.m), repeat=3) for b in basis], float) + 0.13
+        basis = {
+            "bcc": [(0, 0, 0), (0.5, 0.5, 0.5)],
+            "fcc": [(0, 0, 0), (0.5, 0.5, 0), (0.5, 0, 0.5), (0, 0.5, 0.5)],
+        }[a.perfect]
+        P = (
+            np.array(
+                [
+                    np.array(c) + b
+                    for c in itertools.product(range(a.m), repeat=3)
+                    for b in basis
+                ],
+                float,
+            )
+            + 0.13
+        )
         P += np.random.default_rng(0).normal(0, 1e-6, P.shape)
         n = len(P)
         P *= n ** (1 / 3) / a.m
@@ -137,8 +154,11 @@ def main():
     M = (D[:, None] * C.T) @ (s2[:, None] * C * D[None, :])
     w2, V = np.linalg.eigh(M)
     w = np.sqrt(np.maximum(w2, 0))
-    print(f"spectrum: {label}, n {n}, {nE} bonds ({nE / n:.2f}/site), {nT} triangles; dual weights: bonds {neg1} non-positive, triangles {neg2} negative; "
-          f"curl.grad check skipped; static modes {(w < 1e-6).sum()} | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"spectrum: {label}, n {n}, {nE} bonds ({nE / n:.2f}/site), {nT} triangles; dual weights: bonds {neg1} non-positive, triangles {neg2} negative; "
+        f"curl.grad check skipped; static modes {(w < 1e-6).sum()} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     seen = set()
     rows = []
     for mv in itertools.product(range(-a.mmax, a.mmax + 1), repeat=3):
@@ -180,8 +200,11 @@ def main():
         wm = np.mean([r[0] for r in res])
         if c0 is None:
             c0 = wm / kn
-        print(f"  m {tuple(int(x) for x in canon)} kh {kn:.3f}: omega/(c0 k) - 1 {wm / (c0 * kn) - 1:+.4f} | pol split {(res[1][0] - res[0][0]) / wm:+.4f} | width/omega in window {np.mean([r[1] for r in res]) / wm:.4f} | "
-              f"static share {np.mean([r[2] for r in res]):.4f} | coherent share (+-10 %) {np.mean([r[3] for r in res]):.3f} | c(k) {wm / kn:.4f}", flush=True)
+        print(
+            f"  m {tuple(int(x) for x in canon)} kh {kn:.3f}: omega/(c0 k) - 1 {wm / (c0 * kn) - 1:+.4f} | pol split {(res[1][0] - res[0][0]) / wm:+.4f} | width/omega in window {np.mean([r[1] for r in res]) / wm:.4f} | "
+            f"static share {np.mean([r[2] for r in res]):.4f} | coherent share (+-10 %) {np.mean([r[3] for r in res]):.3f} | c(k) {wm / kn:.4f}",
+            flush=True,
+        )
     print(f"  c0 (lowest k) {c0:.4f} | {time.time() - t0:.0f}s", flush=True)
 
 

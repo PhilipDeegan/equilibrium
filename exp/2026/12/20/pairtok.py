@@ -1,14 +1,20 @@
 import argparse
 import time
+
 import numpy as np
 from ehlat import curl, curlT
-from tokens import propagate, counts
+from tokens import counts, propagate
 from tokorder import background
 
 VEC = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]])
-MOM = np.array([sum((VEC[i] for i in range(6) if (s >> i) & 1), np.zeros(3, int)) for s in range(64)])
+MOM = np.array(
+    [
+        sum((VEC[i] for i in range(6) if (s >> i) & 1), np.zeros(3, int))
+        for s in range(64)
+    ]
+)
 CNT = np.array([bin(s).count("1") for s in range(64)])
-SAME = (CNT[:, None] == CNT[None, :])
+SAME = CNT[:, None] == CNT[None, :]
 
 
 def choose(S, g):
@@ -90,14 +96,17 @@ def main():
     cb = sum(np.abs(B.C[d]).mean() for d in range(3))
     A = Pair(B.S.copy(), [x.copy() for x in B.C], a.hop == 1, a.cap)
     A.debit = a.debit == 1
-    A.C[2][a.x0:a.x0 + a.w] += a.k
+    A.C[2][a.x0 : a.x0 + a.w] += a.k
     if a.cap > 0:
         A.C[2] = np.clip(A.C[2], -a.cap, a.cap)
     tok0 = int(counts(A.S).sum())
-    print(f"pairtok: tokens on links + integer circulation on faces; face circulation changes by minus the circulation of token push; "
-          f"each site re-picks its arrangement (same count) toward the push change demanded by the surrounding circulation (ties keep); "
-          f"hop {'on' if a.hop else 'off'}; circulation cap {a.cap if a.cap else 'none'}; box {sh}, background {a.bg} fill {a.p}, settled {a.settle} (background mean |circulation| {cb:.2f}); "
-          f"launch: +{a.k} circulation (xy faces) in planes {a.x0}-{a.x0 + a.w - 1}; {time.time() - t0:.0f} s", flush=True)
+    print(
+        f"pairtok: tokens on links + integer circulation on faces; face circulation changes by minus the circulation of token push; "
+        f"each site re-picks its arrangement (same count) toward the push change demanded by the surrounding circulation (ties keep); "
+        f"hop {'on' if a.hop else 'off'}; circulation cap {a.cap if a.cap else 'none'}; box {sh}, background {a.bg} fill {a.p}, settled {a.settle} (background mean |circulation| {cb:.2f}); "
+        f"launch: +{a.k} circulation (xy faces) in planes {a.x0}-{a.x0 + a.w - 1}; {time.time() - t0:.0f} s",
+        flush=True,
+    )
     xs = np.arange(a.Lx)
     for k in range(1, a.n + 1):
         A.step()
@@ -111,11 +120,22 @@ def main():
             pk = int(np.argmax(w))
             right = xs[w > 0.2 * w.max()].max() if tot > 0 else -1
             left = xs[w > 0.2 * w.max()].min() if tot > 0 else -1
-            print(f"  step {k}: circulation difference total {dC.sum():.0f}, |.| {tot:.0f}, peak at {pk} ({w.max():.0f}), extent "
-                  f"{left}-{right}; y-push difference |.| {np.abs(dPy).sum():.0f}; tokens {int(counts(A.S).sum()) - tok0:+d}", flush=True)
+            print(
+                f"  step {k}: circulation difference total {dC.sum():.0f}, |.| {tot:.0f}, peak at {pk} ({w.max():.0f}), extent "
+                f"{left}-{right}; y-push difference |.| {np.abs(dPy).sum():.0f}; tokens {int(counts(A.S).sum()) - tok0:+d}",
+                flush=True,
+            )
             if k in (20, 60, 120):
-                print("    circulation diff every 8th plane: " + " ".join(f"{v:.0f}" for v in dC[::8]), flush=True)
-                print("    y-push diff every 8th plane:      " + " ".join(f"{v:.0f}" for v in dPy[::8]), flush=True)
+                print(
+                    "    circulation diff every 8th plane: "
+                    + " ".join(f"{v:.0f}" for v in dC[::8]),
+                    flush=True,
+                )
+                print(
+                    "    y-push diff every 8th plane:      "
+                    + " ".join(f"{v:.0f}" for v in dPy[::8]),
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

@@ -107,12 +107,23 @@ def main():
     ap.add_argument("--procs", type=int, default=6)
     a = ap.parse_args()
     t0 = time.time()
-    jobs = [(a.n, int(k), int(b), int(e), s, a.tmax) for k, b, e, s in itertools.product(a.ks.split(","), a.bgs.split(","), a.es.split(","), range(a.seeds))]
-    print(f"cycles: swap rule (pool), single cluster of k minority sites in an all-0 vacuum, periodic n {a.n}; stores uniform bg + e extra on the cluster; "
-          f"state compared every {SCHED} ticks (rule schedule) up to translation; tmax {a.tmax}; {len(jobs)} runs", flush=True)
+    jobs = [
+        (a.n, int(k), int(b), int(e), s, a.tmax)
+        for k, b, e, s in itertools.product(
+            a.ks.split(","), a.bgs.split(","), a.es.split(","), range(a.seeds)
+        )
+    ]
+    print(
+        f"cycles: swap rule (pool), single cluster of k minority sites in an all-0 vacuum, periodic n {a.n}; stores uniform bg + e extra on the cluster; "
+        f"state compared every {SCHED} ticks (rule schedule) up to translation; tmax {a.tmax}; {len(jobs)} runs",
+        flush=True,
+    )
     with Pool(a.procs) as p:
         for k, b, e, s, kind, t1, P, sh, rg0, rg, act, ok in p.imap(run, jobs):
-            print(f"  k {k:3d} bg {b} e {e:2d} seed {s}: {kind:7s} enters at {t1:6d} period {P:6d} shift {sh} | spread {rg0:5.2f} -> {rg:5.2f} | swaps/tick {act:.3f} | E kept {ok} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  k {k:3d} bg {b} e {e:2d} seed {s}: {kind:7s} enters at {t1:6d} period {P:6d} shift {sh} | spread {rg0:5.2f} -> {rg:5.2f} | swaps/tick {act:.3f} | E kept {ok} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

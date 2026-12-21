@@ -41,7 +41,11 @@ def stats(lam_rng, d, g, M, eta, label):
 
     def pair(a, b):
         lam2 = rng.uniform(0, 2 * np.pi, M)
-        u1, u2, f = rng.uniform(0, 1, M), rng.uniform(0, 1, M), rng.uniform(0, 1, M) < 0.5
+        u1, u2, f = (
+            rng.uniform(0, 1, M),
+            rng.uniform(0, 1, M),
+            rng.uniform(0, 1, M) < 0.5,
+        )
         take = rng.uniform(0, 1, M) < eta
         cA = np.zeros(M, bool)
         cB = np.zeros(M, bool)
@@ -56,8 +60,12 @@ def stats(lam_rng, d, g, M, eta, label):
     S = E(0, 22.5) - E(0, 67.5) + E(45, 22.5) + E(45, 67.5)
     mer = np.mean([ag(0, 120), ag(120, 240), ag(0, 240)])
     mB = [np.mean(pair(a, 0)[1]) for a in (0, 30, 45, 60, 90)]
-    print(f"  {label:<30} S {S:+.3f} | agree 30 {ag(0, 30):.4f} | 0/120/240 {mer:.4f} | B rate vs A setting 0/30/45/60/90: " +
-          " ".join(f"{m:.4f}" for m in mB) + f" (spread {max(mB) - min(mB):.4f})", flush=True)
+    print(
+        f"  {label:<30} S {S:+.3f} | agree 30 {ag(0, 30):.4f} | 0/120/240 {mer:.4f} | B rate vs A setting 0/30/45/60/90: "
+        + " ".join(f"{m:.4f}" for m in mB)
+        + f" (spread {max(mB) - min(mB):.4f})",
+        flush=True,
+    )
 
 
 def main():
@@ -72,13 +80,22 @@ def main():
     fr = [0, 0.03, 0.1, 0.3, 1, 3]
     taus = [f * trel for f in fr]
     d, out = response(a.N, a.K, a.dt, taus, a.ndelta)
-    print(f"canal: band of {a.N} links joining the two ends, each link an orientation (angle mod 180, carried as twice the angle); "
-          f"neighbours pull to align (overdamped twist, stiffness K {a.K}); the pair source makes the whole band one random orientation "
-          f"(isotropic across runs); first side's take (click -> its setting, no click -> perpendicular) clamps its end; the far end "
-          f"is read after delay tau; band settle time ~ (2N/pi)^2/K = {trel:.0f}. Loss: no take -> no clamp.")
+    print(
+        f"canal: band of {a.N} links joining the two ends, each link an orientation (angle mod 180, carried as twice the angle); "
+        f"neighbours pull to align (overdamped twist, stiffness K {a.K}); the pair source makes the whole band one random orientation "
+        f"(isotropic across runs); first side's take (click -> its setting, no click -> perpendicular) clamps its end; the far end "
+        f"is read after delay tau; band settle time ~ (2N/pi)^2/K = {trel:.0f}. Loss: no take -> no clamp."
+    )
     for f, g in zip(fr, out):
         resid = np.abs(np.angle(np.exp(1j * (g - d)))).max()
-        stats(1, d, g, a.M, 1.0, f"delay {f:>4} x settle (far end {np.degrees(resid) / 2:5.1f} deg max off target)")
+        stats(
+            1,
+            d,
+            g,
+            a.M,
+            1.0,
+            f"delay {f:>4} x settle (far end {np.degrees(resid) / 2:5.1f} deg max off target)",
+        )
     print("  with loss (take only 70 % of runs), far end fully settled:")
     stats(2, d, out[-1], a.M, 0.7, "delay 3 x settle, eta 0.7")
 

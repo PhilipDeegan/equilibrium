@@ -1,7 +1,9 @@
 import argparse
 import time
+
 import numpy as np
-from sitevec import KV, klaunch, POLS
+from sitevec import KV, POLS, klaunch
+
 from equilibrium import lattice as _lat
 
 
@@ -9,10 +11,14 @@ class CppPair:
     def __init__(self, nx, T, ceil, Qd, rf, S=100, n_threads=8, Mq=1, band=0.0, seed=0):
         self.nx, self.T = nx, T
         al = _lat.continuous.AdaptiveLattice()
-        _lat.continuous.build_bcc_box_periodic(al[0], 2 * nx, 2 * T, 2 * T, d1=np.sqrt(3.0))
+        _lat.continuous.build_bcc_box_periodic(
+            al[0], 2 * nx, 2 * T, 2 * T, d1=np.sqrt(3.0)
+        )
         al.rebuild(0)
         al.set_n_threads(n_threads)
-        al.set_pair(0, float(ceil), int(Qd), int(S), float(rf), int(Mq), float(band), int(seed))
+        al.set_pair(
+            0, float(ceil), int(Qd), int(S), float(rf), int(Mq), float(band), int(seed)
+        )
         self.Mq = Mq
         self.al = al
         pos = np.rint(np.array(al[0].leaf_pos)).astype(int)
@@ -55,7 +61,9 @@ class CppPair:
 
     def stats(self):
         H, K, rest, lost, created, t = self.al.pair_stats(0)
-        return dict(H=H, K=K, rest=rest, lost=lost, created=created, t=t, books=H + rest + lost)
+        return dict(
+            H=H, K=K, rest=rest, lost=lost, created=created, t=t, books=H + rest + lost
+        )
 
     def step(self, n=1):
         self.al.step_pair(0, n)
@@ -64,12 +72,18 @@ class CppPair:
 def compare(nx, lam, f, rf, Qd, steps, pol):
     T = 2
     x0 = float(nx)
-    prof = lambda xx: 1.3e5 * (lam / 32) * np.exp(-((xx - x0) ** 2) / (2 * (2 * lam) ** 2)) * np.cos(2 * np.pi * (xx - x0) / lam)
+    prof = (
+        lambda xx: 1.3e5
+        * (lam / 32)
+        * np.exp(-((xx - x0) ** 2) / (2 * (2 * lam) ** 2))
+        * np.cos(2 * np.pi * (xx - x0) / lam)
+    )
     P0 = KV((nx, T, T), 1e18, Qd, 0.0)
     klaunch(P0, prof, POLS[pol], 1.0)
     for _ in range(50):
         P0.step()
-    from sitevec import W, shift, LINKS
+    from sitevec import LINKS, W, shift
+
     q = [W * P0.p[s].astype(float) ** 2 for s in range(2)]
     pk = 0.0
     for s in range(2):
@@ -102,10 +116,14 @@ def compare(nx, lam, f, rf, Qd, steps, pol):
             b = getattr(P, name)
             diffs[name] = sum(int((a[s] != b[s]).sum()) for s in range(2))
         st = Cp.stats()
-        rows.append(f"step {mark}: mismatched entries p {diffs['p']} C {diffs['C']} V {diffs['V']} ns {diffs['ns']}; books py "
-                    f"{P.books() / B0p:.8f} cpp {st['books'] / B0c:.8f}; pairs py {P.created} cpp {st['created']}")
-    print(f"cpppair compare nx {nx} lam {lam} f {f} rf {rf} Qd {Qd} pol {pol}: python {tp:.1f}s, C++ {tc:.2f}s (x{tp / max(tc, 1e-9):.0f})",
-          flush=True)
+        rows.append(
+            f"step {mark}: mismatched entries p {diffs['p']} C {diffs['C']} V {diffs['V']} ns {diffs['ns']}; books py "
+            f"{P.books() / B0p:.8f} cpp {st['books'] / B0c:.8f}; pairs py {P.created} cpp {st['created']}"
+        )
+    print(
+        f"cpppair compare nx {nx} lam {lam} f {f} rf {rf} Qd {Qd} pol {pol}: python {tp:.1f}s, C++ {tc:.2f}s (x{tp / max(tc, 1e-9):.0f})",
+        flush=True,
+    )
     for r in rows:
         print("  " + r, flush=True)
 

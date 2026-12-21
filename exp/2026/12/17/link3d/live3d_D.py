@@ -19,7 +19,14 @@ def seed_A(bpos, lb, n, R, w, tor, pol):
     rho = np.maximum(np.hypot(x, y), 1e-9)
     g = np.exp(-((rho - R) ** 2 + z**2) / w**2)
     Aphi = pol * rho * g
-    G = -tor * w * np.sqrt(np.pi) / 2 * (erf((rho - R) / w) + erf(R / w)) * np.exp(-z**2 / w**2)
+    G = (
+        -tor
+        * w
+        * np.sqrt(np.pi)
+        / 2
+        * (erf((rho - R) / w) + erf(R / w))
+        * np.exp(-(z**2) / w**2)
+    )
     return (np.stack([-Aphi * y / rho, Aphi * x / rho, G], 1) * lb).sum(1)
 
 
@@ -81,33 +88,60 @@ def main():
 
     def lap(v):
         g = v.reshape(n, n, n)
-        return (sum(np.roll(g, sh, ax) for ax in range(3) for sh in (1, -1)) - 6 * g).ravel()
+        return (
+            sum(np.roll(g, sh, ax) for ax in range(3) for sh in (1, -1)) - 6 * g
+        ).ravel()
 
     def Ku(v):
         return a.m * (kap * v - a.cb**2 * lap(v))
 
     def vec_b(f):
-        return np.stack([np.bincount(site_b, weights=f * lb[:, k], minlength=N3) for k in range(3)], 1) / 2
+        return (
+            np.stack(
+                [
+                    np.bincount(site_b, weights=f * lb[:, k], minlength=N3)
+                    for k in range(3)
+                ],
+                1,
+            )
+            / 2
+        )
 
     def vec_p(f):
-        return np.stack([np.bincount(site_p, weights=f * Ap[:, k], minlength=N3) for k in range(3)], 1) / 3
+        return (
+            np.stack(
+                [
+                    np.bincount(site_p, weights=f * Ap[:, k], minlength=N3)
+                    for k in range(3)
+                ],
+                1,
+            )
+            / 3
+        )
 
-    tube = (np.abs(np.hypot(cen[:, 0], cen[:, 1]) - a.R) < 2 * a.w) & (np.abs(cen[:, 2]) < 2 * a.w)
+    tube = (np.abs(np.hypot(cen[:, 0], cen[:, 1]) - a.R) < 2 * a.w) & (
+        np.abs(cen[:, 2]) < 2 * a.w
+    )
     resid = 0.0
 
     def report(t):
         eb = eps_s[site_b]
         ef = 0.5 * (D**2 / eb).sum() + 0.5 * (B * Bp).sum()
         band = (0.5 * pb**2 / a.m + 0.5 * u * Ku(u)).sum()
-        dens = np.bincount(site_b, weights=0.5 * D**2 / eb, minlength=N3) + np.bincount(site_p, weights=0.5 * B**2, minlength=N3)
+        dens = np.bincount(
+            site_b, weights=0.5 * D**2 / eb, minlength=N3
+        ) + np.bincount(site_p, weights=0.5 * B**2, minlength=N3)
         r2 = (dens * (cen**2).sum(1)).sum() / dens.sum()
         hel = (vec_b(A) * vec_p(B)).sum()
         return ef, band, dens[tube].sum() / dens.sum(), np.sqrt(r2), hel
 
     ef0, b0, f0, r0, h0 = report(0)
-    print(f"live3d: Kelvin lattice {n}^3 periodic (no sponge); D on bonds, eps_b = e0 {a.e0} + s {a.s} softplus(u_site), B on plaquettes; band u per site "
-          f"(m {a.m}, cb {a.cb}, xi {a.xi}), count-keeping: D fixed when eps changes, exact band exchange (discrete gradient); live {a.live}; seed {a.kind} "
-          f"tube R {a.R} w {a.w}, E {a.Etot}; helicity/E {h0 / ef0:+.3f} | setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"live3d: Kelvin lattice {n}^3 periodic (no sponge); D on bonds, eps_b = e0 {a.e0} + s {a.s} softplus(u_site), B on plaquettes; band u per site "
+        f"(m {a.m}, cb {a.cb}, xi {a.xi}), count-keeping: D fixed when eps changes, exact band exchange (discrete gradient); live {a.live}; seed {a.kind} "
+        f"tube R {a.R} w {a.w}, E {a.Etot}; helicity/E {h0 / ef0:+.3f} | setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     E00 = ef0 + b0
     steps = int(round(a.t / dt))
     ev_ = int(round(a.every / dt))
@@ -138,9 +172,12 @@ def main():
         B -= dt * (C @ Eb)
         if s % ev_ == 0:
             ef, band, fin, rr, hel = report(s * dt)
-            print(f"  t {s * dt:7.1f}: in tube {fin:.4f} | rms r {rr:6.2f} | helicity/E0 {hel / E00:+.4f} | eps max {eps_s.max():6.2f} at r "
-                  f"{np.hypot(cen[np.argmax(eps_s), 0], cen[np.argmax(eps_s), 1]):5.1f} | field {ef / E00:.4f} band {band / E00:+.4f} | total-E0 {(ef + band - E00) / E00:+.2e} | "
-                  f"solver {resid:.0e} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {s * dt:7.1f}: in tube {fin:.4f} | rms r {rr:6.2f} | helicity/E0 {hel / E00:+.4f} | eps max {eps_s.max():6.2f} at r "
+                f"{np.hypot(cen[np.argmax(eps_s), 0], cen[np.argmax(eps_s), 1]):5.1f} | field {ef / E00:.4f} band {band / E00:+.4f} | total-E0 {(ef + band - E00) / E00:+.2e} | "
+                f"solver {resid:.0e} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

@@ -24,10 +24,16 @@ def aharonov_bohm(a, B, Apot, A, nc, ppos, ev, od, cen, R0, ra, mat):
     q = ppos - cen
     rho = np.hypot(q[:, 0], q[:, 1])
     dtube = np.hypot(rho - R0, q[:, 2])
-    print(f"  |B| per unit area: inside tube {np.abs(Bs[dtube < ra - 1]).mean():.4f} | shells outside the tube surface: " + " ".join(
-        f"{d0:.0f}-{d0 + 1:.0f}:{np.abs(Bs[(dtube >= ra + d0) & (dtube < ra + d0 + 1)]).mean():.1e}" for d0 in (0, 1, 2, 3, 5, 8)))
+    print(
+        f"  |B| per unit area: inside tube {np.abs(Bs[dtube < ra - 1]).mean():.4f} | shells outside the tube surface: "
+        + " ".join(
+            f"{d0:.0f}-{d0 + 1:.0f}:{np.abs(Bs[(dtube >= ra + d0) & (dtube < ra + d0 + 1)]).mean():.1e}"
+            for d0 in (0, 1, 2, 3, 5, 8)
+        )
+    )
     nrm = np.repeat(A / np.linalg.norm(A, axis=1)[:, None], nc, axis=0)
     from scipy.spatial import cKDTree as KD
+
     lt = KD(ppos)
     flux = 0.0
     hgrid = 0.5
@@ -39,7 +45,9 @@ def aharonov_bohm(a, B, Apot, A, nc, ppos, ev, od, cen, R0, ra, mat):
     bv = od - ev
     mid = (od + ev) / 2
     from scipy.spatial import cKDTree
+
     tree = cKDTree(mid)
+
     def circ(c0, e1, e2, rad, N=96):
         tot = 0.0
         amax = 0.0
@@ -55,16 +63,27 @@ def aharonov_bohm(a, B, Apot, A, nc, ppos, ev, od, cen, R0, ra, mat):
             amax = max(amax, np.linalg.norm(av))
             bmax = max(bmax, np.abs(Bs[btree.query_ball_point(pt, 1.0)]).max())
         return tot, amax, bmax
+
     c = np.full(3, cen)
     X, Y, Z = np.eye(3)
-    paths = [("links the tube (circle r 6 around it)", c + R0 * X, X, Z, 6.0),
-             ("links the tube, wider (r 9)", c + R0 * X, X, Z, 9.0),
-             ("does not link (circle r 2 beside the tube)", c + R0 * X + (ra + 4) * Z, X, Z, 2.0),
-             ("does not link (around the z axis, r 17)", c, X, Y, R0 + ra + 4)]
+    paths = [
+        ("links the tube (circle r 6 around it)", c + R0 * X, X, Z, 6.0),
+        ("links the tube, wider (r 9)", c + R0 * X, X, Z, 9.0),
+        (
+            "does not link (circle r 2 beside the tube)",
+            c + R0 * X + (ra + 4) * Z,
+            X,
+            Z,
+            2.0,
+        ),
+        ("does not link (around the z axis, r 17)", c, X, Y, R0 + ra + 4),
+    ]
     print(f"  flux in the tube ~ {flux:.3f} (mean B x pi a^2)")
     for name, c0, e1, e2, rad in paths:
         tot, amax, bmax = circ(c0, e1, e2, rad)
-        print(f"  path {name}: circulation of A {tot:+.3f} (/flux {tot / flux:+.2f}) | max |A| on path {amax:.3f} | max |B| on path {bmax:.1e}")
+        print(
+            f"  path {name}: circulation of A {tot:+.3f} (/flux {tot / flux:+.2f}) | max |A| on path {amax:.3f} | max |B| on path {bmax:.1e}"
+        )
 
 
 def main():
@@ -117,8 +136,11 @@ def main():
     dp = np.exp(-0.5 * np.clip((a.sponge - dist(ppos)) / a.sponge, 0, 1) ** 2 * dt)
     E = np.zeros(C.shape[1])
     B = np.zeros(C.shape[0])
-    print(f"magshell: box {n}^3, sponge {a.sponge}; {('TORUS R0,a ' + a.torus) if a.torus else ('BAR ' + a.bar) if a.bar else ('SOLID magnetised cube' if a.solid else 'hollow magnetised box')} side {a.box}, wall "
-          f"{a.wall} ({mat.sum()} loops carry M {a.M} along z), ramp {a.ramp}, t {a.t}, outside medium mu {a.mu} | setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"magshell: box {n}^3, sponge {a.sponge}; {('TORUS R0,a ' + a.torus) if a.torus else ('BAR ' + a.bar) if a.bar else ('SOLID magnetised cube' if a.solid else 'hollow magnetised box')} side {a.box}, wall "
+        f"{a.wall} ({mat.sum()} loops carry M {a.M} along z), ramp {a.ramp}, t {a.t}, outside medium mu {a.mu} | setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     for s in range(int(a.t / dt)):
         r = min(1.0, s * dt / a.ramp)
         r = r * r * (3 - 2 * r)
@@ -128,7 +150,10 @@ def main():
         E *= db
         Apot -= dt * E
         if (s + 1) % int(40 / dt) == 0:
-            print(f"  t {(s + 1) * dt:5.0f}: field energy bonds {0.5 * E @ E:.4f} loops {0.5 * B @ B:.4f} (ramp {r:.2f}) | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {(s + 1) * dt:5.0f}: field energy bonds {0.5 * E @ E:.4f} loops {0.5 * B @ B:.4f} (ramp {r:.2f}) | {time.time() - t0:.0f}s",
+                flush=True,
+            )
     if a.saveA:
         np.save(a.saveA, Apot)
         np.save(a.saveA.replace(".npy", "_B.npy"), B)
@@ -139,23 +164,49 @@ def main():
         return
     Bz = B * Az / np.maximum(Az * Az, 1e-12)
     Bz = np.where(np.abs(Az) > 1e-9, Bz, np.nan)
-    line = (np.abs(ppos[:, 1] - cen) < 1.0) & (np.abs(ppos[:, 2] - cen) < 1.0) & np.isfinite(Bz)
+    line = (
+        (np.abs(ppos[:, 1] - cen) < 1.0)
+        & (np.abs(ppos[:, 2] - cen) < 1.0)
+        & np.isfinite(Bz)
+    )
     x = ppos[line, 0] - cen
     bins = np.arange(0, n / 2 - a.sponge + 0.1, 1.0)
-    prof = [np.nanmean(Bz[line][(np.abs(x) >= bins[i]) & (np.abs(x) < bins[i + 1])]) for i in range(len(bins) - 1)]
-    print("  Bz along x through the centre (|x| bins of 1): " + " ".join(f"{bins[i]:.0f}:{prof[i]:+.3f}" for i in range(len(prof))))
-    linez = (np.abs(ppos[:, 0] - cen) < 1.0) & (np.abs(ppos[:, 1] - cen) < 1.0) & np.isfinite(Bz)
+    prof = [
+        np.nanmean(Bz[line][(np.abs(x) >= bins[i]) & (np.abs(x) < bins[i + 1])])
+        for i in range(len(bins) - 1)
+    ]
+    print(
+        "  Bz along x through the centre (|x| bins of 1): "
+        + " ".join(f"{bins[i]:.0f}:{prof[i]:+.3f}" for i in range(len(prof)))
+    )
+    linez = (
+        (np.abs(ppos[:, 0] - cen) < 1.0)
+        & (np.abs(ppos[:, 1] - cen) < 1.0)
+        & np.isfinite(Bz)
+    )
     zz = ppos[linez, 2] - cen
-    profz = [np.nanmean(Bz[linez][(np.abs(zz) >= bins[i]) & (np.abs(zz) < bins[i + 1])]) for i in range(len(bins) - 1)]
-    print("  Bz along z (the magnetisation axis) through the centre: " + " ".join(f"{bins[i]:.0f}:{profz[i]:+.3f}" for i in range(len(profz))))
+    profz = [
+        np.nanmean(Bz[linez][(np.abs(zz) >= bins[i]) & (np.abs(zz) < bins[i + 1])])
+        for i in range(len(bins) - 1)
+    ]
+    print(
+        "  Bz along z (the magnetisation axis) through the centre: "
+        + " ".join(f"{bins[i]:.0f}:{profz[i]:+.3f}" for i in range(len(profz)))
+    )
     eB = 0.5 * B * B
     shell = lambda lo_, hi_: eB[(dch >= lo_) & (dch < hi_)].sum()
-    print(f"  loop energy: cavity (|x|<{inner - 1:.0f}) {shell(0, inner - 1):.4f} | wall {shell(inner, outer):.4f} | outside {outer + 1:.0f}-{n / 2 - a.sponge:.0f}: "
-          f"{shell(outer + 1, n / 2 - a.sponge):.4f}")
+    print(
+        f"  loop energy: cavity (|x|<{inner - 1:.0f}) {shell(0, inner - 1):.4f} | wall {shell(inner, outer):.4f} | outside {outer + 1:.0f}-{n / 2 - a.sponge:.0f}: "
+        f"{shell(outer + 1, n / 2 - a.sponge):.4f}"
+    )
     rr = np.arange(outer + 1, n / 2 - a.sponge, 1.0)
     dens = [eB[(dch >= r0) & (dch < r0 + 1)].mean() for r0 in rr]
     sl = np.polyfit(np.log(rr + 0.5), np.log(dens), 1)[0]
-    print("  outside loop-energy density by shell: " + " ".join(f"{r0:.0f}:{d:.2e}" for r0, d in zip(rr, dens)) + f" | log-slope {sl:.2f} (dipole -6)")
+    print(
+        "  outside loop-energy density by shell: "
+        + " ".join(f"{r0:.0f}:{d:.2e}" for r0, d in zip(rr, dens))
+        + f" | log-slope {sl:.2f} (dipole -6)"
+    )
 
 
 if __name__ == "__main__":

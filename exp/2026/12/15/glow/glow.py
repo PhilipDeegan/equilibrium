@@ -23,7 +23,26 @@ def willing(nocc, b0, will_log):
 
 
 @nb.njit(cache=True)
-def run(nbr, cap, S, b0, ticks, drive, drive_at, init, closed, seed, rec_from, absorb, sym, boxs, boxn, perpacket, will_log, kappa):
+def run(
+    nbr,
+    cap,
+    S,
+    b0,
+    ticks,
+    drive,
+    drive_at,
+    init,
+    closed,
+    seed,
+    rec_from,
+    absorb,
+    sym,
+    boxs,
+    boxn,
+    perpacket,
+    will_log,
+    kappa,
+):
     np.random.seed(seed)
     K = nbr.shape[0]
     n = np.full(K, init, np.int64)
@@ -146,31 +165,75 @@ def main():
     rr = np.hypot(P[:, 0], P[:, 1])
     drive_at = np.arange(K)
     rec_from = a.ticks // 2
-    n, occ, esc, made, occ_t, hl = run(nbr, a.cap, a.S, a.b0, a.ticks, a.drive, drive_at, a.init, a.closed, a.seed, rec_from, not a.noabsorb, a.sym, a.boxs, a.boxn, a.perpacket != '', a.perpacket == 'log', a.kappa)
+    n, occ, esc, made, occ_t, hl = run(
+        nbr,
+        a.cap,
+        a.S,
+        a.b0,
+        a.ticks,
+        a.drive,
+        drive_at,
+        a.init,
+        a.closed,
+        a.seed,
+        rec_from,
+        not a.noabsorb,
+        a.sym,
+        a.boxs,
+        a.boxn,
+        a.perpacket != "",
+        a.perpacket == "log",
+        a.kappa,
+    )
     span = a.ticks - rec_from
     E_lat = n.sum()
     E_box = sum(s * occ[:, s].sum() for s in range(a.S + 1))
     s = np.arange(a.S + 1)
-    print(f"glow: {K} sites, cap {a.cap}, packet sizes 1-{a.S}, box price per unit {a.b0} x (1 + local packets of that size), packets "
-          f"{'PER-PACKET willingness ' + a.perpacket + ', site keep-value kappa (cap-n)/cap, kappa ' + str(a.kappa) + ', ' if a.perpacket else ''}hop at random each tick, {'closed (edges reflect)' if a.closed else 'open (escape at edge)'}, absorb {('symmetric (reverse of emission gain)' if a.sym else 'worst unit') if not a.noabsorb else 'off'}, drive "
-          f"{a.drive}/site/tick, init {a.init}/site | lattice fill {n.mean() / a.cap:.3f}, box energy {E_box} vs lattice {E_lat} | {time.time() - t0:.1f}s")
+    print(
+        f"glow: {K} sites, cap {a.cap}, packet sizes 1-{a.S}, box price per unit {a.b0} x (1 + local packets of that size), packets "
+        f"{'PER-PACKET willingness ' + a.perpacket + ', site keep-value kappa (cap-n)/cap, kappa ' + str(a.kappa) + ', ' if a.perpacket else ''}hop at random each tick, {'closed (edges reflect)' if a.closed else 'open (escape at edge)'}, absorb {('symmetric (reverse of emission gain)' if a.sym else 'worst unit') if not a.noabsorb else 'off'}, drive "
+        f"{a.drive}/site/tick, init {a.init}/site | lattice fill {n.mean() / a.cap:.3f}, box energy {E_box} vs lattice {E_lat} | {time.time() - t0:.1f}s"
+    )
     if a.closed:
         o = occ_t / span / K
-        print("  box packets per site by size s=1..: " + " ".join(f"{x:.4f}" for x in o[1:]))
+        print(
+            "  box packets per site by size s=1..: "
+            + " ".join(f"{x:.4f}" for x in o[1:])
+        )
         mean_s = (s * occ_t).sum() / max(occ_t.sum(), 1)
-        print(f"  mean packet size {mean_s:.2f}; energy-weighted spectrum peak at s {int(np.argmax(s * occ_t))}")
+        print(
+            f"  mean packet size {mean_s:.2f}; energy-weighted spectrum peak at s {int(np.argmax(s * occ_t))}"
+        )
         o1 = o[1:]
         lo = np.log(np.maximum(o1, 1e-12))
         ks = np.arange(1, len(o1) + 1)
-        T = -1.0 / np.polyfit(ks[: len(ks) // 2], lo[: len(ks) // 2], 1)[0] if (o1[: len(ks) // 2] > 0).all() else float("nan")
+        T = (
+            -1.0 / np.polyfit(ks[: len(ks) // 2], lo[: len(ks) // 2], 1)[0]
+            if (o1[: len(ks) // 2] > 0).all()
+            else float("nan")
+        )
         be = 1.0 / np.expm1(ks / T) if np.isfinite(T) else ks * 0
-        print(f"  Bose-Einstein with T {T:.2f} (fit: log-slope over the first half): " + " ".join(f"{x:.4f}" for x in be))
+        print(
+            f"  Bose-Einstein with T {T:.2f} (fit: log-slope over the first half): "
+            + " ".join(f"{x:.4f}" for x in be)
+        )
     else:
         sp = s * esc
-        print("  escaping energy by packet size s=1..: " + " ".join(f"{x / max(sp.sum(), 1):.3f}" for x in sp[1:]))
-        print(f"  escaping per tick {sp.sum() / span:.2f} (drive {a.drive * K}); energy-weighted peak at s {int(np.argmax(sp))}, mean s "
-              f"{(s * esc).sum() / max(esc.sum(), 1):.2f}")
-    print("  lattice content histogram (by 2): " + " ".join(f"{x:.3f}" for x in (np.add.reduceat(hl, np.arange(0, a.cap + 1, 2)) / hl.sum())))
+        print(
+            "  escaping energy by packet size s=1..: "
+            + " ".join(f"{x / max(sp.sum(), 1):.3f}" for x in sp[1:])
+        )
+        print(
+            f"  escaping per tick {sp.sum() / span:.2f} (drive {a.drive * K}); energy-weighted peak at s {int(np.argmax(sp))}, mean s "
+            f"{(s * esc).sum() / max(esc.sum(), 1):.2f}"
+        )
+    print(
+        "  lattice content histogram (by 2): "
+        + " ".join(
+            f"{x:.3f}"
+            for x in (np.add.reduceat(hl, np.arange(0, a.cap + 1, 2)) / hl.sum())
+        )
+    )
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import argparse
+
 import numpy as np
 from pairs2 import P2, launch
 
@@ -10,11 +11,11 @@ class P3(P2):
         self.moved = 0
 
     def link(self, p, h, J, n):
-        return self.hp(p, h, J) + self.a(n) * J ** 2
+        return self.hp(p, h, J) + self.a(n) * J**2
 
     def solve(self, p, h, n1, T, s):
         a1 = self.a(n1)
-        D = p ** 2 - a1 * (p ** 2 - p * h / 2 - T)
+        D = p**2 - a1 * (p**2 - p * h / 2 - T)
         J = (p + s * np.sqrt(np.maximum(D, 0))) / np.where(a1 > 0, a1, 1)
         return np.rint(self.S * np.where(n1 > 0, J, 0.0)).astype(np.int64)
 
@@ -33,7 +34,9 @@ class P3(P2):
             m = np.minimum(m, np.maximum(self.nmax - n0, 0))
         if self.r > 0:
             released = self.hp(pn, h, J0) - self.hp(pc, h, J0)
-            m = np.minimum(m, np.floor(np.maximum(released, 0) / self.r).astype(np.int64))
+            m = np.minimum(
+                m, np.floor(np.maximum(released, 0) / self.r).astype(np.int64)
+            )
         paid = self.r * m
         n1 = n0 + m
         hold = n1 == 0
@@ -84,6 +87,7 @@ class P3(P2):
         P2.step(self)
         if self.mode == "spill":
             from ehlat import curlT
+
             g = curlT(self.C)
             for d in range(3):
                 self.spill(d, g[d])
@@ -92,7 +96,7 @@ class P3(P2):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=2400)
-    ap.add_argument("--Qd", type=int, default=10 ** 7)
+    ap.add_argument("--Qd", type=int, default=10**7)
     ap.add_argument("--f", type=float, default=0.4)
     ap.add_argument("--tau", type=int, default=0)
     ap.add_argument("--caps", default="0.5,0.1,0.01")
@@ -116,27 +120,35 @@ def main():
                 nm = max(int(F.n[d].max()) for d in range(3))
                 where = np.nonzero(sum(F.n[d] for d in range(3)).sum(axis=(1, 2)))[0]
                 span = f"{where.min()}-{where.max()}" if len(where) else "-"
-                rows.append(f"{t}: books {B / B0:.5f} current {F.kinetic() / B0:.3f} rest {F.rest / B0:.3f} lost {F.lost / B0:.1e} pairs "
-                            f"{sum(int(F.n[d].sum()) for d in range(3)):.2e} nmax {nm:.2e} at x {span}")
+                rows.append(
+                    f"{t}: books {B / B0:.5f} current {F.kinetic() / B0:.3f} rest {F.rest / B0:.3f} lost {F.lost / B0:.1e} pairs "
+                    f"{sum(int(F.n[d].sum()) for d in range(3)):.2e} nmax {nm:.2e} at x {span}"
+                )
                 if not np.isfinite(B) or abs(B / B0) > 10:
                     rows[-1] += " BLOWUP"
                     break
         py = F.p[1].mean(axis=(1, 2)).astype(float)
-        e = py ** 2
+        e = py**2
         return e[x > x0 + 20].sum(), e[x < x0 - 20].sum(), rows
 
-    er0, el0, _ = go(P3(sh, 10 ** 12, a.Qd, 0.0, 0, 10 ** 18, "none"))
+    er0, el0, _ = go(P3(sh, 10**12, a.Qd, 0.0, 0, 10**18, "none"))
     N = int(a.f * pk / 2)
-    print(f"pairs3: pair density ceiling nmax = cap x Qd per link (stability needs n <~ Qd/2). heat: no new pairs on a full link, "
-          f"the excess field energy goes into the existing pairs' current; spill: links above the ceiling pass half their excess to each x neighbour every step, full or not "
-          f"(excess diffuses outward through full regions; creation unlimited), carrying energy (source keeps its pair velocity, target current solved "
-          f"so the books hold). f {a.f} tau {a.tau} rf {a.rf} Qd {a.Qd} S 100, {a.n} steps; light out vs free", flush=True)
+    print(
+        f"pairs3: pair density ceiling nmax = cap x Qd per link (stability needs n <~ Qd/2). heat: no new pairs on a full link, "
+        f"the excess field energy goes into the existing pairs' current; spill: links above the ceiling pass half their excess to each x neighbour every step, full or not "
+        f"(excess diffuses outward through full regions; creation unlimited), carrying energy (source keeps its pair velocity, target current solved "
+        f"so the books hold). f {a.f} tau {a.tau} rf {a.rf} Qd {a.Qd} S 100, {a.n} steps; light out vs free",
+        flush=True,
+    )
     for mode in a.modes.split(","):
         for cap in [float(v) for v in a.caps.split(",")]:
             F = P3(sh, N, a.Qd, a.rf * 4 * 2 * N, a.tau, int(cap * a.Qd), mode)
             er, el, rows = go(F)
-            print(f"  {mode} cap {cap:g}: light right {er / er0:.3f} left {el / el0:.3f}; created {F.created:.2e} moved "
-                  f"{F.moved:.2e} | " + " | ".join(rows), flush=True)
+            print(
+                f"  {mode} cap {cap:g}: light right {er / er0:.3f} left {el / el0:.3f}; created {F.created:.2e} moved "
+                f"{F.moved:.2e} | " + " | ".join(rows),
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

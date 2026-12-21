@@ -59,7 +59,7 @@ def child(P, ncell):
     C.xn = xs + (np.arange(ncell + 1) - ncell / 2) * C.h
     C.xb = C.xn[:-1] + C.h / 2
     C.xs = xs
-    nt = int(round(P.dt * 3 ** 0 / C.dt)) if False else None
+    nt = int(round(P.dt * 3**0 / C.dt)) if False else None
     return C
 
 
@@ -132,7 +132,10 @@ def counts(C, P, A, rule, seed):
         hist.append(nE.copy())
     H = np.array(hist) * q
     err = H - C.E
-    out = {"rms": np.sqrt((err[:, 1:-1] ** 2).mean()), "switch": sw / (nsteps * (len(nE) - 2))}
+    out = {
+        "rms": np.sqrt((err[:, 1:-1] ** 2).mean()),
+        "switch": sw / (nsteps * (len(nE) - 2)),
+    }
     for blk in (3, 9):
         m = (len(nE) - 1) // blk
         hb = np.array([H[:, i * blk : i * blk + blk].mean(1) for i in range(m)]).T
@@ -152,23 +155,32 @@ def main():
     ap.add_argument("--ncell", type=int, default=27)
     a = ap.parse_args()
     L0 = level0(a.n0, a.nu, a.phase, 3)
-    print(f"zoom: coarse rule = Yee leapfrog (E_t = B_x, B_t = E_x), one wavelength in {a.n0} cells, periodic, {a.nu} cell per tick; "
-          f"discrete eigenmode (repeats exactly); zoom point = {a.phase} at the coarse step's start; each level: centre 9 parent cells "
-          f"-> {a.ncell} cells, tick / 3, driven at its two ends by the parent (cubic in space, 4-point in parent ticks), covering "
-          f"the same single coarse tick", flush=True)
+    print(
+        f"zoom: coarse rule = Yee leapfrog (E_t = B_x, B_t = E_x), one wavelength in {a.n0} cells, periodic, {a.nu} cell per tick; "
+        f"discrete eigenmode (repeats exactly); zoom point = {a.phase} at the coarse step's start; each level: centre 9 parent cells "
+        f"-> {a.ncell} cells, tick / 3, driven at its two ends by the parent (cubic in space, 4-point in parent ticks), covering "
+        f"the same single coarse tick",
+        flush=True,
+    )
     levels = [L0]
     P = L0
     for k in range(1, a.levels + 1):
         C = run_child(P, a.ncell, 3**k, None)
         if P.periodic:
             ip = [int(round((x - 0) / P.h)) % len(P.xn) for x in C.xn[::3]]
-            pe = np.array([P.E[np.argmin(np.abs(P.tE - m * P.dt)), ip] for m in range(2)])
+            pe = np.array(
+                [P.E[np.argmin(np.abs(P.tE - m * P.dt)), ip] for m in range(2)]
+            )
             ce = C.E[[0, 3]][:, ::3]
         else:
             pe = P.E[:, 9:19]
             ce = C.E[::3][:, ::3]
         cons = np.abs(ce - pe).max()
-        ex = np.array([L0.f(L0.k * (C.xn - L0.xs) - L0.w * t) for t in C.tE]) if True else None
+        ex = (
+            np.array([L0.f(L0.k * (C.xn - L0.xs) - L0.w * t) for t in C.tE])
+            if True
+            else None
+        )
         dex = np.abs(C.E - ex).max()
         xr = C.xn - L0.xs
         c2 = np.polyfit(xr, C.E[0], 2)
@@ -177,22 +189,31 @@ def main():
         lin = np.polyfit(xr, C.E[0], 1)
         nl = np.abs(C.E[0] - np.polyval(lin, xr)).max()
         chg = np.abs(np.diff(C.E, axis=0)).mean()
-        print(f"level {k}: cell {C.h:.3e} wavelengths, tick {C.dt:.3e}, {3**k} ticks, region {width:.3e} wavelengths; "
-              f"field at start: mean {C.E[0].mean():+.6f}, across-region change {lin[0] * width:+.3e}, departure from straight {nl:.2e}, "
-              f"quadratic residual {np.abs(res).max():.1e}; mean change per tick {chg:.2e}; consistency with parent (shared nodes/ticks) "
-              f"{cons:.1e}; vs coarse rule's own eigenmode evaluated there {dex:.1e}", flush=True)
+        print(
+            f"level {k}: cell {C.h:.3e} wavelengths, tick {C.dt:.3e}, {3**k} ticks, region {width:.3e} wavelengths; "
+            f"field at start: mean {C.E[0].mean():+.6f}, across-region change {lin[0] * width:+.3e}, departure from straight {nl:.2e}, "
+            f"quadratic residual {np.abs(res).max():.1e}; mean change per tick {chg:.2e}; consistency with parent (shared nodes/ticks) "
+            f"{cons:.1e}; vs coarse rule's own eigenmode evaluated there {dex:.1e}",
+            flush=True,
+        )
         levels.append(C)
         P = C
     C, P = levels[-1], levels[-2]
-    print(f"count realisation at level {a.levels} ({a.ncell} cells x {3 ** a.levels} ticks, driven ends rounded to counts):", flush=True)
+    print(
+        f"count realisation at level {a.levels} ({a.ncell} cells x {3 ** a.levels} ticks, driven ends rounded to counts):",
+        flush=True,
+    )
     for A in (1e2, 1e3, 1e4, 1e5, 1e6):
         for rule in ("round", "carry", "context"):
             seeds = (0,) if rule != "context" else (0, 1, 2)
             rs = [counts(C, P, A, rule, s) for s in seeds]
             m = {key: np.mean([r[key] for r in rs]) for key in rs[0]}
-            print(f"  amplitude {A:.0e} counts, rule {rule:7s}: continuum change {m['cont_change_counts']:.3f} counts/cell/tick | "
-                  f"cells switching per tick {m['switch']:.4f} | error rms per cell {m['rms'] * A:.3f} counts, 3-block {m['blk3'] * A:.3f}, "
-                  f"9-block {m['blk9'] * A:.3f}", flush=True)
+            print(
+                f"  amplitude {A:.0e} counts, rule {rule:7s}: continuum change {m['cont_change_counts']:.3f} counts/cell/tick | "
+                f"cells switching per tick {m['switch']:.4f} | error rms per cell {m['rms'] * A:.3f} counts, 3-block {m['blk3'] * A:.3f}, "
+                f"9-block {m['blk9'] * A:.3f}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

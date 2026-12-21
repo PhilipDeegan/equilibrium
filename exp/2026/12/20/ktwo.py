@@ -1,7 +1,8 @@
 import argparse
+
 import numpy as np
-from kelvintok import KPair, rdiv
 from kelvinpair import WSTAR
+from kelvintok import KPair, rdiv
 
 M = 1000
 
@@ -10,7 +11,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--nx", type=int, default=1536)
     ap.add_argument("--kap", type=float, default=0.1)
-    ap.add_argument("--NF", type=int, default=10 ** 12)
+    ap.add_argument("--NF", type=int, default=10**12)
     ap.add_argument("--amp", type=float, default=20000.0)
     ap.add_argument("--lam", type=float, default=32.0)
     ap.add_argument("--n", type=int, default=30000)
@@ -32,9 +33,12 @@ def main():
         hi = x > 2 * a.nx - 300
         sg[hi] = 0.05 * ((x[hi] - (2 * a.nx - 300)) / 300) ** 2
         sig.append(sg[None, :, None, None])
-    print(f"ktwo: Kelvin lattice, light + finer field (speed {c / a.rF:.3f} alone, ceiling N {a.NF}, demand kept), symmetric "
-          f"circulation coupling k {a.kap}; driven y-square links at x {X[0][i_s]}, probe at x {X[0][i_p]}; probe light power "
-          f"(push^2 on the y-square link, window of 400 steps, relative to the drive amplitude^2/4)", flush=True)
+    print(
+        f"ktwo: Kelvin lattice, light + finer field (speed {c / a.rF:.3f} alone, ceiling N {a.NF}, demand kept), symmetric "
+        f"circulation coupling k {a.kap}; driven y-square links at x {X[0][i_s]}, probe at x {X[0][i_p]}; probe light power "
+        f"(push^2 on the y-square link, window of 400 steps, relative to the drive amplitude^2/4)",
+        flush=True,
+    )
     win = []
     lim = 2 * a.NF
     for t in range(1, a.n + 1):
@@ -51,9 +55,13 @@ def main():
         for s in range(2):
             for i in range(7):
                 den = int(4 * WSTAR[i] * M)
-                k, L.Rp[s][i] = rdiv(M * gL[s][i] + kM * gF[s][i], den, "carry", L.Rp[s][i])
+                k, L.Rp[s][i] = rdiv(
+                    M * gL[s][i] + kM * gF[s][i], den, "carry", L.Rp[s][i]
+                )
                 L.p[s][i] = L.p[s][i] + 2 * k
-                k, F.Rp[s][i] = rdiv(kM * gL[s][i] + fM * gF[s][i], den, "carry", F.Rp[s][i])
+                k, F.Rp[s][i] = rdiv(
+                    kM * gL[s][i] + fM * gF[s][i], den, "carry", F.Rp[s][i]
+                )
                 kc = np.clip(k, (-lim - F.p[s][i]) // 2, (lim - F.p[s][i]) // 2)
                 F.Rp[s][i] = F.Rp[s][i] + den * (k - kc)
                 F.p[s][i] = F.p[s][i] + 2 * kc
@@ -67,8 +75,11 @@ def main():
             eF = sum(float((F.p[s].astype(float) ** 2).sum()) for s in range(2))
             eL = sum(float((L.p[s].astype(float) ** 2).sum()) for s in range(2))
             fmax = max(int(np.abs(F.p[s]).max()) for s in range(2))
-            print(f"  t {t}: probe light power {pw:.4f}; finer/light push energy {eF / max(eL, 1):.3f}; finer peak/ceiling "
-                  f"{fmax / lim:.2e}", flush=True)
+            print(
+                f"  t {t}: probe light power {pw:.4f}; finer/light push energy {eF / max(eL, 1):.3f}; finer peak/ceiling "
+                f"{fmax / lim:.2e}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

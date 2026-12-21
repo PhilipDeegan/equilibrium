@@ -129,7 +129,9 @@ def grow(n, k, rng, c):
     while len(cl) < k:
         p = sorted(cl)[rng.integers(len(cl))]
         o = HEX[rng.integers(8)]
-        cl.add(((p[0] + o[0]) % (2 * n), (p[1] + o[1]) % (2 * n), (p[2] + o[2]) % (2 * n)))
+        cl.add(
+            ((p[0] + o[0]) % (2 * n), (p[1] + o[1]) % (2 * n), (p[2] + o[2]) % (2 * n))
+        )
     return cl
 
 
@@ -184,7 +186,11 @@ def run(args):
         while True:
             p = tuple(int(2 * x) for x in rng.integers(0, n, 3))
             q = (p[0] + 1, p[1] + 1, p[2] + 1)
-            if min(abs(((a - b) + n) % (2 * n) - n) for a, b in zip(p, c)) > 4 and p not in occ and q not in occ:
+            if (
+                min(abs(((a - b) + n) % (2 * n) - n) for a, b in zip(p, c)) > 4
+                and p not in occ
+                and q not in occ
+            ):
                 occ |= {p, q}
                 break
     wd = World(n, occ, bg, extra, constrain, pairs)
@@ -203,7 +209,20 @@ def run(args):
         moves += wd.step()
     cs = comps(wd)
     kind = "open" if out is None else ("bounded" if out[2] == (0, 0, 0) else "moving")
-    return (k, bg, e, seed, kind, out, c0[0], cs[:4], len(cs), spread(wd), moves / max(t, 1), wd.total() == T0 and len(wd.occ) == M0)
+    return (
+        k,
+        bg,
+        e,
+        seed,
+        kind,
+        out,
+        c0[0],
+        cs[:4],
+        len(cs),
+        spread(wd),
+        moves / max(t, 1),
+        wd.total() == T0 and len(wd.occ) == M0,
+    )
 
 
 def main():
@@ -220,15 +239,30 @@ def main():
     ap.add_argument("--procs", type=int, default=6)
     a = ap.parse_args()
     t0 = time.time()
-    jobs = [(a.n, int(k), int(b), int(e), s, a.tmax, a.constrain, a.pairs, a.amb) for k, b, e, s in itertools.product(a.ks.split(","), a.bgs.split(","), a.es.split(","), range(a.seeds))]
-    print(f"nofree: BCC sites, one cluster of k in an empty vacuum, periodic {a.n}^3 cells; single hops (one hex direction per tick) and "
-          f"{'pair translations (two bonded sites move together)' if a.pairs else 'no pair moves'}; no move may leave an isolated site {bool(a.constrain)}; "
-          f"wall change paid from the pooled stores of the involved sites, released energy to the new sites, stores topple at 8; stores bg + e on cluster; "
-          f"ambient free pairs {a.amb}; full state compared every {SCHED} ticks up to translation, tmax {a.tmax}; {len(jobs)} runs", flush=True)
+    jobs = [
+        (a.n, int(k), int(b), int(e), s, a.tmax, a.constrain, a.pairs, a.amb)
+        for k, b, e, s in itertools.product(
+            a.ks.split(","), a.bgs.split(","), a.es.split(","), range(a.seeds)
+        )
+    ]
+    print(
+        f"nofree: BCC sites, one cluster of k in an empty vacuum, periodic {a.n}^3 cells; single hops (one hex direction per tick) and "
+        f"{'pair translations (two bonded sites move together)' if a.pairs else 'no pair moves'}; no move may leave an isolated site {bool(a.constrain)}; "
+        f"wall change paid from the pooled stores of the involved sites, released energy to the new sites, stores topple at 8; stores bg + e on cluster; "
+        f"ambient free pairs {a.amb}; full state compared every {SCHED} ticks up to translation, tmax {a.tmax}; {len(jobs)} runs",
+        flush=True,
+    )
     with Pool(a.procs) as p:
         for k, b, e, s, kind, out, c0, cs, nc, rg, mv, ok in p.imap(run, jobs):
-            o = "-" if out is None else f"enters {out[0]} period {out[1]} shift {out[2]}"
-            print(f"  k {k:3d} bg {b} e {e} seed {s}: {kind:7s} {o} | pieces {nc}, largest {cs} (start {c0}) | spread {rg:.2f} | moves/tick {mv:.3f} | E, count kept {ok} | {time.time() - t0:.0f}s", flush=True)
+            o = (
+                "-"
+                if out is None
+                else f"enters {out[0]} period {out[1]} shift {out[2]}"
+            )
+            print(
+                f"  k {k:3d} bg {b} e {e} seed {s}: {kind:7s} {o} | pieces {nc}, largest {cs} (start {c0}) | spread {rg:.2f} | moves/tick {mv:.3f} | E, count kept {ok} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

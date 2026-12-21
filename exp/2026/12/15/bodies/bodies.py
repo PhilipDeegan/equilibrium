@@ -24,7 +24,22 @@ def take(n, cap, i):
 
 
 @nb.njit(cache=True)
-def run(nbr, far_ptr, far_idx, body, cap, n0, ticks, drive, drive_at, sink_at, S, frozen, rec_from, order):
+def run(
+    nbr,
+    far_ptr,
+    far_idx,
+    body,
+    cap,
+    n0,
+    ticks,
+    drive,
+    drive_at,
+    sink_at,
+    S,
+    frozen,
+    rec_from,
+    order,
+):
     K = nbr.shape[0]
     n = n0.copy()
     nf = n0.copy()
@@ -99,7 +114,10 @@ def main():
     body = np.repeat(np.arange(a.B), m)
     nbr = np.concatenate([np.where(nb1 >= 0, nb1 + b * m, -1) for b in range(a.B)])
     tree = cKDTree(P)
-    far = [[j for j in tree.query_ball_point(P[k], a.reach) if body[j] != body[k]] for k in range(len(P))]
+    far = [
+        [j for j in tree.query_ball_point(P[k], a.reach) if body[j] != body[k]]
+        for k in range(len(P))
+    ]
     far_ptr = np.zeros(len(P) + 1, np.int64)
     far_ptr[1:] = np.cumsum([len(f) for f in far])
     far_idx = np.array([j for f in far for j in f], np.int64)
@@ -115,23 +133,54 @@ def main():
         drive_at = np.zeros(0, np.int64)
         sink_at = np.zeros(0, np.int64)
         rec_from = 0
-    n, sizes, hl, rep, fm = run(nbr, far_ptr, far_idx, body, a.cap, n0, a.ticks, a.drive, drive_at, sink_at, a.S, a.frozen, rec_from, order)
+    n, sizes, hl, rep, fm = run(
+        nbr,
+        far_ptr,
+        far_idx,
+        body,
+        a.cap,
+        n0,
+        a.ticks,
+        a.drive,
+        drive_at,
+        sink_at,
+        a.S,
+        a.frozen,
+        rec_from,
+        order,
+    )
     span = a.ticks - rec_from
     edge = np.array([len(f) > 0 for f in far])
-    print(f"bodies: {a.B} sheets of {m} sites (12 nbrs), gap {a.gap}, reach {a.reach} ({edge.sum()} sites see another body), cap {a.cap}, "
-          f"drive {a.drive}/tick on {len(drive_at)} centre sites of body 0, sink at centre of body {a.B - 1}, "
-          f"{'FROZEN willingness' if a.frozen else 'live willingness'}, deterministic rule, seed {a.seed} (start + order) | {time.time() - t0:.0f}s")
-    print("  body mean content: " + " ".join(f"{n[body == b].mean():.1f}" for b in range(a.B)))
-    print(f"  far transfers per tick {fm / span:.2f}, same target as the site's previous far transfer {rep / max(fm, 1):.3f}")
+    print(
+        f"bodies: {a.B} sheets of {m} sites (12 nbrs), gap {a.gap}, reach {a.reach} ({edge.sum()} sites see another body), cap {a.cap}, "
+        f"drive {a.drive}/tick on {len(drive_at)} centre sites of body 0, sink at centre of body {a.B - 1}, "
+        f"{'FROZEN willingness' if a.frozen else 'live willingness'}, deterministic rule, seed {a.seed} (start + order) | {time.time() - t0:.0f}s"
+    )
+    print(
+        "  body mean content: "
+        + " ".join(f"{n[body == b].mean():.1f}" for b in range(a.B))
+    )
+    print(
+        f"  far transfers per tick {fm / span:.2f}, same target as the site's previous far transfer {rep / max(fm, 1):.3f}"
+    )
     ss = np.arange(a.S + 1)
     sp = sizes / max(sizes.sum(), 1)
-    print("  far packet sizes 1..24: " + " ".join(f"{x:.3f}" for x in sp[1:25]) + f" | mean {(ss * sizes).sum() / max(sizes.sum(), 1):.2f}")
+    print(
+        "  far packet sizes 1..24: "
+        + " ".join(f"{x:.3f}" for x in sp[1:25])
+        + f" | mean {(ss * sizes).sum() / max(sizes.sum(), 1):.2f}"
+    )
     nz = [s for s in range(1, a.S) if sizes[s] > 0 and sizes[s + 1] > 0]
-    print("  ratios n(s+1)/n(s): " + " ".join(f"{sizes[s + 1] / sizes[s]:.2f}" for s in nz[:14]))
+    print(
+        "  ratios n(s+1)/n(s): "
+        + " ".join(f"{sizes[s + 1] / sizes[s]:.2f}" for s in nz[:14])
+    )
     for b in range(a.B):
         sel = (body == b) & edge
         v = n[sel]
-        print(f"  body {b} edge sites (final snapshot): mean {v.mean():.1f} sd {v.std():.1f}")
+        print(
+            f"  body {b} edge sites (final snapshot): mean {v.mean():.1f} sd {v.std():.1f}"
+        )
 
 
 if __name__ == "__main__":

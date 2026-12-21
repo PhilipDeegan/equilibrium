@@ -73,11 +73,17 @@ def main():
     ends = np.round(Ex[:, [0, -1]] / q).astype(np.int64)
     G = count_run(nE0, nB0, ends, lam)
     Ac = Ec / q
-    print(f"tile: stretch of {a.tiles} tiles x {a.cells} cells at zoom level {a.level} (cell {h:.2e} wavelengths, stretch {M * h:.3e} wavelengths, "
-          f"{N} ticks = one coarse tick), window position {a.s} of a wavelength; amplitude {a.A:.0e} counts; carry rule; outer ends driven "
-          f"by the coarse wave (rounded); continuum on the stretch matches the coarse wave to {np.abs(Ec - Ex).max() / q:.2e} counts", flush=True)
-    print(f"  whole stretch in one piece: error vs continuum rms {np.sqrt(((G - Ac)[:, 1:-1] ** 2).mean()):.3f} counts, 27-block "
-          f"{np.sqrt(((G.reshape(N + 1, -1)[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2) - Ac[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2)) ** 2).mean()):.3f}", flush=True)
+    print(
+        f"tile: stretch of {a.tiles} tiles x {a.cells} cells at zoom level {a.level} (cell {h:.2e} wavelengths, stretch {M * h:.3e} wavelengths, "
+        f"{N} ticks = one coarse tick), window position {a.s} of a wavelength; amplitude {a.A:.0e} counts; carry rule; outer ends driven "
+        f"by the coarse wave (rounded); continuum on the stretch matches the coarse wave to {np.abs(Ec - Ex).max() / q:.2e} counts",
+        flush=True,
+    )
+    print(
+        f"  whole stretch in one piece: error vs continuum rms {np.sqrt(((G - Ac)[:, 1:-1] ** 2).mean()):.3f} counts, 27-block "
+        f"{np.sqrt(((G.reshape(N + 1, -1)[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2) - Ac[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2)) ** 2).mean()):.3f}",
+        flush=True,
+    )
     lo = [max(0, i * a.cells - 1) for i in range(a.tiles)]
     hi = [min(M, (i + 1) * a.cells + 1) for i in range(a.tiles)]
     hist = [np.tile(nE0[[l, r]], (N + 1, 1)) for l, r in zip(lo, hi)]
@@ -87,7 +93,9 @@ def main():
     tiles_H = [None] * a.tiles
     for p in range(1, a.passes + 1):
         for i in range(a.tiles):
-            tiles_H[i] = count_run(nE0[lo[i] : hi[i] + 1], nB0[lo[i] : hi[i]], hist[i], lam)
+            tiles_H[i] = count_run(
+                nE0[lo[i] : hi[i] + 1], nB0[lo[i] : hi[i]], hist[i], lam
+            )
         mism = 0
         for i in range(a.tiles - 1):
             jL = np.arange(hi[i] - 1, hi[i] + 0)
@@ -97,15 +105,28 @@ def main():
         S = np.zeros((N + 1, M + 1))
         for i in range(a.tiles):
             l0 = i * a.cells
-            S[:, l0 : l0 + a.cells + 1] = tiles_H[i][:, l0 - lo[i] : l0 - lo[i] + a.cells + 1]
+            S[:, l0 : l0 + a.cells + 1] = tiles_H[i][
+                :, l0 - lo[i] : l0 - lo[i] + a.cells + 1
+            ]
         err = S - Ac
-        blk = np.sqrt(((S[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2) - Ac[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2)) ** 2).mean())
+        blk = np.sqrt(
+            (
+                (
+                    S[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2)
+                    - Ac[:, :M].reshape(N + 1, a.tiles, a.cells).mean(2)
+                )
+                ** 2
+            ).mean()
+        )
         jn = [i * a.cells for i in range(1, a.tiles)]
         jump_join = np.abs(np.diff(S, axis=1))[:, [j - 1 for j in jn] + jn].mean()
         jump_in = np.abs(np.diff(S, axis=1)).mean()
         dg = np.abs(S - G).max()
-        print(f"  pass {p:2d}: join mismatch (two copies of the overlap cells) max {mism} counts | stitched error rms {np.sqrt((err[:, 1:-1] ** 2).mean()):.3f}, "
-              f"27-block {blk:.3f} | step between neighbours at joins {jump_join:.3f} vs everywhere {jump_in:.3f} | max diff from one-piece {dg:.0f}", flush=True)
+        print(
+            f"  pass {p:2d}: join mismatch (two copies of the overlap cells) max {mism} counts | stitched error rms {np.sqrt((err[:, 1:-1] ** 2).mean()):.3f}, "
+            f"27-block {blk:.3f} | step between neighbours at joins {jump_join:.3f} vs everywhere {jump_in:.3f} | max diff from one-piece {dg:.0f}",
+            flush=True,
+        )
         for i in range(a.tiles):
             if i > 0:
                 hist[i][:, 0] = tiles_H[i - 1][:, lo[i] - lo[i - 1]]

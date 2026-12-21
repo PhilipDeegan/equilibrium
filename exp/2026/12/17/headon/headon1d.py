@@ -3,7 +3,9 @@ import argparse
 import numpy as np
 
 
-def run(lam, sig, N, alpha, th, zmax, tau=0.0, D=None, hold=None, single=False, nx=None):
+def run(
+    lam, sig, N, alpha, th, zmax, tau=0.0, D=None, hold=None, single=False, nx=None
+):
     sg = sig * lam
     D = D or int(4 * sg) + 10
     hold = hold if hold is not None else int(6 * sg) + 4 * D
@@ -36,8 +38,12 @@ def run(lam, sig, N, alpha, th, zmax, tau=0.0, D=None, hold=None, single=False, 
     W = int(3 * sg) + 5
     m = np.abs(x) < W
     cen = (abs(L[m]) ** 2 + abs(R[m]) ** 2).sum() / tot
-    bal = ((abs(L[m]) ** 2).sum() - (abs(R[m]) ** 2).sum()) / max((abs(L[m]) ** 2 + abs(R[m]) ** 2).sum(), 1e-300)
-    return dict(norm=tot / (N * (1 if single else 2)), held=cen, flow=bal, peakz=peakz, t=steps)
+    bal = ((abs(L[m]) ** 2).sum() - (abs(R[m]) ** 2).sum()) / max(
+        (abs(L[m]) ** 2 + abs(R[m]) ** 2).sum(), 1e-300
+    )
+    return dict(
+        norm=tot / (N * (1 if single else 2)), held=cen, flow=bal, peakz=peakz, t=steps
+    )
 
 
 def main():
@@ -50,15 +56,20 @@ def main():
     ap.add_argument("--zmax", type=float, default=2.0)
     ap.add_argument("--tau", type=float, default=0.0)
     a = ap.parse_args()
-    print(f"headon1d: two counter-moving packets (sigma {a.sig} wavelengths, norm N each); cell size from turning share Re(L R*), "
-          f"averaged tau {a.tau}, activation threshold {a.th}, zeta = -alpha drive (alpha {a.alpha}), floor |zeta| <= {a.zmax}; coupling "
-          f"theta = |grad zeta|/2. held = share within 3 sigma of the meeting point after the packets would have left; flow = (L-R)/(L+R) there")
+    print(
+        f"headon1d: two counter-moving packets (sigma {a.sig} wavelengths, norm N each); cell size from turning share Re(L R*), "
+        f"averaged tau {a.tau}, activation threshold {a.th}, zeta = -alpha drive (alpha {a.alpha}), floor |zeta| <= {a.zmax}; coupling "
+        f"theta = |grad zeta|/2. held = share within 3 sigma of the meeting point after the packets would have left; flow = (L-R)/(L+R) there"
+    )
     for lam in map(int, a.lams.split(",")):
         for N in map(float, a.Ns.split(",")):
             s1 = run(lam, a.sig, N, a.alpha, a.th, a.zmax, a.tau, single=True)
             s2 = run(lam, a.sig, N, a.alpha, a.th, a.zmax, a.tau)
-            print(f"  lam {lam:3d} N {N:5g}: single held {s1['held']:.3f} | head-on held {s2['held']:.3f} flow {s2['flow']:+.3f} "
-                  f"peak |zeta| {s2['peakz']:.2f} norm {s2['norm']:.6f} (t {s2['t']})", flush=True)
+            print(
+                f"  lam {lam:3d} N {N:5g}: single held {s1['held']:.3f} | head-on held {s2['held']:.3f} flow {s2['flow']:+.3f} "
+                f"peak |zeta| {s2['peakz']:.2f} norm {s2['norm']:.6f} (t {s2['t']})",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

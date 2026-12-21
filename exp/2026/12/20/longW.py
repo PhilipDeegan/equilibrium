@@ -1,12 +1,15 @@
 import sys
-import numpy as np
-from remain import RField
-from helix import helix_A, launch
-from books import Q, helicity
 
-K = float(sys.argv[1]); mode = sys.argv[2]
-sh = (1024, 2, 2); lam, sig = 32.0, 48.0
-F = RField(sh, 10 ** 9, mode)
+import numpy as np
+from books import Q, helicity
+from helix import helix_A, launch
+from remain import RField
+
+K = float(sys.argv[1])
+mode = sys.argv[2]
+sh = (1024, 2, 2)
+lam, sig = 32.0, 48.0
+F = RField(sh, 10**9, mode)
 launch(F, helix_A(sh, lam, sig, 400, K * lam / (2 * np.pi), 1), -1.0)
 W0 = Q(F.push(), F.C)
 line = []

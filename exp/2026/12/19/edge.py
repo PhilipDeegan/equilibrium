@@ -32,16 +32,30 @@ for lo in bins:
 edge, core, outer = map(np.array, (edge, core, outer))
 xb = bins + 0.5
 de, dc, do = edge - edge.mean(), core - core.mean(), outer - outer.mean()
-print(f"column edge (r_perp {rc}+-0.5), core ring (0.9-2.6), outside ({rc + 1}-{rc + 2}): radial displacement behind the mover, 1-spacing bins")
+print(
+    f"column edge (r_perp {rc}+-0.5), core ring (0.9-2.6), outside ({rc + 1}-{rc + 2}): radial displacement behind the mover, 1-spacing bins"
+)
 for i in range(0, len(xb), 2):
-    print(f"  {xb[i]:5.1f} behind: edge {edge[i]:+.3e}  core {core[i]:+.3e}  outside {outer[i]:+.3e}")
-print("  edge bulge/neck pattern (+ = bulging out, about its mean): " + "".join("+" if v > 0 else "-" for v in de))
-print("  core pattern:                                         " + "".join("+" if v > 0 else "-" for v in dc))
+    print(
+        f"  {xb[i]:5.1f} behind: edge {edge[i]:+.3e}  core {core[i]:+.3e}  outside {outer[i]:+.3e}"
+    )
+print(
+    "  edge bulge/neck pattern (+ = bulging out, about its mean): "
+    + "".join("+" if v > 0 else "-" for v in de)
+)
+print(
+    "  core pattern:                                         "
+    + "".join("+" if v > 0 else "-" for v in dc)
+)
 for name, v in [("edge", de), ("core", dc), ("outside", do)]:
     cr = crossings(v, xb)
     sp = 2 * np.diff(cr).mean() if len(cr) > 1 else np.nan
-    print(f"  {name}: zero crossings at {', '.join(f'{x:.1f}' for x in cr)}; full-cycle spacing {sp:.2f}")
+    print(
+        f"  {name}: zero crossings at {', '.join(f'{x:.1f}' for x in cr)}; full-cycle spacing {sp:.2f}"
+    )
 cc = np.corrcoef(de, dc)[0, 1]
 lags = range(-6, 7)
 best = max(lags, key=lambda k: np.corrcoef(np.roll(de, k)[6:-6], dc[6:-6])[0, 1])
-print(f"  edge vs core correlation {cc:+.2f}; best lag {best} spacings (corr {np.corrcoef(np.roll(de, best)[6:-6], dc[6:-6])[0, 1]:+.2f})")
+print(
+    f"  edge vs core correlation {cc:+.2f}; best lag {best} spacings (corr {np.corrcoef(np.roll(de, best)[6:-6], dc[6:-6])[0, 1]:+.2f})"
+)

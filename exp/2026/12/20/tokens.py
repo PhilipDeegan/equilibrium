@@ -1,5 +1,6 @@
 import argparse
 import time
+
 import numpy as np
 
 DIRS = [(0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)]
@@ -52,7 +53,7 @@ def counts(S):
 
 
 def xmom(S):
-    return ((S & 1).astype(np.int16) - ((S >> 1) & 1))
+    return (S & 1).astype(np.int16) - ((S >> 1) & 1)
 
 
 def main():
@@ -72,9 +73,12 @@ def main():
     bg = np.zeros(sh, dtype=np.uint8)
     for i in range(6):
         bg |= bits[..., i].astype(np.uint8) << i
-    print(f"tokens: whole tokens on 6 links per site (box {sh}), each step = local reversible exchange (head-on pairs turn to the "
-          f"next axis, count and push kept) then every token hops one site; background fill {a.p} per link (seeded "
-          f"arrangement {a.seed}); pulse = extra +x tokens in a slab of width {a.w} at x {a.x0}; {a.n} steps", flush=True)
+    print(
+        f"tokens: whole tokens on 6 links per site (box {sh}), each step = local reversible exchange (head-on pairs turn to the "
+        f"next axis, count and push kept) then every token hops one site; background fill {a.p} per link (seeded "
+        f"arrangement {a.seed}); pulse = extra +x tokens in a slab of width {a.w} at x {a.x0}; {a.n} steps",
+        flush=True,
+    )
     t0 = time.time()
     B = bg.copy()
     snaps_b = {}
@@ -87,7 +91,10 @@ def main():
     R = B.copy()
     for k in range(a.n):
         R = back(R)
-    print(f"  background alone: stepped back to the exact start: {np.array_equal(R, bg)}; {time.time() - t0:.0f} s", flush=True)
+    print(
+        f"  background alone: stepped back to the exact start: {np.array_equal(R, bg)}; {time.time() - t0:.0f} s",
+        flush=True,
+    )
     xs = np.arange(a.Lx)
     plane = a.Lt * a.Lt
     for add in [float(s) for s in a.add.split(",")]:
@@ -96,8 +103,10 @@ def main():
         put = (rng.random((a.w, a.Lt, a.Lt)) < add) & (((S[sl] >> 0) & 1) == 0)
         S[sl] |= put.astype(np.uint8)
         extra = int(put.sum())
-        print(f"  pulse: {extra} extra tokens ({extra / (a.w * plane):.3f} per site in the slab, background {6 * a.p:.2f} per site)",
-              flush=True)
+        print(
+            f"  pulse: {extra} extra tokens ({extra / (a.w * plane):.3f} per site in the slab, background {6 * a.p:.2f} per site)",
+            flush=True,
+        )
         for k in range(a.n + 1):
             if k in marks:
                 dc = counts(S).sum(axis=(1, 2)) - snaps_b[k][0]
@@ -107,8 +116,11 @@ def main():
                 pk = int(np.argmax(dc))
                 wid = np.sqrt(max((dc * (xs - pos) ** 2).sum() / max(tot, 1), 0))
                 front = xs[dc > 0.2 * dc.max()].max() if dc.max() > 0 else 0
-                print(f"    step {k}: extra tokens {tot}, extra x-push {dm.sum()}, centre {pos:.1f}, peak at {pk} "
-                      f"(height {dc.max()} per plane of {plane}), front {front}, spread {wid:.1f}", flush=True)
+                print(
+                    f"    step {k}: extra tokens {tot}, extra x-push {dm.sum()}, centre {pos:.1f}, peak at {pk} "
+                    f"(height {dc.max()} per plane of {plane}), front {front}, spread {wid:.1f}",
+                    flush=True,
+                )
             if k < a.n:
                 S = step(S)
         dc = counts(S).sum(axis=(1, 2)) - snaps_b[a.n][0]

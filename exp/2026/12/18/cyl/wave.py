@@ -11,9 +11,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "reps"))
 from reps import C_of, cycles, graph
 
 REPS = {
-    "sc": ([b for b in itertools.product((0, 1), repeat=3)], [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]),
+    "sc": (
+        [b for b in itertools.product((0, 1), repeat=3)],
+        [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)],
+    ),
     "bcc": ([(0, 0, 0), (1, 1, 1)], [h for h in itertools.product((-1, 1), repeat=3)]),
-    "fcc": ([(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1)], [v for v in itertools.product((-1, 0, 1), repeat=3) if sum(abs(x) for x in v) == 2]),
+    "fcc": (
+        [(0, 0, 0), (1, 1, 0), (1, 0, 1), (0, 1, 1)],
+        [
+            v
+            for v in itertools.product((-1, 0, 1), repeat=3)
+            if sum(abs(x) for x in v) == 2
+        ],
+    ),
 }
 
 
@@ -67,8 +77,25 @@ def tables(rep):
         S_AA += np.outer(A, A)
     c0 = np.sqrt(np.trace(S_AA) / np.trace(S_hh))
     ks = np.array(list(itertools.product(np.linspace(-np.pi, np.pi, 13), repeat=3)))
-    wmax = max(np.sqrt(np.linalg.eigvalsh(C_of(k, [h.astype(float) for h in half], [[s.astype(float) for s in f] for f in faces]).conj().T
-                                          @ C_of(k, [h.astype(float) for h in half], [[s.astype(float) for s in f] for f in faces])).max()) for k in ks)
+    wmax = max(
+        np.sqrt(
+            np.linalg.eigvalsh(
+                C_of(
+                    k,
+                    [h.astype(float) for h in half],
+                    [[s.astype(float) for s in f] for f in faces],
+                )
+                .conj()
+                .T
+                @ C_of(
+                    k,
+                    [h.astype(float) for h in half],
+                    [[s.astype(float) for s in f] for f in faces],
+                )
+            ).max()
+        )
+        for k in ks
+    )
     return basis, half, LT, GT, rho, c0, wmax, S_hh
 
 
@@ -84,7 +111,16 @@ def upd_B(B, E, LT, dt):
                         s = 0.0
                         for j in range(L):
                             r = LT[b, f, j]
-                            s += r[5] * E[r[0], r[1], (x + r[2]) % nx, (y + r[3]) % ny, (z + r[4]) % nz]
+                            s += (
+                                r[5]
+                                * E[
+                                    r[0],
+                                    r[1],
+                                    (x + r[2]) % nx,
+                                    (y + r[3]) % ny,
+                                    (z + r[4]) % nz,
+                                ]
+                            )
                         B[b, f, x, y, z] -= dt * s
 
 
@@ -103,7 +139,16 @@ def upd_E(E, B, GT, mask, dt):
                         for k in range(K):
                             r = GT[b, e, k]
                             if r[5] != 0:
-                                s += r[5] * B[r[0], r[1], (x + r[2]) % nx, (y + r[3]) % ny, (z + r[4]) % nz]
+                                s += (
+                                    r[5]
+                                    * B[
+                                        r[0],
+                                        r[1],
+                                        (x + r[2]) % nx,
+                                        (y + r[3]) % ny,
+                                        (z + r[4]) % nz,
+                                    ]
+                                )
                         E[b, e, x, y, z] += dt * s
 
 
@@ -148,11 +193,16 @@ def main():
             r = np.hypot(m[..., 0] - cen, m[..., 1] - cen)
             p0 = (I + np.array(basis[b])) * u
             p1 = p0 + hv * u
-            mask[b, e] = True if a.plane else (np.hypot(p0[..., 0] - cen, p0[..., 1] - cen) < a.R) & (np.hypot(p1[..., 0] - cen, p1[..., 1] - cen) < a.R)
+            mask[b, e] = (
+                True
+                if a.plane
+                else (np.hypot(p0[..., 0] - cen, p0[..., 1] - cen) < a.R)
+                & (np.hypot(p1[..., 0] - cen, p1[..., 1] - cen) < a.R)
+            )
             if a.plane:
                 r = 0 * r
             zz = m[..., 2] - zc
-            env = np.exp(-(r / a.w0) ** 2 - (zz / a.sz) ** 2)
+            env = np.exp(-((r / a.w0) ** 2) - (zz / a.sz) ** 2)
             dadz = env * (-k * np.sin(k * zz) - 2 * zz / a.sz**2 * np.cos(k * zz))
             E[b, e] = (np.dot(hv * u, ep) * dadz * mask[b, e]).astype(dty)
     E0 = E.copy()
@@ -163,7 +213,9 @@ def main():
     def energy():
         Bn = B.copy()
         upd_B(Bn, E, LT, dty.type(-dt))
-        return 0.5 * float((E.astype(np.float64) ** 2).sum()) + 0.5 * float((B.astype(np.float64) * Bn.astype(np.float64)).sum())
+        return 0.5 * float((E.astype(np.float64) ** 2).sum()) + 0.5 * float(
+            (B.astype(np.float64) * Bn.astype(np.float64)).sum()
+        )
 
     def zcent(F):
         w = (F.astype(np.float64) ** 2).sum(axis=(0, 1, 2, 3))
@@ -176,21 +228,29 @@ def main():
         S0 = (Fx**2 + Fy**2).sum()
         S1 = (Fx**2 - Fy**2).sum() / S0
         S2 = 2 * (Fx * Fy).sum() / S0
-        return np.degrees(0.5 * np.arctan2(S2, S1)), np.sqrt(max(0.0, 1 - S1**2 - S2**2))
+        return np.degrees(0.5 * np.arctan2(S2, S1)), np.sqrt(
+            max(0.0, 1 - S1**2 - S2**2)
+        )
 
     W0 = energy()
     z0, _ = zcent(E0)
     p0 = pol(E0)
-    print(f"wave: rep {a.rep}, {nb} sites x ({nE} bonds, {nF} loops) per cell; h {a.h} (site spacing at equal density), grid unit {u:.4f} phys; "
-          f"box {nxy}x{nxy}x{nz} cells = {nb * nxy * nxy * nz:.3e} sites, {"plane wave (periodic cross-section)" if a.plane else f"cylinder R {a.R}"}, H {H:.2f} periodic; c0 {c0:.4f} grid, wmax {wmax:.3f}, dt {dt:.4f} "
-          f"(= {tphys:.4f} phys), {steps} steps = {a.transits} transit(s); lam {a.lam} (lam/h {a.lam / a.h:.1f}), w0 {a.w0}, sz {a.sz}, pol {a.pol} deg; {a.dtype} | setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"wave: rep {a.rep}, {nb} sites x ({nE} bonds, {nF} loops) per cell; h {a.h} (site spacing at equal density), grid unit {u:.4f} phys; "
+        f"box {nxy}x{nxy}x{nz} cells = {nb * nxy * nxy * nz:.3e} sites, {"plane wave (periodic cross-section)" if a.plane else f"cylinder R {a.R}"}, H {H:.2f} periodic; c0 {c0:.4f} grid, wmax {wmax:.3f}, dt {dt:.4f} "
+        f"(= {tphys:.4f} phys), {steps} steps = {a.transits} transit(s); lam {a.lam} (lam/h {a.lam / a.h:.1f}), w0 {a.w0}, sz {a.sz}, pol {a.pol} deg; {a.dtype} | setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     every = max(1, steps // 8)
     run = min(steps, a.maxsteps) if a.maxsteps else steps
     for s in range(1, run + 1):
         upd_E(E, B, GT, mask, dty.type(dt))
         upd_B(B, E, LT, dty.type(dt))
         if s % every == 0 or s == run:
-            print(f"  step {s}/{steps}: energy/E0 {energy() / W0:.8f} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  step {s}/{steps}: energy/E0 {energy() / W0:.8f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
     if run < steps:
         print(f"TIMING {run} steps in {time.time() - t0:.0f}s total", flush=True)
         return
@@ -199,8 +259,11 @@ def main():
     p1 = pol(E)
     tt = steps * tphys
     dz = ((z1 - z0 - tt + H / 2) % H) - H / 2
-    print(f"RESULT rep {a.rep} h {a.h} {a.dtype}: time {tt:.3f} (transit {H:.3f}) | overlap with start {ov:+.6f} | centroid lag {dz:+.4f} phys "
-          f"({dz / a.lam:+.5f} lam) | pol angle {p0[0]:.4f} -> {p1[0]:.4f} deg, ellipticity {p0[1]:.2e} -> {p1[1]:.2e} | energy/E0 {energy() / W0:.8f} | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"RESULT rep {a.rep} h {a.h} {a.dtype}: time {tt:.3f} (transit {H:.3f}) | overlap with start {ov:+.6f} | centroid lag {dz:+.4f} phys "
+        f"({dz / a.lam:+.5f} lam) | pol angle {p0[0]:.4f} -> {p1[0]:.4f} deg, ellipticity {p0[1]:.2e} -> {p1[1]:.2e} | energy/E0 {energy() / W0:.8f} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
     if a.out:
         np.savez_compressed(a.out, prof=w, dz=dz, ov=ov)
 

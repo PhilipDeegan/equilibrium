@@ -1,6 +1,7 @@
 import argparse
+
 import numpy as np
-from kelvinpair import LINKS, LEGS, WSTAR
+from kelvinpair import LEGS, LINKS, WSTAR
 
 
 def shift(F, s, b):
@@ -47,7 +48,9 @@ class KPair:
             acc = [0] * 7
             for t, lg in enumerate(LEGS):
                 for i, base, sg in lg:
-                    acc[i] = acc[i] + sg * shift([C[0][t], C[1][t]], s, -np.asarray(base))
+                    acc[i] = acc[i] + sg * shift(
+                        [C[0][t], C[1][t]], s, -np.asarray(base)
+                    )
             out.append(np.stack(acc))
         return out
 
@@ -66,7 +69,10 @@ class KPair:
     def energy(self):
         e = 0.0
         for s in range(2):
-            e += float((WSTAR[:, None, None, None] * self.p[s].astype(float) ** 2).sum()) / 2
+            e += (
+                float((WSTAR[:, None, None, None] * self.p[s].astype(float) ** 2).sum())
+                / 2
+            )
             e += float((self.C[s].astype(float) ** 2).sum()) / 2
         return e
 
@@ -108,7 +114,9 @@ def xs(n):
 
 def profile(P, pol):
     x = np.concatenate([2 * np.arange(P.n[0]) + s for s in range(2)])
-    v = np.concatenate([P.p[s][5].astype(float).mean(axis=(1, 2)) / 2 for s in range(2)])
+    v = np.concatenate(
+        [P.p[s][5].astype(float).mean(axis=(1, 2)) / 2 for s in range(2)]
+    )
     o = np.argsort(x)
     return x[o].astype(float), v[o]
 
@@ -121,9 +129,12 @@ def main():
     c = 0.70711
     dt = 0.5
     if a.mode == "resol":
-        print("kelvintok resol: unrounded Kelvin pair, Gaussian vector-potential band (width w in hex-link x-spacing units = 1 per "
-              "sublattice step) along x, C launched from it, push 0; travels 20 widths; error = rms(E_y profile - continuum "
-              "d'Alembert split), after best scale and shift", flush=True)
+        print(
+            "kelvintok resol: unrounded Kelvin pair, Gaussian vector-potential band (width w in hex-link x-spacing units = 1 per "
+            "sublattice step) along x, C launched from it, push 0; travels 20 widths; error = rms(E_y profile - continuum "
+            "d'Alembert split), after best scale and shift",
+            flush=True,
+        )
         prev = None
         for w in (4, 8, 16, 32, 64):
             D = 20 * w
@@ -137,7 +148,7 @@ def main():
                 P.step()
             X, E = profile(P, pol)
             t = steps * dt
-            gp = lambda xx: -(xx) / (w * w) * np.exp(-(xx ** 2) / (2 * w * w))
+            gp = lambda xx: -(xx) / (w * w) * np.exp(-(xx**2) / (2 * w * w))
             best = None
             for sh in np.linspace(-1.5, 1.5, 121):
                 ref = gp(X - x0 - c * t - sh) - gp(X - x0 + c * t + sh)
@@ -147,11 +158,17 @@ def main():
                     best = (err, sh, sc)
             o = f" (x{prev / best[0]:.2f})" if prev else ""
             prev = best[0]
-            print(f"  w {w} ({steps} steps): shape error {best[0]:.3e}{o}, offset {best[1]:+.3f}", flush=True)
+            print(
+                f"  w {w} ({steps} steps): shape error {best[0]:.3e}{o}, offset {best[1]:+.3f}",
+                flush=True,
+            )
     if a.mode == "int":
-        print("kelvintok int: integer Kelvin pair (many tokens per link; push moves by whole tokens; circulation integer), "
-              "same band (w 16), vs unrounded: shape error, energy drift, position lag of the + half (sites along x in "
-              "sublattice steps)", flush=True)
+        print(
+            "kelvintok int: integer Kelvin pair (many tokens per link; push moves by whole tokens; circulation integer), "
+            "same band (w 16), vs unrounded: shape error, energy drift, position lag of the + half (sites along x in "
+            "sublattice steps)",
+            flush=True,
+        )
         w = 16
         nx = 512
         n = (nx, 1, 1)
@@ -172,9 +189,11 @@ def main():
                     res = [f"exact E {runs['exact'].energy() / e0['exact'] - 1:+.1e}"]
                     for m in ("away", "carry"):
                         _, Ei = profile(runs[m], pol)
-                        err = np.sqrt(((Ei - Ex) ** 2).sum() / (Ex ** 2).sum())
+                        err = np.sqrt(((Ei - Ex) ** 2).sum() / (Ex**2).sum())
                         ci = (X[rp] * Ei[rp] ** 2).sum() / (Ei[rp] ** 2).sum()
-                        res.append(f"{m}: err {err:.3e} E {runs[m].energy() / e0[m] - 1:+.1e} lag {cx - ci:+.3f}")
+                        res.append(
+                            f"{m}: err {err:.3e} E {runs[m].energy() / e0[m] - 1:+.1e} lag {cx - ci:+.3f}"
+                        )
                     out.append(f"step {k}: " + "; ".join(res))
             print(f"  K {K:g}: " + " | ".join(out), flush=True)
 

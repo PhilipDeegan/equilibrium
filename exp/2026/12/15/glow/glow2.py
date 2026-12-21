@@ -17,7 +17,26 @@ def will(o, b0):
 
 
 @nb.njit(cache=True)
-def run(nbr, fp_ptr, fp_idx, cap, S, b0, kappa, ticks, init, seed, rec_from, q, cs, fa, use_shells, period, randpick, vcount):
+def run(
+    nbr,
+    fp_ptr,
+    fp_idx,
+    cap,
+    S,
+    b0,
+    kappa,
+    ticks,
+    init,
+    seed,
+    rec_from,
+    q,
+    cs,
+    fa,
+    use_shells,
+    period,
+    randpick,
+    vcount,
+):
     np.random.seed(seed)
     K = nbr.shape[0]
     n = np.full(K, init, np.int64)
@@ -54,7 +73,11 @@ def run(nbr, fp_ptr, fp_idx, cap, S, b0, kappa, ticks, init, seed, rec_from, q, 
                     if room < s:
                         break
                     m = b - a
-                    v_after = kappa / ((tot + s) / m + 1.0) if vcount else kappa * (cap * m - tot - s) / (cap * m)
+                    v_after = (
+                        kappa / ((tot + s) / m + 1.0)
+                        if vcount
+                        else kappa * (cap * m - tot - s) / (cap * m)
+                    )
                     if s * v_after > will(occ[k, s] - 1, b0):
                         left = s
                         while left > 0:
@@ -74,15 +97,26 @@ def run(nbr, fp_ptr, fp_idx, cap, S, b0, kappa, ticks, init, seed, rec_from, q, 
                     for i2 in range(i):
                         if sh[k, i2] < cs[i2]:
                             outer_full = False
-                    if outer_full and sh[k, i] < cs[i] and n[k] >= q[i] and n[k] >= fa[i] * cap:
+                    if (
+                        outer_full
+                        and sh[k, i] < cs[i]
+                        and n[k] >= q[i]
+                        and n[k] >= fa[i] * cap
+                    ):
                         n[k] -= q[i]
                         sh[k, i] += 1
-                    elif sh[k, i] > 0 and n[k] + q[i] <= cap and n[k] < fa[i] * cap * 0.8:
+                    elif (
+                        sh[k, i] > 0 and n[k] + q[i] <= cap and n[k] < fa[i] * cap * 0.8
+                    ):
                         n[k] += q[i]
                         sh[k, i] -= 1
                 for i in range(nsh - 1, -1, -1):
                     if sh[k, i] > 0 and q[i] <= S:
-                        v = kappa / (n[k] + 1.0) if vcount else kappa * (cap - n[k]) / cap
+                        v = (
+                            kappa / (n[k] + 1.0)
+                            if vcount
+                            else kappa * (cap - n[k]) / cap
+                        )
                         if will(occ[k, q[i]], b0) - q[i] * v > 0:
                             sh[k, i] -= 1
                             occ[k, q[i]] += 1
@@ -98,7 +132,11 @@ def run(nbr, fp_ptr, fp_idx, cap, S, b0, kappa, ticks, init, seed, rec_from, q, 
                 if tot < s:
                     continue
                 m = b - a
-                v = kappa / (tot / m + 1.0) if vcount else kappa * (cap * m - tot) / (cap * m)
+                v = (
+                    kappa / (tot / m + 1.0)
+                    if vcount
+                    else kappa * (cap * m - tot) / (cap * m)
+                )
                 g = will(occ[k, s], b0) - s * v
                 if g > best_g:
                     best_g, best_s = g, s
@@ -194,32 +232,61 @@ def main():
     fa = np.linspace(0.2, 0.6, len(q))
     period = np.random.default_rng(a.seed + 7).integers(1, a.clock + 1, K)
     rec_from = a.ticks // 2
-    n, occ, sh, occ_t, ec, el, hl = run(nbr, ptr, idx, a.cap, a.S, a.b0, a.kappa, a.ticks, a.init, a.seed, rec_from, q, cs, fa, bool(a.shells), period, a.randpick, a.vcount)
+    n, occ, sh, occ_t, ec, el, hl = run(
+        nbr,
+        ptr,
+        idx,
+        a.cap,
+        a.S,
+        a.b0,
+        a.kappa,
+        a.ticks,
+        a.init,
+        a.seed,
+        rec_from,
+        q,
+        cs,
+        fa,
+        bool(a.shells),
+        period,
+        a.randpick,
+        a.vcount,
+    )
     span = a.ticks - rec_from
     o = occ_t[1:] / span / K
     s = np.arange(1, a.S + 1)
     fps = [ptr[x, 1] - ptr[x, 0] for x in (1, 2, 4, 8, 16)]
     E_box = (s * occ[:, 1:].sum(0)).sum()
     E_sh = (sh * q[None, :]).sum() if a.shells else 0
-    print(f"glow2: {K} sites, cap {a.cap}, per-packet willingness b0/(1+n), keep-value {'kappa/(n+1)' if a.vcount else 'kappa (cap-n)/cap'} kappa {a.kappa}, footprint radius "
-          f"{'r0/s, r0 ' + str(a.r0) + ' (sites at s 1,2,4,8,16: ' + str(fps) + ')' if a.r0 else 'single site'}, shells "
-          f"{a.shells or 'none'}, init {a.init}/site | lattice {n.sum()}, shells {E_sh}, box {E_box} | {time.time() - t0:.0f}s")
+    print(
+        f"glow2: {K} sites, cap {a.cap}, per-packet willingness b0/(1+n), keep-value {'kappa/(n+1)' if a.vcount else 'kappa (cap-n)/cap'} kappa {a.kappa}, footprint radius "
+        f"{'r0/s, r0 ' + str(a.r0) + ' (sites at s 1,2,4,8,16: ' + str(fps) + ')' if a.r0 else 'single site'}, shells "
+        f"{a.shells or 'none'}, init {a.init}/site | lattice {n.sum()}, shells {E_sh}, box {E_box} | {time.time() - t0:.0f}s"
+    )
     hn = hl / hl.sum()
     vals = np.arange(len(hn))
     mu = (vals * hn).sum()
     sd = np.sqrt(((vals - mu) ** 2 * hn).sum())
-    print(f"  context: own clocks 1-{a.clock} ticks, conduction {['cheapest neighbour', 'random cheaper neighbour', 'random neighbour (no cost)'][a.randpick]} | "
-          f"lattice content mean {mu:.2f} sd {sd:.2f} (geometric would be {np.sqrt(mu * (mu + 1)):.2f}); P(n >= mean+5) {hn[vals >= mu + 5].sum():.4f}")
+    print(
+        f"  context: own clocks 1-{a.clock} ticks, conduction {['cheapest neighbour', 'random cheaper neighbour', 'random neighbour (no cost)'][a.randpick]} | "
+        f"lattice content mean {mu:.2f} sd {sd:.2f} (geometric would be {np.sqrt(mu * (mu + 1)):.2f}); P(n >= mean+5) {hn[vals >= mu + 5].sum():.4f}"
+    )
     print("  box packets per site by size: " + " ".join(f"{x:.4f}" for x in o))
     pos = o > 0
     if pos.sum() > 3:
         sl = np.polyfit(s[pos][2:], np.log(o[pos][2:]), 1)[0]
-        print(f"  log-slope (s >= 3) {sl:.3f} -> T {-1 / sl:.2f}; mean size {(s * o).sum() / o.sum():.2f}; ratios n(s+1)/n(s): "
-              + " ".join(f"{o[i + 1] / o[i]:.2f}" for i in range(min(12, len(o) - 1)) if o[i] > 0))
+        print(
+            f"  log-slope (s >= 3) {sl:.3f} -> T {-1 / sl:.2f}; mean size {(s * o).sum() / o.sum():.2f}; ratios n(s+1)/n(s): "
+            + " ".join(
+                f"{o[i + 1] / o[i]:.2f}" for i in range(min(12, len(o) - 1)) if o[i] > 0
+            )
+        )
     if a.shells:
         tot = ec.sum() + el.sum()
-        print(f"  emitted: continuum {ec.sum() / max(tot, 1):.3f}, shell lines {el.sum() / max(tot, 1):.3f} (at sizes {q.tolist()}: "
-              f"{[int(el[x]) for x in q if x <= a.S]}); shell fill {(sh / cs).mean(0).round(3).tolist()}")
+        print(
+            f"  emitted: continuum {ec.sum() / max(tot, 1):.3f}, shell lines {el.sum() / max(tot, 1):.3f} (at sizes {q.tolist()}: "
+            f"{[int(el[x]) for x in q if x <= a.S]}); shell fill {(sh / cs).mean(0).round(3).tolist()}"
+        )
 
 
 if __name__ == "__main__":

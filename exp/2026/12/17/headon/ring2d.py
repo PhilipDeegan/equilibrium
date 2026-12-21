@@ -48,9 +48,12 @@ def main():
     rho = np.zeros_like(R)
     resp = np.zeros_like(R)
     hold = R < a.rc + 15
-    print(f"ring2d: 2D TLM + resting stub (lossless); imposed core n^2 = 1 + {a.K} (rc {a.rc}, w {a.w}) faded to 0 over {a.fade}; seed ring ell {a.ell} "
-          f"at r {r0:.0f}, driven at omega {om:.4f} for {a.drive} then free; content N {a.N}; response {'LIVE' if a.live else 'off'}: n^2 += min(cap {a.cap}, alpha {a.alpha} "
-          f"(src {a.src} averaged tau {a.tau}, smoothed {a.sm}) - th {a.th}); grid {a.n}^2", flush=True)
+    print(
+        f"ring2d: 2D TLM + resting stub (lossless); imposed core n^2 = 1 + {a.K} (rc {a.rc}, w {a.w}) faded to 0 over {a.fade}; seed ring ell {a.ell} "
+        f"at r {r0:.0f}, driven at omega {om:.4f} for {a.drive} then free; content N {a.N}; response {'LIVE' if a.live else 'off'}: n^2 += min(cap {a.cap}, alpha {a.alpha} "
+        f"(src {a.src} averaged tau {a.tau}, smoothed {a.sm}) - th {a.th}); grid {a.n}^2",
+        flush=True,
+    )
     Td = a.drive
     for t in range(-Td, a.T + 1):
         if t < 0:
@@ -70,10 +73,16 @@ def main():
         Jx = abs(aW) ** 2 - abs(aE) ** 2
         Jy = abs(aS) ** 2 - abs(aN) ** 2
         if a.live and t >= 0:
-            src = inc + abs(s) ** 2 if a.src == "e" else inc - np.sqrt(Jx**2 + Jy**2) + abs(s) ** 2
+            src = (
+                inc + abs(s) ** 2
+                if a.src == "e"
+                else inc - np.sqrt(Jx**2 + Jy**2) + abs(s) ** 2
+            )
             rho += (src - rho) * min(1.0, 1 / a.tau)
             if t % 10 == 0:
-                resp = np.minimum(a.cap, a.alpha * np.maximum(0.0, gaussian_filter(rho, a.sm) - a.th))
+                resp = np.minimum(
+                    a.cap, a.alpha * np.maximum(0.0, gaussian_filter(rho, a.sm) - a.th)
+                )
         fb = min(1.0, max(0.0, 1 - t / a.fade)) if a.fade > 0 else 1.0
         yv = 4 * (fb * bg + resp)
         ry = np.sqrt(yv)
@@ -82,12 +91,17 @@ def main():
         if t >= 0 and t % a.every == 0:
             e = inc + abs(s) ** 2
             Lz = (X * Jy - Y * Jx)[hold].sum()
-            prof = np.bincount(R.astype(int).ravel(), weights=resp.ravel()) / np.maximum(np.bincount(R.astype(int).ravel()), 1)
+            prof = np.bincount(
+                R.astype(int).ravel(), weights=resp.ravel()
+            ) / np.maximum(np.bincount(R.astype(int).ravel()), 1)
             er = np.bincount(R.astype(int).ravel(), weights=e.ravel())
             rms = np.sqrt((er * np.arange(len(er)) ** 2).sum() / er.sum())
             ring = np.abs(R - np.argmax(prof)) < 1
-            print(f"  t {t:6d}: core {fb:.2f} | total {e.sum() / E0:.6f} | held {e[hold].sum() / E0:.4f} rest {(abs(s[hold]) ** 2).sum() / max(e[hold].sum(), 1e-300):.2f} "
-                  f"rms {rms:5.1f} | Lz {Lz:+.3e} | self n^2-1 peak {prof.max():5.2f} at r {np.argmax(prof):3d} (azim sd {resp[ring].std():.2f}) | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {t:6d}: core {fb:.2f} | total {e.sum() / E0:.6f} | held {e[hold].sum() / E0:.4f} rest {(abs(s[hold]) ** 2).sum() / max(e[hold].sum(), 1e-300):.2f} "
+                f"rms {rms:5.1f} | Lz {Lz:+.3e} | self n^2-1 peak {prof.max():5.2f} at r {np.argmax(prof):3d} (azim sd {resp[ring].std():.2f}) | {time.time() - t0:.0f}s",
+                flush=True,
+            )
         for q in (bE, bW, bN, bS):
             q *= damp
 
