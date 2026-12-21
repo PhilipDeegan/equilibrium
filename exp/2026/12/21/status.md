@@ -312,3 +312,46 @@ Meeting peaks y:z 1.150, y:yz 1.083 (r 4: 1.149, 1.082). Interaction loss r 8 (r
 | .9 | .042 (.032) | .048 (.048) | .106 (.110) | .192 (.191) |
 | 1.1 | 0 | 0 | 0 | .015 (.017) |
 Converged in r to ~.02. Books 1 +- 6e-6.
+
+## Handover summary (moved from agent.md, 2026-12-21)
+   12-21 (exp/2026/12/21/status.md, pairs2.py): exact books (H needs cross term -2pJ; current in units 1/S, S 100 -> 1e-5);
+   recombination fast -> light out whole, slow -> partial, none -> parks in current; rest cost works; instability = pair
+   pile-up to n ~ Qd (plasma rate vs update) -> pair density needs its own ceiling (destination one level down).
+   Density ceiling (pairs3.py): full links put the excess into their pairs' current ("heat") -> pile-up gone, books 1e-5;
+   neighbour spill as built still blows up (full interiors can't pass pairs). Spill with diffusion through full regions:
+   stable but free pairs grow without bound; a REST COST per pair alone bounds density (no cap needed) -> pile-up needs free pairs.
+   Kelvin pairs (kpairs.py): exact invariant (2e-16), same light-out vs ceiling, books 1e-5 -> survives geometry. Per-LINK
+   ceiling is 41 % polarisation-dependent (cubic and Kelvin alike) -> ceiling must sit on a site-level magnitude.
+   Site ceiling (siteceil.py, field magnitude per site, symmetric over touching links): polarisation gap gone on both
+   lattices (<= 3 %), cubic vs Kelvin light out within ~10 %. Pair COUNT / rest per link token still anisotropic.
+   Per-site pairs (sitepairs.py): cubic exactly isotropic; Kelvin light out within ~2-15 % but pair count 10-30 %
+   polarisation-dependent. PINNED: per-link energy-solved current at creation is not a field pattern (non-field share
+   0.30 y / 0.64 yz), plasma then drives Kelvin's optical link patterns; linear plasma itself isotropic (kslab.py).
+   Site-vector current (sitevec.py, exact invariant): Kelvin pair-count gap 10-43 % -> 0-8 % (most cases identical);
+   residue where the site solve cannot place energy (lost 1e-3..2e-2 at dense pairs); needs Qd x32 (stiffer per pair).
+   Dense-pair placement fixed (fallback to the site's minimum-energy current): lost <= 1e-4; with rest cost pair count
+   isotropic to 0-5 %; without rest cost the count is ill-defined (pile-up).
+   Convergence (converge.py / cconverge.py, runs/conv/): light out f .8 -> .842 +-.003 (r 8..64), f .4 -> .267 +-.004
+   (r 32..64, needs push depth K 1.8e5; shallow K fails from r 48: books ~ r/K^2). C++ pair step DONE (continuous
+   AdaptiveLattice::set_pair/step_pair, bindings in lattice.cpp, NOT committed, originals exp/2026/12/21/*.orig; bit-exact
+   vs sitevec.py; cpppair.py driver). Scatter = launch phase (exact 1-cell period): geometric part (r 4 fixed, falls with r)
+   + count part (carry state / rounding, grows r/K^2, removed by depth). Not the pair quantum (Mq), smoothed clip WORSE
+   (band tanh / rounded knee trap field mid-box) -> hard site clip kept. Coarse observable = deep push + phase average.
+   Deep phase sweep r 32 (phase_deep32.log): spread does NOT keep falling, floor ~.003-.005 at r 16-32 (f .8 and .4);
+   f .4 mean still drifts up (.253 r4 -> .270 r32). C++ pair step committed (e5ff4c5, a032a4e).
+   Integer clip (set_pair iD, no sqrt, k/D scale, integer residue): D 2^24 = float clip; f .8 robust, f .4 moves up to .014
+   on a ~1e-7 residue change -> f .4 spread is rounding-state sensitivity (pool runs: r 32 .269 +- .005).
+   kappa residue carried (set_pair kc): not the source either; any sub-count rounding change moves f .4 by ~.01. Pooled
+   (4 rounding variants x 3 phases) r 32: f .8 .842 +- .002, f .4 .269 +- .004 (still rising from r 16 .265).
+   Counter-propagating polarisation (pol.py, runs/pol/r4.log): loss set by peak |a+b| only (cut-offs crossed 1.41, 45 deg
+   1.85, parallel 2) -> parallel > crossed, REVERSE of EH 7:4; threshold not amplitude^4; single pulse self-clips (EH: none).
+   Clip argument = site magnitude of p alone. Candidate (discuss): clip on a quantity vanishing for one travelling pulse
+   (p vs C sector balance + alignment), weights as small integers (4, 7?).
+   DONE (set_pair wF, wG): site P (links) and B (triangles, integer normals) give F = (P^2 - 8B^2)/2, G^2 = 8(P.B)^2;
+   beta = 8 exactly in the limit; single pulse G = 0, F -> 0 as 1/r (transparent from f .3 at r 4); parallel drives F,
+   crossed drives G. 4:7 weights give the EH order (inputs, not derived). Still a threshold. Open: where would 4:7 come
+   from (the carrier's structure, as spin does in QED); weak-field onset.
+   r 8 confirms: single peak .092 of the meeting (1/sqrt r -> 0), meeting losses converged to ~.02 vs r 4.
+   NEXT (discuss): graded onset (amplitude^4); 4:7 from the pair carrier's coupling to F vs G. Then rule constants as small-integer ratios ('t Hooft: integers in the RULE, not the counts).
+   NEXT: polarization / counter-propagating ratios for (T-U)^2 vs (E.B)^2 analogue (EH constants); couple the field layer to
+   the cell layer (content footprint as local stiffness -> refraction from structure); carried-exchange canal (discuss).

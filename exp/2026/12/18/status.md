@@ -525,3 +525,63 @@ appears only with motion AND the "bigger cells cost more time" link, at all thre
 Within this coarse model: one rule, sign of the size change set by open/moving vs held (Philip's reading 1 supported, not proven;
 the link sign is chosen, not derived). The grown stretch behind the mover (a +2 v 1.2: ----------++++++++++++-++++) is a
 self-made channel; whether it refocuses into a repeating chain needs a longer path (> 30 spacings).
+
+## Handover summary (moved from agent.md, 2026-12-21)
+## A-15. 2026-12-18 (exp/2026/12/18/status.md; code cycles/, reps/, cyl/, relax/)
+- Framing (Philip): nets are coarse continua with a floor, never the substrate; what we observe IS the continuous approximation;
+  floor location unknown (guess ~1e-44) -> no cutoff deviation is observable; usable outputs are floor-independent relations
+  (E = K nu form, symmetry of the representation, ratios of counts). No "2D" (reduced neighbour structure: local-rule probes
+  only). Careful with pi (state cycles as tick counts, wavelengths as cell counts). Photons/EM waves = dissipation of a kind;
+  zero friction in vacuum, damping (Landau) only with carriers. "Collision" = interaction. Magnetic-lock analogy = tautology.
+- Representation error (reps/): equal density, speed error at kh .25 Yee -0.16 %, Kelvin -1.0 % (+0.44 % polarisation split, 1
+  extra branch), FCC -0.19 % (3 extra branches); error = a1 (kh)^2 + ..., a1 = alpha + beta sum n_i^4 (l0 + l4); l4/l0 Yee .29,
+  FCC .19, BCC .15. No odd-order (linear) term in any (centrally symmetric neighbour set) -- required by gamma-ray-burst timing.
+- Lloyd (pressure mediation) from random points stalls in a glass (G 0.9 % above BCC); its spectrum: isotropic, but dephasing
+  width ~ (kh)^3 with no carriers -> representation error (vacuum must not dephase).
+- Two-pattern live 2D (relax/live2d.py: cell positions + bond/flux pattern): exchange ~ amp^2, breaks superposition; a balancing
+  amplitude holds a packet (M 5 amp .2: overlap .64 after 6 transits vs frozen -.04); only E/k and the frequency ratio matter.
+  No E ~ nu (balance energy rises with wavelength).
+- Floors tested (discrete2d.py, pinch.py, pinch3d.py): whole-step sizes -> amplitude (local strain) threshold at every
+  frequency; steps progressing over K ticks -> LOW-pass (fast patterns cannot drive them); stiffening + steps = steps (steps cap
+  the strain); shedding of a stepped pinch is smooth/collective (no per-level drops). Reading: floor on size/amplitude ->
+  strain thresholds; floor on energy -> fixed minimum; only a floor on counts per cycle gives E ~ nu; observation (continuous
+  amplitudes, h nu exchanges) says the floor shows on carrier-field exchanges per cycle.
+- Full BCC net (pinch3d.py, 221k points): hard maximum frequency ~.45 (per cube spacing per unit time); breathing source power
+  ~f^2.4-3 below it; dipole: across-travel (radio-like) branch ceiling ~.27, 90 % of ring motion below f .2; along-travel to .45.
+  Tethered cells (imposed cell cycle N0 221 ticks, reference only): drive slower than N0 held (~100x less power), faster
+  travels, slowest just above N0 (gap as expected; source of a cell cycle still open).
+
+2. 3D linking (link3d/link3d.py validated; live3d.py = Kelvin lattice + count-keeping bond capacity + exact band): linked
+   = mirror = unlinked, all spread; band builds a centre peak (inward summing) but holds energy, not content; helicity kept
+   while spreading. B (loop inertia) response + D+B seed (liveB/): holds ~7x longer early,
+   all disperse by t 50; linking gives no extra hold. Missing: flux carriers that make changing linking cost energy at the
+   floor scale (reconnection barrier) -- merge with item 5 (reconnection with carriers).
+   Imposed carriers (carrier3d.py, dJ/dt = wp2 E): hold ANY flux flat to t 200 (linked .55, toroidal .66, poloidal .44 in
+   a ball), kicks change nothing -> carriers = imposed core in 3D. Content-made carriers (live3d.py --sJ, liveJ/): no
+   better than background, stronger feedback runs away. 3D line PARKED. Day pattern: imposed holders hold anything,
+   content-made replacements fade or run away; missing = a structure cheaper than its spread content (bound state below a
+   threshold) -> discrete-layer rule, not more coarse response forms. Discuss with Philip before new builds.
+   12-18: discussed strong = no out path (closed self-cycle under the automaton rule), weak = handed change between locked
+   forms, omnibalance fractal/planet-like. Swap-rule pattern search (exp/2026/12/18/cycles/): exact costless 2-site mover;
+   k 24 droplets hold only in a cold vacuum, exact cycles only when the halo wraps the box; any ambient melts them.
+   No-free-single rule (nofree.py): evaporation unit moves to 2-3 site pieces, same threshold -> fixed local departure cost
+   always melts. NEXT (discuss): departure cost growing with separation (a conserved count that must stretch, breaks only
+   by pair creation) = confinement/strong analogue.
+   STOCK-TAKE 12-18 (status.md): field-layer successes (photon, Larmor, Casimir, c from counts) are Maxwell on the
+   lattice (inputs), not automaton results; automata gave only Ohm/Kirchhoff, Saha, a pair mover. e0/u0 not settled
+   (inputs, independent dials, unread flat modes). PARTICLE LINE PAUSED. NEXT: automaton field layer (wave with 2
+   polarisations, then induction/inertia) in a large cylinder (R 100, H 500, room to double).
+   12-18 later: see A-15. Open next (discuss): coarse model = lossless ordered continuum + carriers whose exchanges are counted
+   per cycle; ordered vacuum layout (quasicrystal/equilibrium; shock-diamond-like emergent layout?); lensing rebound test (frozen
+   one focus vs live repeated foci); cell cycle from carried content (not imposed); unfinished: 3D pinches, 3D step thresholds
+   at f .5/.7.
+   Late 12-18 (status.md): zoom chain (zoom/: coarse wave -> 6x3 zoom, consistent to 3e-10; deep piece = plateau/ramp; counts
+   churn, photon = real bias visible on block average; window sweep recovers the wave; piecemeal tiles settle exactly, no seams).
+   Philip: photon structure unknown at discrete scale, the wave may be a product; maybe tiny ROTATING Mach diamonds = a cycling
+   pressure system. Swirling point mover (relax/mover3d.py): one recoil (~5 time units), no chain -> diamonds need an edge/
+   interface. Column (soft core): trail repeats, spacing shortens with strength (13/10/9.3; Planck direction, jets opposite).
+   Size->time link (inertia 1 + a x volume change; relax/link/): with bigger cells slower, a MOVING swirl grows cells along its
+   path (+1.7e-2 at v 1.2-1.8) while held (or no link) it shrinks them -> photon-grows / proton-shrinks sign as a product of
+   motion (supported in the coarse model, link sign chosen). Next: longer path (> 30 spacings) -- does the self-made grown channel
+   refocus into a chain; matched impedance (stiffness / (1 + a e)); off-centre/precessing drive for a helix.
+   (2D scalar rings carry no helicity.) Earlier 3D trap notes: held leak l8/l14/l20 4.8e-5/1.6e-5/5.1e-6 (128^3).

@@ -431,3 +431,26 @@ position of that line (plain reference was timed on the axis only), not physics.
 blob-adjacent cells. Two held contents at d 16 in this elastic net leave the space between them essentially unchanged for
 waves (strain ~3e-3 -> speed effects ~1e-3): no guiding canal from superposed elastic footprints, link or not.
 offset 8: a 0 0.99997, a 2 0.99949, a 20 0.99992 -> flat; confirms no canal.
+
+## Handover summary (moved from agent.md, 2026-12-21)
+0. RESUME 12-19 (Philip: photon as a cycling pressure system): exp/2026/12/18/relax/mover3d.py. (a) longer path: --m 72
+   --dist 60 --a 2 --v 1.5 --swirl 1 (does the self-made grown channel refocus into a repeating chain?; m 48 run ~35 min with the
+   link at 7 parallel, m 72 ~3.4x); (b) matched impedance (volume stiffness / (1 + a e) with the inertia link); (c) off-centre /
+   precessing drive for a helix; (d) spacing vs strength with the link (s .5/1/2). Logs: relax/link/, column/, mover/.
+   12-19 DONE (exp/2026/12/19/status.md): (d) stronger swirl repeats with shorter spacing (s 1: 12, s 2: 6.3; s .5 none),
+   trail growth ~ s^2; (b) matched impedance same (+1.9e-2, spacing 9.2); push test: recovery shape appears without compression
+   (x6 weaker), push of either sign strengthens it; (a) s 1 long path: decays, no sustained chain. Philip 12-19: photons likely
+   compress cells (minor), diamond = redirection/recovery; one compression -> neighbours enlarge; time dilation evens out (total
+   time cost fixed to 1st order); local flux buildup -> compression across structures; full period needed to cohere.
+   12-19 later (status.md has all): flux content (pinch coupling) compresses without push, time cost evens out exactly; held
+   content = elastic centre of contraction (1/r^2 displacement, payback at context edge, no local boundary); speed sweep:
+   footprint flattens along motion (Lorentz-like, implied c not constant), lag behind; slab: slow medium bends ~Snell,
+   elastic rebound; column edge necks/bulges with the core (lag 2); s 2 clean rerun: weak mover-attached 2nd cycle at ~22
+   behind; Lorentz-Lorenz count x footprint gives n (air/water) without G; signpost tiers (memory feedback_signpost_uncertainty);
+   Euler-Heisenberg / Furry: vacuum nonlinearity must be EVEN, vanish for one plane wave. Periodic cylinder (cyl3d.py): linear
+   core spreads (walls not ignorable); slow graded core guides (x.1 holds 94 %); self-softening confines partly but loses form.
+   Evening 12-19: s 2 mover runs INVALID (650 inverted cells; drop the 2nd-cycle / s 2 spacing / helix readings); removing
+   the imposed core from a guided state loses the wave even with self-softening (floor), and EH says a lone plane wave cannot
+   self-focus anyway -> single-photon containment must come from context; two held contents (canal.py): superposed elastic
+   footprints, no slow canal in the middle at any link strength (<= 0.3 %). NEXT (discuss): a canal from something CARRIED
+   between partners (exchange), not static overlap; crossing packets for Furry; check inversion in s <= 1 runs.

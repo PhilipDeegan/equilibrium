@@ -698,3 +698,50 @@ books to ~5 % (creation-step accounting uses p^2 only, not the full invariant, p
 Light above the ceiling is converted into a new, localized, current-carrying pattern (pair-creation-like); transmission falls
 with how far above the ceiling it is. Open: exact creation accounting, rest cost per pair, recombination (pairs -> light),
 stability bound on pair density, Kelvin check.
+
+## Handover summary (moved from agent.md, 2026-12-21)
+   12-20 DONE (exp/2026/12/20/status.md; cross3d.py, ehlat.py): crossing packets in the moving-cell net: geometric 3-wave
+   mixing even with linear springs, lone packet changes 15-170x more than a crossing -> cell motion cannot be light's layer.
+   Quadratic bond/loop field + g (T-U)^2 (ehlat.py, implicit variational step): exactly linear at g 0, crossing share A^4 and
+   lambda-independent (~1e-5), lone-packet self-change falls ~(spacing/lambda)^6 (ratio 10 at lambda 4 -> .004 at 16) = EH form
+   reproduced; lattice residual = discrete-vs-continuum signpost. Inversion: s 1 push/flux runs intact; column s 1 had 44
+   inverted; safe reruns (runs/col/): edge-made repeat STANDS, spacing-vs-strength and jet-rule match NOT supported.
+   12-20 later: (cell/lambda)^6 residual as counts (Philip: cells have no metric size); receivers (recv.py): local take =
+   ~0.1 lambda^2 x fluence, threshold no help -> whole-or-none not local; echo (echo.py) needs nonlinear receivers, decay =
+   redistribution; exchange (exch.py): self-tuning receivers amplify preference, not all-or-none; Wheeler-Feynman/Landau notes;
+   floats fine; integer rounding = per-pattern artefact ~(100/N)^1.8; tokens (tokens/tokorder/tokstream/costly.py): reversible
+   token gas carries sound at 1/sqrt(3) but offloads (random) / holds (ordered, uniform front); Philip: damping = offload,
+   persistence (streams, path equilibrates), not reversible (cost); costly rules settle but then stop exchanging (signal = free
+   flight at speed 1, no transit offload); forced exchange = gas, collective .54, ~85 % offloaded. Open: ordered-but-active costly
+   rule; source-spacing (Saha-limit) family.
+   Evening 12-20: Saha limit (Philip: no carriers -> zero loss, infinite): settled costly background carries a pulse with no
+   transit loss (launch costs ~1/3, path left rearranged); carriers (saha.py, carriers.py): aligned grid = shadowing artefact;
+   random unlimited carriers = sink (decay length 134/379 at d 4/8); FINITE capacity (Philip) -> carriers fill with the
+   background and then reject/re-emit: d 8 transparent after launch, d 4 front redirected but 90 % re-emitted. Displacement
+   current (Philip: recover it "in a sense" in the macro): tokens so far = free flight or sound, not the coupled pair; integer
+   linear lossless rules are signed permutations (a count never splits); unit-step integer pair unstable. Lowest H line ~ 0.8 x
+   plasma frequency (Wigner-Seitz cell; Philip: raw void finite cutoff where protons stop knowing each other). e-e emission =
+   redirection (no dipole); diamonds from congestion/redirection (Cherenkov, transition radiation). NEXT: coupled-pair token
+   rule (circulation + occupancy) for the displacement-current macro; carrier density scan with finite capacity.
+   Late 12-20 (exp/2026/12/20/status.md): single-token coupled pair = switching front (few counts -> switch, not wave). MANY
+   tokens per link (pairq.py): carrier-free coupled pair = restoring, lossless, fixed speed, half-split -- displacement
+   current "in a sense"; isotropic at long wavelength, crossing = rounding debris only (~K^-2); Ohmic conduction matches,
+   strong carriers scatter (mirror limit), finite stores -> transparent. Resolution: unrounded x4 per doubling; integer
+   counts set a floor, counts must grow ~x10 per doubling, finer beyond the optimum is worse. Drift (lattice-free):
+   systematic rounding -> dv/v ~ c_b w/K; GRB 090510 (inferred) -> K/w >~ 1e16 unless remainders cancel; per-cell remainder
+   (carry) removes drift, 10x less shape error, but all rules break below ~100-300 counts. Turns (helix.py): turn density
+   holds <1 %; absorber turn count fractional, set by exposure not share. Floor signatures (floor.py): a = 1/32, 1/96, 1/287
+   (axis/face/body, x9 anisotropy) -> >= 2-6e8 cells per 31 GeV wavelength; hard spectrum end above w_max (far energy
+   1e-4..1e-5); no depth-set max energy. Planck length is G-tier; observed bounds use h, c, energies only. Error field
+   (errfield.py) is a pattern: systematic = co-moving twin, carry = edge-scale wake left along the path (Pauli 1930 analogy).
+   Philip: all particles are patterns; classical wave is an approximation; finer mechanisms may hide in the error.
+   Evening items (status.md): (1) books: counts close exactly, coarse quadratic energy does not -- with a per-cell remainder
+   it grows LINEARLY at relative rate ~K^-2 (steady source), on cubic AND Kelvin; remainder holds ~1e-5, packet does not pay,
+   wake is created; local energy debt worse. Philip: the "error" may be flawed approximations -> criterion: only what survives
+   changing rounding/stencil/geometry counts. (4) Kelvin port (kelvinpair.py exact Bloch, kelvintok.py integer, BCC sublattices,
+   2-hex+1-sq triangles, weights 3:1): second order and 1/K survive; anisotropy 1.7x (cubic 9x), BIREFRINGENT off-axis,
+   4 optical branches -- lattice artefacts. (3) ceiling (clamp.py): finite background caps field per cell; dropped demand =
+   absorber, kept demand = slowing + 3rd harmonic (saturation). (2) light + finer field with ceiling (twofield2.py, ktwo.py):
+   first light into a fresh region pays 25-50 %, later light ~95-100 % (path equilibrates) -- survives on Kelvin
+   qualitatively; kept demand overshoots (unbounded store). (b) destination (pairs.py): excess above ceiling creates pairs
+   carrying a plasma current; books close to ~5 % (creation accounting), energy stays in a localized current pattern.

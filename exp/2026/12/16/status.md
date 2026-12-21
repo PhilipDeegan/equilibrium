@@ -231,3 +231,20 @@ The 3D trap holds as the 2D one: none without the n*r dip, hold rising steeply w
 - 256^3 l14 standing (m_l14_h0.5.log) vs 128^3 at t ~4000: held 0.847 vs 0.785; seeded mode share of start 0.26 vs 0.03, of
   shell sum 0.86 vs 0.27-0.33; line decay 1.7-2.1e-4 vs 2.5-4.3e-4; held late leak 1.3e-5 vs ~1.6e-5; probe omega 0.2168 vs
   0.2160. -> pattern reshaping is mostly grid-driven (shrinks on refinement); trapped frequency resolved.
+
+## Handover summary (moved from agent.md, 2026-12-21)
+## A-13. 2026-12-16 (exp/2026/12/16/status.md; code gradwalk/, core/, band/, scf/, torus/, gallery/, abc/ (+ 12/15/lens/lens.py))
+- Cell-size gradient as L<->R coupling in the 3D walk (theta = |grad ln size|/2): vacuum free; reflection converges 2nd order to
+  continuum coupled-mode (1 % at ~70 cells/wavelength). Size and tick changing together (lensing factor 2) = no coupling.
+- Lens: delay doubles like bending (both/one 2.20); frequency returns at C. Three bodies: delay separates summed vs partitioned.
+- Confinement: one smooth gradient shell holds nothing; 1D layered gradient = band gap = exact Dirac band (Delta = half gap,
+  time dilation sqrt(1 - v^2/c_eff^2), speed = L-R share): SR limits with no mass term; cavity leak x2.6 per layer.
+  SCF: turning-set size makes its own Bragg layers but no self-localisation; torus (p,q) unconverged.
+- Refraction trap (gallery/, matched eps = mu = n): needs n*r to peak at the core edge then dip; frequency = ell/(n r)_edge
+  (mass). 2D: hold rises steeply with ell and core strength. 3D 128^3 (held at t 4000 / leak): K1 l14 0.21; K2 l8 0.32,
+  l14 0.79, l14 tilted 37 deg 0.785 (no lattice preference), l20 0.96. 256^3: l14 0.848 / 9.7e-6 (x3 less leak), l20 0.990 /
+  1.2e-6 -> trap survives refinement, coarse grid under-reads it. Late leak still beating -> mode-filtered measure needed.
+- Discussion: reconnection in a linear void is free connectivity change (no sheet, nothing released); a real event needs
+  carriers holding flux, with freezing breaking at the cell scale. Bond/loop lattice (12-14/15) already = Ampere/Faraday
+  (bond capacity = eps0 part, loop inertia = mu0 part); missing piece is a carrier. Python/numpy fine at 128^3 (~2.5 min),
+  256^3 ~2 h -> numba/C++ only once sweeps need it.

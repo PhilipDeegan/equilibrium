@@ -294,3 +294,38 @@ Energy 0.4 %. -> self-made carriers no better than background: carriers fade as 
 Linking conserved, never selected. 3D line PARKED. Day pattern (2D and 3D): imposed holders hold anything; every
 content-made replacement fades or runs away. Missing: a structure cheaper than its spread content (true bound state below
 a threshold) -> points back to the discrete layer rather than more coarse response forms.
+
+## Handover summary (moved from agent.md, 2026-12-21)
+## A-14. 2026-12-17 (exp/2026/12/17/status.md; code trap/, scan/, headon/)
+- Co/counter mix: linear trap keeps any seeded balance, selects none -> selection needs self-action.
+- Signposts G-free only (Philip: G-laden numbers bake astrophysical error in). Exact radial resonance solver scan/qnm.py
+  (matches Yee); fixed lossless profiles of any shape give a ladder of 3-7 long-lived states, leak growing ~65x per step:
+  no "one locked ground + broad excitations" (Roper) -> needs self-action or offload.
+- Radial SCF self-made profile (capped local response): one selected ring per content amount (start-independent, area ~
+  content, omega ~ 1/size), excited starts not kept. But live tests: Yee non-conservative (runaway); lossless 2D TLM with
+  resting stub (headon/ring2d.py): self index holds while an imposed core helps, then the ring breaks azimuthally
+  (modulational instability) and leaks -> single component insufficient.
+- Pair creation (Philip): threshold per quantum, partner needed, momentum = expression of energy (directed flow). 1D/2D
+  head-on in the resting-share walk: transient gathering only, no lock; single strong finite beams also self-act.
+
+- Later 12-17: two components sharing one index (headon/ring2c.py): still break; counter pairs outlast single. Ambient
+  background (closed box): no confinement. Pressure rule (index falls past floor density): stops azimuthal breakup but
+  the ring expands outward and leaks (inside-only pushback; virial says outside must push).
+
+- Late 12-17 (all in status.md): band field (own tension) stops azimuthal breakup but rings creep outward; radial SCF has
+  no fixed radius for a local response. Count-keeping stub + band (headon/ringq.py): needs a floor in the rule (unfloored
+  = singular); band coupling now EXACT (discrete-gradient step, energy to 1e-14; old leapfrog = ringq_leapfrog.py).
+  2x structure on 3x grid (closed): strong-band ejection resolution-independent. Content-acting broad trap: worse.
+  Structure-acting trap (band stiffer far out, --strapK/--trapR): pins radius, doubles held during core fade, but self
+  index too shallow (u 1-3 vs core 8) -> lost once core gone. Threshold sweep (headon/thresh/) at end of day.
+- Philip 12-17: spheromak vs dipole: one stable, other decays to it; in ambient a spheromak may need a kick; no closed box
+  (sponges also artifacts) ~ QED renormalization (report only resolution/box/boundary-stable quantities); virtual photons =
+  bookkeeping of error or unaccounted feedback (test: frozen vs live band); deformation is context-dependent -> imposed
+  trap fields OK; demanding runs are fine if they pin things down.
+
+1. Threshold (headon/thresh/): more content deepens the self index (x8: u 13.6 > core 8) but all lost after the core,
+   ring collapses inward: index sits ON the ring, no raised interior. Philip: profile follows the tube both ways, outward
+   falls off, inward SUMS -> self-made core. Long reach (headon/reach/, xi 20/40/80, m ~ xi^2): inward peak at r 0 seen
+   (xi 20) but too shallow (u 1-2). Long reach x content x8/x32 (headon/reachN/): worse (strong
+   response ejects content; late centre peak = band's own standing mode). 2D response family judged exhausted.
+   Directional rule (inward long, outward short) untried; risks imposing the core. -> go to item 2 (3D linking).
