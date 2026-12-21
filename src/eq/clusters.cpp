@@ -105,7 +105,7 @@ void bind_clusters(nb::module_& top, nb::module_& continuous) {
 
 #if EQ_KELVIN_LEVEL_MPI
   top.def("mpi_init", [] {
-    if (!damn::mpi::is_init()) {
+    if (!damn::comm::initialized()) {
       int provided = 0;
       MPI_Init_thread(nullptr, nullptr, MPI_THREAD_FUNNELED, &provided);
     }
@@ -113,14 +113,14 @@ void bind_clusters(nb::module_& top, nb::module_& continuous) {
   top.def("mpi_finalize", [] {
     int done = 0;
     MPI_Finalized(&done);
-    if (damn::mpi::is_init() && !done) MPI_Finalize();
+    if (damn::comm::initialized() && !done) MPI_Finalize();
   });
-  top.def("mpi_rank", [] { return damn::mpi::is_init() ? damn::mpi::rank() : 0; });
-  top.def("mpi_size", [] { return damn::mpi::is_init() ? damn::mpi::size() : 1; });
+  top.def("mpi_rank", [] { return damn::comm::initialized() ? damn::comm::rank() : 0; });
+  top.def("mpi_size", [] { return damn::comm::initialized() ? damn::comm::size() : 1; });
   top.def(
       "mpi_sum",
       [](double const x) {
-        if (!damn::mpi::is_init()) return x;
+        if (!damn::comm::initialized()) return x;
         double sum = 0;
         MPI_Allreduce(&x, &sum, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
         return sum;

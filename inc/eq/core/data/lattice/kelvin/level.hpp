@@ -50,11 +50,11 @@
 // IWYU pragma: no_include "mpi.h"
 #if __has_include("mpi.h")
 #define EQ_KELVIN_LEVEL_MPI 1
+#include "damn/comm/comm.hpp"
 #include "damn/mpi/clustering.hpp"
 #include "damn/mpi/copy.hpp"
 #include "damn/mpi/execution_model.hpp"
 #include "damn/mpi/inter_level.hpp"
-#include "damn/mpi/mpi_utils.hpp"
 #include "damn/mpi/topology.hpp"
 #else
 #define EQ_KELVIN_LEVEL_MPI 0
@@ -181,7 +181,7 @@ Levels<PatchData> make_levels(KeyBox const& keys, damn::core::ExecutionModel& ex
   Levels<PatchData> l;
 #if EQ_KELVIN_LEVEL_MPI
   damn::mpi::check(exec);
-  l.rank = exec.mpi() ? damn::mpi::rank() : 0;
+  l.rank = exec.mpi() ? damn::comm::rank() : 0;
   l.topology = exec.mpi() ? damn::mpi::topology() : damn::amr::single_node();
 #else
   if (exec.mpi()) detail::no_mpi("make_levels");
