@@ -226,3 +226,26 @@ mpi -g 0 -W 9 -t 8. Driver cpppair.py (CppPair; box P = (2nx, 2T, 2T), d1 = sqrt
   state is a hidden degree of freedom whose weight grows with r at fixed depth (same as books ~ r/K^2); zero carry start is
   the favourable special case. Two parts: geometric (falls with r) + count (grows with r/K^2, removed by depth).
   Coarse observable = deep push + phase average: f .8 .8405 +-.0014, f .4 .265 +-.005 at r 16.
+
+## Deep phase sweep r 32 (runs/conv/phase_deep32.log, ampf 10, shifts 0/.25/.5, right / left light out)
+| r | f .8 mean | range | f .4 mean | range |
+|---|---|---|---|---|
+| 4 | .845 | .010 | .253 / .260 | .006 / .022 |
+| 8 | .845 / .841 | .008 | .258 / .260 | .003 |
+| 16 | .840 / .841 | .0024 | .264 / .266 | .005 / .011 |
+| 32 | .841 / .844 | .0044 / .0033 | .270 | .0047 |
+The phase spread stops falling: ~.003-.005 at r 16-32 for both f. Deep push does not remove it at r 32.
+f .4 mean still drifts up with r (.253 -> .270), above the r 32-64 ampf 10 figure .267.
+Books 1.000003-4, lost <= 4e-6.
+
+## Integer clip (C++ set_pair iD > 0; runs/conv/iclip_*.log)
+Site clip in integers: ceiling rounded to an integer, compare m2 with 32 ceil^2 (no sqrt), scale = k/D with
+k = isqrt(32 ceil^2 D^2 / m2), links 2*carry(p k, 2D) with an integer residue. Rest of the rule unchanged.
+iD = 0 still bit-exact vs sitevec.py (1200 steps).
+- r 4, D 2^24: equals the float clip to 4 digits; D 1024 shifts up to .008; D 16 up to .015 (coarse scale = worse).
+- r 16/32, D 2^24 vs float (shifts 0/.25/.5):
+  f .8: identical to 4 digits except r 32 shift .5 (.8413 vs .8423). Robust.
+  f .4: r 16 .2641/.2721/.2605 vs .2656/.2653/.2603; r 32 .2733/.2700/.2586 vs .2675/.2712/.2722.
+  A ~1e-7 change in the clip's residue moves f .4 by up to .014, more than the phase spread (.005).
+  So at f .4 the phase spread is sensitivity to the rounding state, not a geometric part; the sqrt is not its source.
+  Pooled r 32 f .4 (6 runs): .269 +- .005; f .8 .842 +- .002.

@@ -1565,11 +1565,11 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
       .def(
           "set_pair",
           [=](ct::AdaptiveLattice& lat, std::size_t i, double ceil, std::int64_t Qd, std::int64_t S,
-              double rf, std::int64_t Mq, double band, std::uint64_t seed) {
-            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed);
+              double rf, std::int64_t Mq, double band, std::uint64_t seed, std::int64_t iD) {
+            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed, iD);
           },
           nb::arg("i"), nb::arg("ceil"), nb::arg("Qd"), nb::arg("S") = 100, nb::arg("rf") = 0.0,
-          nb::arg("Mq") = 1, nb::arg("band") = 0.0, nb::arg("seed") = 0)
+          nb::arg("Mq") = 1, nb::arg("band") = 0.0, nb::arg("seed") = 0, nb::arg("iD") = 0)
       .def(
           "set_pair_state",
           [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C p, I64_C C, I64_C V, I64_C ns) {

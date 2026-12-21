@@ -208,13 +208,13 @@ struct ClusterAnchors {
   struct Pair {
     bool set = false;
     double ceil = 0.0, Qd = 1.0, e0 = 0.0, rr = 0.0;
-    std::int64_t S = 100, Qi = 1, Mq = 1;
+    std::int64_t S = 100, Qi = 1, Mq = 1, iD = 0, iC = 0;
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
     std::vector<double> Rs, sc, pc, rel, F0, F1, g, tmp;
-    std::vector<std::int64_t> pcs;
+    std::vector<std::int64_t> pcs, ks, Rsi;
   } pair;
 
   bool medium() const { return !coef.empty(); }
@@ -955,6 +955,12 @@ struct AdaptiveLattice {
     R = t - k * q;
     return k;
   }
+  static std::int64_t _isqrt(__int128 n) {
+    auto x = static_cast<std::int64_t>(std::sqrt(static_cast<long double>(n)));
+    while (static_cast<__int128>(x) * x > n) --x;
+    while (static_cast<__int128>(x + 1) * (x + 1) <= n) ++x;
+    return x;
+  }
   static std::int32_t _nb(anchor::ClusterAnchors const& an, std::size_t j, int f) {
     return f < 0 ? static_cast<std::int32_t>(j)
                  : an.nbj[j * anchor::NF + static_cast<std::size_t>(f)];
@@ -964,7 +970,8 @@ struct AdaptiveLattice {
   }
 
   void set_pair(AdaptiveCellCluster& cl, double ceil, std::int64_t Qd, std::int64_t S, double rf,
-                std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0) {
+                std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0,
+                std::int64_t iD = 0) {
     auto& an = anchors(cl);
     auto const L = cl.leaf_indices.size();
     for (std::size_t j = 0; j < L; ++j)
@@ -975,6 +982,10 @@ struct AdaptiveLattice {
     q = anchor::ClusterAnchors::Pair{};
     if (Mq < 1) throw std::invalid_argument("set_pair: Mq >= 1");
     if (band < 0 || band >= 1) throw std::invalid_argument("set_pair: 0 <= band < 1");
+    if (iD < 0 || (iD > 0 && (band > 0 || seed != 0)))
+      throw std::invalid_argument("set_pair: integer clip (iD > 0) takes no band or seed");
+    q.iD = iD, q.iC = std::llround(ceil);
+    if (iD > 0) ceil = static_cast<double>(q.iC);
     q.Mq = Mq, q.band = band, q.Qeff = static_cast<double>(Qd) * static_cast<double>(Mq);
     q.ceil = ceil, q.Qd = static_cast<double>(Qd), q.Qi = Qd, q.S = S, q.e0 = 4.0 * ceil,
     q.rr = rf * 4.0 * ceil;
@@ -983,6 +994,7 @@ struct AdaptiveLattice {
     q.sc.assign(L, 1.0), q.pc.assign(7 * L, 0.0), q.rel.assign(7 * L, 0.0), q.F0.assign(3 * L, 0.0),
         q.F1.assign(3 * L, 0.0);
     q.g.assign(7 * L, 0.0), q.tmp.assign(3 * L, 0.0), q.pcs.assign(7 * L, 0);
+    q.ks.assign(L, iD), q.Rsi.assign(7 * L, 0);
     if (seed != 0)
       for (std::size_t a = 0; a < q.Rs.size(); ++a) {
         std::uint64_t z = seed * 0x9E3779B97F4A7C15ull + a * 0xBF58476D1CE4E5B9ull;
@@ -1115,6 +1127,17 @@ struct AdaptiveLattice {
             double const pv = static_cast<double>(q.p[7 * jb + i]);
             m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
           }
+          if (q.iD > 0) {
+            __int128 mi = 0;
+            for (int i = 0; i < 7; ++i) {
+              auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              __int128 const a = q.p[7 * j + i], b = q.p[7 * jb + i];
+              mi += static_cast<__int128>(G::W[i]) * (a * a + b * b);
+            }
+            __int128 const cc = static_cast<__int128>(32) * q.iC * q.iC;
+            q.ks[j] = mi > cc ? _isqrt(cc * q.iD * q.iD / mi) : q.iD;
+            continue;
+          }
           double const Ms = std::sqrt(m2 / 32);
           if (q.band <= 0.0) {
             q.sc[j] = Ms > q.ceil ? q.ceil / std::max(Ms, 1.0) : 1.0;
@@ -1129,10 +1152,12 @@ struct AdaptiveLattice {
         for (std::size_t j = lo; j < hi; ++j)
           for (int i = 0; i < 7; ++i) {
             auto const jf = static_cast<std::size_t>(_nb(an, j, G::FWD[i]));
-            double const s = std::min(q.sc[j], q.sc[jf]);
             std::size_t const a = 7 * j + static_cast<std::size_t>(i);
             double const pv = static_cast<double>(q.p[a]);
-            if (s < 1.0) {
+            if (q.iD > 0) {
+              std::int64_t const k = std::min(q.ks[j], q.ks[jf]);
+              q.pcs[a] = k < q.iD ? 2 * _carry(q.p[a] * k, 2 * q.iD, q.Rsi[a]) : q.p[a];
+            } else if (double const s = std::min(q.sc[j], q.sc[jf]); s < 1.0) {
               double const xs = pv * s + q.Rs[a];
               double const pc = 2 * std::nearbyint(xs / 2);
               q.pcs[a] = static_cast<std::int64_t>(pc);

@@ -10,7 +10,7 @@ MIR = {7: 0, 6: 1, 5: 2, 4: 3, 9: 8, 11: 10, 13: 12}
 WV = np.array([3, 3, 3, 3, 1, 1, 1], dtype=float)
 
 
-def setup(r, ampf, ceil, Qd, rf, pol, T, nt, shift=0.0, Mq=1, band=0.0, seed=0):
+def setup(r, ampf, ceil, Qd, rf, pol, T, nt, shift=0.0, Mq=1, band=0.0, seed=0, iD=0):
     lam, sig = 16.0 * r, 32.0 * r
     nx = 640 * r
     x0 = float(nx) + shift
@@ -22,7 +22,7 @@ def setup(r, ampf, ceil, Qd, rf, pol, T, nt, shift=0.0, Mq=1, band=0.0, seed=0):
     )
     P = KV((nx, T, T), 1e18, 10**9, 0.0)
     klaunch(P, prof, POLS[pol], 1.0)
-    Cp = CppPair(nx, T, ceil, Qd, rf, n_threads=nt, Mq=Mq, band=band, seed=seed)
+    Cp = CppPair(nx, T, ceil, Qd, rf, n_threads=nt, Mq=Mq, band=band, seed=seed, iD=iD)
     Cp.from_py(P)
     Cp.x = np.mod(np.rint(np.array(Cp.al[0].leaf_pos)[:, 0]).astype(int), 2 * nx)
     Cp.nb = np.array(Cp.al.leaf_nb_j(0))
@@ -63,6 +63,7 @@ def main():
     ap.add_argument("--Mq", type=int, default=1)
     ap.add_argument("--band", type=float, default=0.0)
     ap.add_argument("--seeds", default="0")
+    ap.add_argument("--iD", type=int, default=0)
     a = ap.parse_args()
     for r in [int(v) for v in a.rs.split(",")]:
         t0 = time.time()
@@ -79,7 +80,7 @@ def main():
             free[pn] = out(Cp, x0, r)
         print(
             f"cconverge (C++) r {r}: lam {16 * r} steps {1200 * r} Qd {Qd:.2e} ampf {a.ampf} T {a.T}, site peak {pk:.0f}, "
-            f"rf {a.rf} Mq {a.Mq} band {a.band}; free {time.time() - t0:.0f}s",
+            f"rf {a.rf} Mq {a.Mq} band {a.band} iD {a.iD}; free {time.time() - t0:.0f}s",
             flush=True,
         )
         for f in [float(v) for v in a.fs.split(",")]:
@@ -91,7 +92,19 @@ def main():
             ]:
                 t1 = time.time()
                 Cp, x0 = setup(
-                    r, a.ampf, f * pk, Qd, a.rf, pn, a.T, a.nt, sh, a.Mq, a.band, sd
+                    r,
+                    a.ampf,
+                    f * pk,
+                    Qd,
+                    a.rf,
+                    pn,
+                    a.T,
+                    a.nt,
+                    sh,
+                    a.Mq,
+                    a.band,
+                    sd,
+                    a.iD,
                 )
                 B0 = Cp.stats()["books"]
                 Cp.step(1200 * r)

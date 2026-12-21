@@ -8,7 +8,9 @@ from equilibrium import lattice as _lat
 
 
 class CppPair:
-    def __init__(self, nx, T, ceil, Qd, rf, S=100, n_threads=8, Mq=1, band=0.0, seed=0):
+    def __init__(
+        self, nx, T, ceil, Qd, rf, S=100, n_threads=8, Mq=1, band=0.0, seed=0, iD=0
+    ):
         self.nx, self.T = nx, T
         al = _lat.continuous.AdaptiveLattice()
         _lat.continuous.build_bcc_box_periodic(
@@ -17,7 +19,15 @@ class CppPair:
         al.rebuild(0)
         al.set_n_threads(n_threads)
         al.set_pair(
-            0, float(ceil), int(Qd), int(S), float(rf), int(Mq), float(band), int(seed)
+            0,
+            float(ceil),
+            int(Qd),
+            int(S),
+            float(rf),
+            int(Mq),
+            float(band),
+            int(seed),
+            int(iD),
         )
         self.Mq = Mq
         self.al = al
