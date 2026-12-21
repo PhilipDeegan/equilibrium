@@ -300,3 +300,15 @@ at f .1 they self-clip (light out .19). Books 1 +- 3e-6. Bit-exact vs sitevec.py
 4:7 puts crossed above parallel near the cut-off (cut-offs 1 vs (7/4)^(1/4) = 1.149): the EH order, but the
 weights are inputs here. Derived: the F/G split, beta = 8, single-pulse transparency as r grows.
 Still a threshold, not the EH weak-field amplitude^4 onset.
+
+## Invariant clip r 8 (runs/pol/inv47_r8.log, 4:7)
+Single peak / meeting peak: .185 (r 2), .130 (r 4), .092 (r 8) = 1/sqrt r -> 0. Singles now pass untouched even at f .1.
+Meeting peaks y:z 1.150, y:yz 1.083 (r 4: 1.149, 1.082). Interaction loss r 8 (r 4):
+| f | y:y | y:-y | y:yz | y:z |
+|---|---|---|---|---|
+| .3 | .914 (.904) | .926 (.927) | .895 (.892) | .899 (.905) |
+| .5 | .812 (.804) | .783 (.799) | .703 (.710) | .706 (.731) |
+| .7 | .370 (.395) | .393 (.405) | .412 (.418) | .479 (.485) |
+| .9 | .042 (.032) | .048 (.048) | .106 (.110) | .192 (.191) |
+| 1.1 | 0 | 0 | 0 | .015 (.017) |
+Converged in r to ~.02. Books 1 +- 6e-6.
