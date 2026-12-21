@@ -209,11 +209,12 @@ struct ClusterAnchors {
     bool set = false;
     double ceil = 0.0, Qd = 1.0, e0 = 0.0, rr = 0.0;
     std::int64_t S = 100, Qi = 1, Mq = 1, iD = 0, iC = 0;
+    bool kc = false;
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
-    std::vector<double> Rs, sc, pc, rel, F0, F1, g, tmp;
+    std::vector<double> Re, Rs, sc, pc, rel, F0, F1, g, tmp;
     std::vector<std::int64_t> pcs, ks, Rsi;
   } pair;
 
@@ -970,8 +971,8 @@ struct AdaptiveLattice {
   }
 
   void set_pair(AdaptiveCellCluster& cl, double ceil, std::int64_t Qd, std::int64_t S, double rf,
-                std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0,
-                std::int64_t iD = 0) {
+                std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0, std::int64_t iD = 0,
+                bool kc = false) {
     auto& an = anchors(cl);
     auto const L = cl.leaf_indices.size();
     for (std::size_t j = 0; j < L; ++j)
@@ -995,6 +996,7 @@ struct AdaptiveLattice {
         q.F1.assign(3 * L, 0.0);
     q.g.assign(7 * L, 0.0), q.tmp.assign(3 * L, 0.0), q.pcs.assign(7 * L, 0);
     q.ks.assign(L, iD), q.Rsi.assign(7 * L, 0);
+    q.kc = kc, q.Re.assign(L, 0.0);
     if (seed != 0)
       for (std::size_t a = 0; a < q.Rs.size(); ++a) {
         std::uint64_t z = seed * 0x9E3779B97F4A7C15ull + a * 0xBF58476D1CE4E5B9ull;
@@ -1204,7 +1206,8 @@ struct AdaptiveLattice {
           double const paid =
               std::min(q.rr * static_cast<double>(m) / static_cast<double>(q.Mq), std::max(E, 0.0));
           std::int64_t const n1 = n0 + m;
-          double const target = Q0 + E - paid;
+          double const Re0 = q.kc ? q.Re[j] : 0.0;
+          double const target = Q0 + E - paid + Re0;
           double V1[3], u[3];
           for (int c = 0; c < 3; ++c)
             V1[c] = n0 > 0 ? V0[c] * static_cast<double>(n1) /
@@ -1242,6 +1245,7 @@ struct AdaptiveLattice {
             Vf[c] = static_cast<double>(vi) / S;
           }
           lost[j] = target - Qs(Vf, F1, n1);
+          if (q.kc) q.Re[j] = lost[j], lost[j] = lost[j] - Re0;
           rest[j] = paid;
           made[j] = m;
           q.ns[j] = n1;

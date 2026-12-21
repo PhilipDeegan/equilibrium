@@ -9,7 +9,19 @@ from equilibrium import lattice as _lat
 
 class CppPair:
     def __init__(
-        self, nx, T, ceil, Qd, rf, S=100, n_threads=8, Mq=1, band=0.0, seed=0, iD=0
+        self,
+        nx,
+        T,
+        ceil,
+        Qd,
+        rf,
+        S=100,
+        n_threads=8,
+        Mq=1,
+        band=0.0,
+        seed=0,
+        iD=0,
+        kc=False,
     ):
         self.nx, self.T = nx, T
         al = _lat.continuous.AdaptiveLattice()
@@ -28,6 +40,7 @@ class CppPair:
             float(band),
             int(seed),
             int(iD),
+            bool(kc),
         )
         self.Mq = Mq
         self.al = al

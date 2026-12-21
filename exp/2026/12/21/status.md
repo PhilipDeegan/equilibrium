@@ -249,3 +249,15 @@ iD = 0 still bit-exact vs sitevec.py (1200 steps).
   A ~1e-7 change in the clip's residue moves f .4 by up to .014, more than the phase spread (.005).
   So at f .4 the phase spread is sensitivity to the rounding state, not a geometric part; the sqrt is not its source.
   Pooled r 32 f .4 (6 runs): .269 +- .005; f .8 .842 +- .002.
+
+## kappa residue carried (set_pair kc; runs/conv/kc*.log)
+The site solve rounds V to 1/S and dropped the energy miss into lost; kc carries it into the site's next solve target.
+kc off still bit-exact vs sitevec.py. The miss was ~1e-7 of the total.
+r 32 f .4 (shifts 0/.25/.5): float .2675/.2712/.2722, float+kc .2704/.2704/.2720, int .2733/.2700/.2586,
+int+kc .2626/.2695/.2724. Float and integer clips still disagree with kc (up to .008): the residue is not the source.
+f .4 moves by up to ~.01 under ANY sub-unit change to the rule's rounding (clip residue, kappa residue).
+f .8 stays within .001 except single cases.
+Pooled over 4 rounding variants x 3 phases x 2 ends:
+  r 16: f .8 .8405 +- .0013, f .4 .2646 +- .0036; r 32: f .8 .8422 +- .0022, f .4 .2692 +- .0043.
+Reading: at f .4 the outcome depends on the rounding context below one count; the coarse observable is the pooled
+mean (spread ~.004), as with the launch phase. f .4 mean still rises r 16 -> 32 (.265 -> .269).
