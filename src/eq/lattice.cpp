@@ -1642,6 +1642,21 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           },
           nb::arg("i"), nb::arg("js"), nb::arg("f"))
       .def(
+          "pair_eps",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C eps, std::int64_t Edn) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (eps.size() != q.p.size()) throw std::runtime_error("pair_eps: expected (N,7)");
+            if (Edn < 1) throw std::runtime_error("pair_eps: Edn >= 1");
+            if (q.ceil < 1e17) throw std::runtime_error("pair_eps: free field only (no clip)");
+            q.eps.assign(eps.data(), eps.data() + eps.size());
+            for (auto const e : q.eps)
+              if (e < 1) throw std::runtime_error("pair_eps: eps >= 1 (numerators)");
+            // carry residues are kept in units of Edn
+            for (auto& r : q.Rp) r *= Edn;
+            q.Edn = Edn;
+          },
+          nb::arg("i"), nb::arg("eps"), nb::arg("Edn"))
+      .def(
           "pair_drawn",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {
             return lat.pair(cluster_at(lat, i)).drawn;

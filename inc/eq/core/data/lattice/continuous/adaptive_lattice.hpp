@@ -227,6 +227,10 @@ struct ClusterAnchors {
     // screen: sites whose p and C are scaled by damp (0: zeroed) after every step (pair_screen)
     std::vector<std::int32_t> screen;
     std::vector<double> damp;
+    // per-link inertia eps / Edn (pair_eps; empty: 1): p += curlT C / (2 W eps), energy eps W p^2
+    // -> index sqrt(eps)
+    std::vector<std::int64_t> eps;
+    std::int64_t Edn = 1;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
     std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
@@ -1079,7 +1083,10 @@ struct AdaptiveLattice {
         e += static_cast<double>(q.C[12 * j + t]) * static_cast<double>(q.C[12 * j + t]);
       for (int i = 0; i < 7; ++i) {
         double const pv = static_cast<double>(q.p[7 * j + i]);
-        e += static_cast<double>(G::W[i]) * pv * pv -
+        double const ei = q.eps.empty()
+                              ? 1.0
+                              : static_cast<double>(q.eps[7 * j + i]) / static_cast<double>(q.Edn);
+        e += ei * static_cast<double>(G::W[i]) * pv * pv -
              pv * static_cast<double>(_pair_curlT(an, q.C, j, i)) / 2;
       }
       double F[3];
@@ -1142,7 +1149,10 @@ struct AdaptiveLattice {
             std::int64_t pr = 0;
             for (int c = 0; c < 3; ++c) pr += G::LV[i][c] * (q.V[3 * j + c] + q.V[3 * jf + c]);
             std::int64_t const k =
-                _carry(q.S * gi - 2 * G::W[i] * pr, 4 * G::W[i] * q.S, q.Rp[7 * j + i]);
+                q.eps.empty()
+                    ? _carry(q.S * gi - 2 * G::W[i] * pr, 4 * G::W[i] * q.S, q.Rp[7 * j + i])
+                    : _carry((q.S * gi - 2 * G::W[i] * pr) * q.Edn,
+                             4 * G::W[i] * q.S * q.eps[7 * j + i], q.Rp[7 * j + i]);
             q.p[7 * j + i] += 2 * k;
           }
       });

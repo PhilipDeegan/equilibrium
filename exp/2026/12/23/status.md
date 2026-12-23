@@ -150,3 +150,23 @@ screen: the source is a y dipole (no radiation along y) where Kirchhoff is scala
 uniform-cone half power (intensity falls across the hole: 1/r^2, obliquity, dipole). The screen no longer reflects
 visibly (smooth trend). Reading: above N_F ~ 1 the passed light's directions are the aperture's cone (the momentum
 side of the microscope, dp ~ (h / lambda) sin eps); the position side (dx ~ lambda / (2 sin eps)) needs the lens.
+
+## Lens (pair_eps: per-link inertia eps / Edn, p += curlT C / (2 W eps), energy eps W p^2; epscheck.py, lens.py)
+eps check (plane pulse lambda 16): eps 1 bit-exact vs unset; eps 4 speed .1678, eps 2.25 .2280 vs 1/sqrt(eps) x the
+free .350: .175 / .233, the shortfall = lattice dispersion at the shorter inside wavelength (8: .957); books 1 +- 6e-7.
+Index n = sqrt(eps) exactly up to dispersion.
+Lens: GRIN slab |x| <= T/2, n(r) = n0 - r^2 / (2 f T) for r < R, absorbing outside r >= R, absorbing borders (16, box
+160^3), y-link source at -L, lock-in on the y link. First try (L 40, T 16, period 36, lambda 12.6, R 16: lens N_F ~ 1):
+no focus, axial intensity falls from the lens (low-N_F focal shift onto the lens).
+L 48, T 24, f 24, period 24 (lambda 8.29), runs/lens_L48.log:
+| R | n0 | focus x (geometric 48) | sin eps at the image | spot FWHM z / y | FWHM sin eps / lambda z / y |
+|---|---|---|---|---|---|
+| 16 | 1.22 | 22 | .588 | 6.38 / 7.15 | .452 / .507 |
+| 24 | 1.50 | 36 | .555 | 6.50 / 7.34 | .435 / .491 |
+| 32 | 1.89 | 42 | .606 | 5.96 / 6.78 | .435 / .495 |
+(sin eps from the found focus; the log's lambda column, from the axial phase, is spoilt by the Gouy phase near the focus.)
+The focus moves out toward the geometric image as N_F grows (focal shift). The spot is FWHM = .44 (across the
+polarisation) and .49-.51 (along it) x lambda / sin eps at every R: Airy .514, Heisenberg's lambda / (2 sin eps) = .5;
+the along/across split is the high-aperture vector elongation along the polarisation. Caveat: the focal shift kept
+sin eps within .555-.606, so this fixes the constant, not yet the 1 / sin eps scaling. Next: a wider range of sin eps
+at high N_F (bigger box or fixed lens with a stop, focus re-found), and Delta x Delta p together on one run.
