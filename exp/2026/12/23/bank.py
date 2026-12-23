@@ -41,6 +41,7 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
         wG=a.wG,
         bq=0 if free else bq,
         Mq=a.Mq,
+        kc=a.kc,
     )
     Cp.al.set_pair_state(
         0, *[np.ascontiguousarray(st[k], dtype=np.int64) for k in ["p", "C", "V", "ns"]]
@@ -64,6 +65,10 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
         books=s["books"] / B0,
         lost=s["lost"] / B0,
         pk=pkm,
+        drawn=Cp.al.pair_drawn(0),
+        rest=s["rest"],
+        K=s["K"],
+        lostE=s["lost"],
     )
 
 
@@ -85,6 +90,7 @@ def main():
     )
     ap.add_argument("--bq", type=int, default=1)
     ap.add_argument("--Mq", type=int, default=1)
+    ap.add_argument("--kc", action="store_true")
     ap.add_argument("--Qd0", type=int, default=80000000)
     ap.add_argument("--rf", type=float, default=0.5)
     ap.add_argument("--pairs", default="y:y,y:z")
@@ -103,7 +109,7 @@ def main():
     pk = run(r, a.aref, Qref, "y", "y", None, 0, a)["pk"]
     ceil = float(round(a.fc * pk))
     print(
-        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq}: ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
+        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)}: ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
         f"ampf {a.aref:g}; {time.time() - t0:.0f}s",
         flush=True,
     )
@@ -127,7 +133,11 @@ def main():
                 f"  ampf {ampf:g} {pr}: meeting peak {f0['pk'] / pk:.3f}, singles peak "
                 f"{sgl[pa][2]:.3f}/{sgl[pb][2]:.3f}; out {f1['far'] / f0['far']:.5f}, "
                 f"singles lost {sl / f0['far']:.2e}, interaction lost {dE:.4e} ({dE / f0['far']:.3e} of out); "
-                f"pairs {f1['made']}; books {f1['books']:.6f} lost {f1['lost']:.1e}; {time.time() - t1:.0f}s",
+                f"pairs {f1['made']}; books {f1['books']:.6f} lost {f1['lost']:.1e}; {time.time() - t1:.0f}s\n"
+                f"    of free out: drawn {f1['drawn'] / f0['far']:.3e} = rest {f1['rest'] / f0['far']:.3e} + "
+                f"current K {f1['K'] / f0['far']:.3e} + unplaced {f1['lostE'] / f0['far']:.3e} + returned "
+                f"{(f1['drawn'] - f1['rest'] - f1['K'] - f1['lostE']) / f0['far']:.3e}; far deficit "
+                f"{(f0['far'] - f1['far']) / f0['far']:.3e}",
                 flush=True,
             )
     for pr, rr in rows.items():

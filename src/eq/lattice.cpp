@@ -1619,6 +1619,12 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           },
           nb::arg("i"))
       .def(
+          "pair_drawn",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            return lat.pair(cluster_at(lat, i)).drawn;
+          },
+          nb::arg("i"))
+      .def(
           "step_pair",
           [=](ct::AdaptiveLattice& lat, std::size_t i, std::size_t n_steps) {
             lat.step_pair(cluster_at(lat, i), n_steps);

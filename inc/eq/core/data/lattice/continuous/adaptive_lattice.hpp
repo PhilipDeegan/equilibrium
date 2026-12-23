@@ -223,6 +223,7 @@ struct ClusterAnchors {
     std::vector<std::int64_t> nq;  // L, quanta drawn this step
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
+    double drawn = 0.0;  // link energy released by clip or bank (sum of E)
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
     std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
@@ -1106,7 +1107,7 @@ struct AdaptiveLattice {
     auto& q = pair(cl);
     using G = PairGeo;
     auto const L = cl.leaf_indices.size();
-    std::vector<double> lost(L), rest(L);
+    std::vector<double> lost(L), rest(L), drew(L);
     std::vector<std::int64_t> made(L);
     double const S = static_cast<double>(q.S);
     for (std::size_t step = 0; step < n_steps; ++step) {
@@ -1258,7 +1259,7 @@ struct AdaptiveLattice {
             auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
             E = E + q.rel[7 * jb + i] / 2;
           }
-          made[j] = 0, rest[j] = 0.0, lost[j] = 0.0;
+          made[j] = 0, rest[j] = 0.0, lost[j] = 0.0, drew[j] = E;
           double const dn = std::abs(dF[0]) + std::abs(dF[1]) + std::abs(dF[2]);
           bool const act = (E != 0.0) || (dn > 0.0);
           if (!act) continue;
@@ -1330,6 +1331,7 @@ struct AdaptiveLattice {
         q.lost += lost[j];
         q.rest += rest[j];
         q.created += made[j];
+        q.drawn += drew[j];
       }
       std::copy(q.pcs.begin(), q.pcs.end(), q.p.begin());
       ++q.t;
