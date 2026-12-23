@@ -106,7 +106,10 @@ def main():
         oa = np.argsort(xs)
         print(
             "    axis I / max: "
-            + " ".join(f"{x:.0f}:{v:.2f}" for x, v in zip(xs[oa][::2], (I[ax][oa] / I[ax].max())[::2])),
+            + " ".join(
+                f"{x:.0f}:{v:.2f}"
+                for x, v in zip(xs[oa][::2], (I[ax][oa] / I[ax].max())[::2])
+            ),
             flush=True,
         )
         # wavelength from the phase along the axis between lens and focus

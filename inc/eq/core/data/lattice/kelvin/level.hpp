@@ -46,6 +46,7 @@
 #include "damn/core/geometry/box.hpp"
 #include "damn/core/geometry/point.hpp"
 #include "damn/core/exec/leased_pool.hpp"  // IWYU pragma: keep (made and run in the templates)
+#include "damn/amr/copy_dao.hpp"
 
 // IWYU pragma: no_include "mpi.h"
 #if __has_include("mpi.h")

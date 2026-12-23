@@ -7,6 +7,15 @@
 // cluster storage is DST's (u, lam, phi per face); its u and lam reach damn through ClusterField, a
 // BoxData over a cluster's cells by site (Sites: cell and site to global index)
 
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
 // IWYU pragma: no_include "mpi.h"
 #include "eq/core/data/lattice/continuous/adaptive_lattice.hpp"
 #include "eq/core/data/lattice/kelvin/level.hpp"
@@ -18,15 +27,8 @@
 #include "damn/core/geometry/point.hpp"
 #include "damn/amr/hierarchy.hpp"
 #include "damn/amr/lattice.hpp"
-
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <stdexcept>
-#include <string>
-#include <utility>
-#include <vector>
+#include "damn/amr/device_copy.hpp"
+#include "mkn/gpu.hpp"
 
 namespace damn::core {
 struct ExecutionModel;
