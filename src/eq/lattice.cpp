@@ -1566,12 +1566,12 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           "set_pair",
           [=](ct::AdaptiveLattice& lat, std::size_t i, double ceil, std::int64_t Qd, std::int64_t S,
               double rf, std::int64_t Mq, double band, std::uint64_t seed, std::int64_t iD, bool kc,
-              std::int64_t wF, std::int64_t wG) {
-            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed, iD, kc, wF, wG);
+              std::int64_t wF, std::int64_t wG, std::int64_t bq) {
+            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed, iD, kc, wF, wG, bq);
           },
           nb::arg("i"), nb::arg("ceil"), nb::arg("Qd"), nb::arg("S") = 100, nb::arg("rf") = 0.0,
           nb::arg("Mq") = 1, nb::arg("band") = 0.0, nb::arg("seed") = 0, nb::arg("iD") = 0,
-          nb::arg("kc") = false, nb::arg("wF") = 0, nb::arg("wG") = 0)
+          nb::arg("kc") = false, nb::arg("wF") = 0, nb::arg("wG") = 0, nb::arg("bq") = 0)
       .def(
           "set_pair_state",
           [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C p, I64_C C, I64_C V, I64_C ns) {
@@ -1605,7 +1605,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
               for (std::size_t j = 0; j < N; ++j) out.data()[j] = std::llround(q.ms[j]);
               return out;
             }
-            throw std::runtime_error("pair_array: p, C, V, ns or ms");
+            if (name == "nq") return get(q.nq, 1);
+            throw std::runtime_error("pair_array: p, C, V, ns, ms or nq");
           },
           nb::arg("i"), nb::arg("name"))
       .def(

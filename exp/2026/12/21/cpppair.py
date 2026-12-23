@@ -24,6 +24,7 @@ class CppPair:
         kc=False,
         wF=0,
         wG=0,
+        bq=0,
     ):
         self.nx, self.T = nx, T
         al = _lat.continuous.AdaptiveLattice()
@@ -45,6 +46,7 @@ class CppPair:
             bool(kc),
             int(wF),
             int(wG),
+            int(bq),
         )
         self.Mq = Mq
         self.al = al

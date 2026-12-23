@@ -42,6 +42,9 @@
 
 namespace equilibrium::dst::continuous {
 
+// a 128-bit integer for the pair step's exact site sums (__extension__: no -pedantic warning)
+__extension__ typedef __int128 i128;
+
 using discrete::AdaptiveCellCluster;
 using discrete::CellSlab;
 using discrete::TimeStepper;
@@ -211,6 +214,13 @@ struct ClusterAnchors {
     std::int64_t S = 100, Qi = 1, Mq = 1, iD = 0, iC = 0;
     bool kc = false;
     std::int64_t wF = 0, wG = 0;
+    // banked creation (bq > 0): each site banks Mq x 4 (wF F^2 + wG G^2) a step; every Q4 = bq x 4
+    // ceil^4 banked takes one pair quantum's energy e0 / Mq out of the site's p (graded onset in
+    // place of the invariant clip; the mean is independent of Mq, its granularity 1 / Mq)
+    std::int64_t bq = 0;
+    i128 Q4 = 0;
+    std::vector<i128> bank;
+    std::vector<std::int64_t> nq;  // L, quanta drawn this step
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     std::int64_t created = 0, t = 0;
@@ -960,10 +970,10 @@ struct AdaptiveLattice {
     R = t - k * q;
     return k;
   }
-  static std::int64_t _isqrt(__int128 n) {
+  static std::int64_t _isqrt(i128 n) {
     auto x = static_cast<std::int64_t>(std::sqrt(static_cast<long double>(n)));
-    while (static_cast<__int128>(x) * x > n) --x;
-    while (static_cast<__int128>(x + 1) * (x + 1) <= n) ++x;
+    while (static_cast<i128>(x) * x > n) --x;
+    while (static_cast<i128>(x + 1) * (x + 1) <= n) ++x;
     return x;
   }
   static std::int32_t _nb(anchor::ClusterAnchors const& an, std::size_t j, int f) {
@@ -976,7 +986,7 @@ struct AdaptiveLattice {
 
   void set_pair(AdaptiveCellCluster& cl, double ceil, std::int64_t Qd, std::int64_t S, double rf,
                 std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0, std::int64_t iD = 0,
-                bool kc = false, std::int64_t wF = 0, std::int64_t wG = 0) {
+                bool kc = false, std::int64_t wF = 0, std::int64_t wG = 0, std::int64_t bq = 0) {
     auto& an = anchors(cl);
     auto const L = cl.leaf_indices.size();
     for (std::size_t j = 0; j < L; ++j)
@@ -1004,6 +1014,14 @@ struct AdaptiveLattice {
     if (wF < 0 || wG < 0 || (wF + wG > 0 && (iD > 0 || band > 0)))
       throw std::invalid_argument("set_pair: wF, wG >= 0; invariant clip takes no iD or band");
     q.wF = wF, q.wG = wG, q.ms.assign(L, 0.0);
+    if (bq < 0 || (bq > 0 && (wF + wG == 0 || ceil < 1 || ceil > 1e9)))
+      throw std::invalid_argument(
+          "set_pair: bq >= 0; banked creation needs wF + wG > 0 and 1 <= ceil <= 1e9");
+    q.bq = bq, q.bank.assign(L, 0), q.nq.assign(L, 0);
+    if (bq > 0) {
+      i128 const c = q.iC;
+      q.Q4 = 4 * static_cast<i128>(bq) * c * c * c * c;
+    }
     if (seed != 0)
       for (std::size_t a = 0; a < q.Rs.size(); ++a) {
         std::uint64_t z = seed * 0x9E3779B97F4A7C15ull + a * 0xBF58476D1CE4E5B9ull;
@@ -1137,22 +1155,36 @@ struct AdaptiveLattice {
             m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
           }
           if (q.wF + q.wG > 0) {
-            __int128 P[3] = {0, 0, 0}, B[3] = {0, 0, 0};
+            i128 P[3] = {0, 0, 0}, B[3] = {0, 0, 0};
             for (int i = 0; i < 7; ++i) {
               auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
-              __int128 const both = q.p[7 * j + i] + q.p[7 * jb + i];
+              i128 const both = q.p[7 * j + i] + q.p[7 * jb + i];
               for (int c = 0; c < 3; ++c) P[c] += G::W[i] * G::LV[i][c] * both;
             }
             for (int t = 0; t < 12; ++t)
               for (int c = 0; c < 3; ++c) B[c] += G::NT[t][c] * q.C[12 * j + t];
-            __int128 const P2 = P[0] * P[0] + P[1] * P[1] + P[2] * P[2];
-            __int128 const B2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
-            __int128 const PB = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
-            auto const ld = [](__int128 v) { return static_cast<long double>(v); };
+            i128 const P2 = P[0] * P[0] + P[1] * P[1] + P[2] * P[2];
+            i128 const B2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
+            i128 const PB = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
+            auto const ld = [](i128 v) { return static_cast<long double>(v); };
             long double const Fv = ld(P2 - 8 * B2) / 2, G2 = 8 * ld(PB) * ld(PB);
             long double const Qv = q.wF * Fv * Fv + q.wG * G2;
             long double const c4 = static_cast<long double>(q.ceil) * q.ceil * q.ceil * q.ceil;
             q.ms[j] = static_cast<double>(std::sqrt(std::sqrt(Qv)));
+            if (q.bq > 0) {
+              // exact: 4 (wF F^2 + wG G^2) = wF (P^2 - 8 B^2)^2 + 32 wG (P.B)^2
+              i128 const d = P2 - 8 * B2;
+              q.bank[j] += q.Mq * (q.wF * d * d + 32 * q.wG * PB * PB);
+              i128 const k = q.bank[j] / q.Q4;
+              q.bank[j] -= k * q.Q4;
+              q.nq[j] = static_cast<std::int64_t>(k);
+              // take k e0 from the site's link energy (m2 / 2: each link shared by its two ends)
+              double const s2 = k > 0 && m2 > 0 ? 1.0 - static_cast<double>(k) * q.e0 /
+                                                            static_cast<double>(q.Mq) / (m2 / 2)
+                                                : 1.0;
+              q.sc[j] = std::sqrt(std::clamp(s2, 0.0, 1.0));
+              continue;
+            }
             if (Qv <= c4) {
               q.sc[j] = 1.0;
               continue;
@@ -1171,13 +1203,13 @@ struct AdaptiveLattice {
             continue;
           }
           if (q.iD > 0) {
-            __int128 mi = 0;
+            i128 mi = 0;
             for (int i = 0; i < 7; ++i) {
               auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
-              __int128 const a = q.p[7 * j + i], b = q.p[7 * jb + i];
-              mi += static_cast<__int128>(G::W[i]) * (a * a + b * b);
+              i128 const a = q.p[7 * j + i], b = q.p[7 * jb + i];
+              mi += static_cast<i128>(G::W[i]) * (a * a + b * b);
             }
-            __int128 const cc = static_cast<__int128>(32) * q.iC * q.iC;
+            i128 const cc = static_cast<i128>(32) * q.iC * q.iC;
             q.ks[j] = mi > cc ? _isqrt(cc * q.iD * q.iD / mi) : q.iD;
             continue;
           }
@@ -1241,8 +1273,10 @@ struct AdaptiveLattice {
           double const Q0 = Qs(V0, F0, n0);
           std::int64_t m = 0;
           if (E > 0)
-            m = q.Mq == 1
-                    ? std::max<std::int64_t>(1, static_cast<std::int64_t>(std::floor(E / q.e0)))
+            // at least one pair quantum per release with Mq 1, and in banked creation at any Mq
+            m = q.Mq == 1 || q.bq > 0
+                    ? std::max<std::int64_t>(1, static_cast<std::int64_t>(std::floor(
+                                                    E * static_cast<double>(q.Mq) / q.e0)))
                     : static_cast<std::int64_t>(std::floor(E * static_cast<double>(q.Mq) / q.e0));
           double const paid =
               std::min(q.rr * static_cast<double>(m) / static_cast<double>(q.Mq), std::max(E, 0.0));
