@@ -48,6 +48,8 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
     )
     Cp.x, Cp.nb = F.x, F.nb
     B0 = Cp.stats()["books"]
+    if a.sink and not free:
+        Cp.al.pair_sink(0, True)
     pkm = 0.0
     if free:
         for _ in range((ntot - nsep) // (5 * r)):
@@ -62,7 +64,8 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
         far=far,
         mid=mid,
         made=s["created"],
-        books=s["books"] / B0,
+        books=(s["books"] + Cp.al.pair_sunk(0)) / B0,
+        sunk=Cp.al.pair_sunk(0),
         lost=s["lost"] / B0,
         pk=pkm,
         drawn=Cp.al.pair_drawn(0),
@@ -91,6 +94,11 @@ def main():
     ap.add_argument("--bq", type=int, default=1)
     ap.add_argument("--Mq", type=int, default=1)
     ap.add_argument("--kc", action="store_true")
+    ap.add_argument(
+        "--sink",
+        action="store_true",
+        help="remove created pairs at once (absorption control)",
+    )
     ap.add_argument("--Qd0", type=int, default=80000000)
     ap.add_argument("--rf", type=float, default=0.5)
     ap.add_argument("--pairs", default="y:y,y:z")
@@ -109,7 +117,7 @@ def main():
     pk = run(r, a.aref, Qref, "y", "y", None, 0, a)["pk"]
     ceil = float(round(a.fc * pk))
     print(
-        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)}: ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
+        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)} sink {int(a.sink)}: ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
         f"ampf {a.aref:g}; {time.time() - t0:.0f}s",
         flush=True,
     )
@@ -135,8 +143,8 @@ def main():
                 f"singles lost {sl / f0['far']:.2e}, interaction lost {dE:.4e} ({dE / f0['far']:.3e} of out); "
                 f"pairs {f1['made']}; books {f1['books']:.6f} lost {f1['lost']:.1e}; {time.time() - t1:.0f}s\n"
                 f"    of free out: drawn {f1['drawn'] / f0['far']:.3e} = rest {f1['rest'] / f0['far']:.3e} + "
-                f"current K {f1['K'] / f0['far']:.3e} + unplaced {f1['lostE'] / f0['far']:.3e} + returned "
-                f"{(f1['drawn'] - f1['rest'] - f1['K'] - f1['lostE']) / f0['far']:.3e}; far deficit "
+                f"current K {f1['K'] / f0['far']:.3e} + sunk {f1['sunk'] / f0['far']:.3e} + unplaced {f1['lostE'] / f0['far']:.3e} + returned "
+                f"{(f1['drawn'] - f1['rest'] - f1['K'] - f1['sunk'] - f1['lostE']) / f0['far']:.3e}; far deficit "
                 f"{(f0['far'] - f1['far']) / f0['far']:.3e}",
                 flush=True,
             )

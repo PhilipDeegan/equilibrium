@@ -1657,6 +1657,18 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           },
           nb::arg("i"), nb::arg("eps"), nb::arg("Edn"))
       .def(
+          "pair_sink",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, bool on) {
+            lat.pair(cluster_at(lat, i)).sink = on;
+          },
+          nb::arg("i"), nb::arg("on"))
+      .def(
+          "pair_sunk",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            return lat.pair(cluster_at(lat, i)).sunk;
+          },
+          nb::arg("i"))
+      .def(
           "pair_drawn",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {
             return lat.pair(cluster_at(lat, i)).drawn;

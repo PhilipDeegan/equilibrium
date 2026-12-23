@@ -208,3 +208,20 @@ Below N_F ~ 1: focal shift onto the lens (38 at stop 15) and the stop's diffract
 Reading: on the substrate, Heisenberg's microscope comes out whole once the aperture is geometric: the position
 uncertainty is lambda / (2 sin eps) of the cone the lens re-phases, the momentum spread that cone's, the product fixed.
 The diamond (A -> lens base -> image) is the lens's; without the lens the route region is the Fresnel spindle.
+
+## Absorption control (set_pair + pair_sink: created pairs removed at once, energy into sunk; runs/sink_Mq256_kc.log,
+runs/nosink_Mq256_kc.log; r 4, 4:7, bq 1, Mq 256, kc). Far deficit (fraction of free out) and draw:
+| ampf | y:y sink | y:y no sink | y:z sink | y:z no sink | y:y drawn |
+|---|---|---|---|---|---|
+| 10 | 8.21e-3 | 5.62e-2 | 1.32e-2 | 6.67e-2 | 1.64e-2 |
+| 5 | 2.15e-3 | 7.07e-3 | 3.43e-3 | 1.08e-2 | 4.31e-3 |
+| 2.5 | 6.53e-4 | 9.49e-4 | 1.00e-3 | 1.43e-3 | 1.29e-3 |
+| 1.25 | 1.08e-4 | 1.10e-4 | 1.65e-4 | 1.74e-4 | 1.94e-4 |
+Sink: slope 4.05 (y:y), 4.08 (y:z) over the whole range: creation alone is exactly A^4. Its deficit is .500 x the draw
+at every amplitude (the far measure counts the p sector only, half a travelling pulse's energy): all drawn energy leaves
+the light, none comes back. Books with sink 1 +- 4e-5 (no stranded kc residue: sites are emptied).
+No sink: the created pairs' absorption is the rest: share of the deficit ~0 (1.25), 31 % (2.5), 70 % (5), 85 % (10);
+it is what steepened the slope (4.99 / 4.87). Crossed / parallel for creation alone: 1.61, 1.59, 1.53, 1.53 (the 4:7
+input through this meeting geometry).
+Low amplitude: at ampf 1.25 the site solve places little of a release (unplaced .45 of the draw with sink, every release
+at an empty site with V0 = 0); rest and far deficit still agree with the draw.

@@ -230,6 +230,10 @@ struct ClusterAnchors {
     // per-link inertia eps / Edn (pair_eps; empty: 1): p += curlT C / (2 W eps), energy eps W p^2
     // -> index sqrt(eps)
     std::vector<std::int64_t> eps;
+    // sink (pair_sink): pairs removed at their site as soon as made, their energy counted in sunk
+    // (absorption control)
+    bool sink = false;
+    double sunk = 0.0;
     std::int64_t Edn = 1;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
@@ -1117,7 +1121,7 @@ struct AdaptiveLattice {
     auto& q = pair(cl);
     using G = PairGeo;
     auto const L = cl.leaf_indices.size();
-    std::vector<double> lost(L), rest(L), drew(L);
+    std::vector<double> lost(L), rest(L), drew(L), sank(L);
     std::vector<std::int64_t> made(L);
     double const S = static_cast<double>(q.S);
     for (std::size_t step = 0; step < n_steps; ++step) {
@@ -1338,6 +1342,11 @@ struct AdaptiveLattice {
           rest[j] = paid;
           made[j] = m;
           q.ns[j] = n1;
+          if (q.sink && n1 > 0) {
+            sank[j] = Qs(Vf, F1, n1);
+            q.ns[j] = 0;
+            for (int c = 0; c < 3; ++c) q.V[3 * j + c] = 0, q.RV[3 * j + c] = 0;
+          }
         }
       });
       for (std::size_t j = 0; j < L; ++j) {
@@ -1345,6 +1354,8 @@ struct AdaptiveLattice {
         q.rest += rest[j];
         q.created += made[j];
         q.drawn += drew[j];
+        q.sunk += sank[j];
+        sank[j] = 0.0;
       }
       std::copy(q.pcs.begin(), q.pcs.end(), q.p.begin());
       for (std::size_t a = 0; a < q.screen.size(); ++a) {
