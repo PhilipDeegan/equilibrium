@@ -355,3 +355,22 @@ Converged in r to ~.02. Books 1 +- 6e-6.
    NEXT (discuss): graded onset (amplitude^4); 4:7 from the pair carrier's coupling to F vs G. Then rule constants as small-integer ratios ('t Hooft: integers in the RULE, not the counts).
    NEXT: polarization / counter-propagating ratios for (T-U)^2 vs (E.B)^2 analogue (EH constants); couple the field layer to
    the cell layer (content footprint as local stiffness -> refraction from structure); carried-exchange canal (discuss).
+
+## Handover summary (moved from agent.md, 2026-12-23)
+0. Field layer, coupled-pair rule (12-20..21; exp/2026/12/21/status.md). Rule: exp/2026/12/21/sitevec.py (site ceiling, pairs
+   with rest cost, site-vector current, exact books ~1e-5). C++ pair step: continuous AdaptiveLattice::set_pair/step_pair
+   (bindings src/eq/lattice.cpp), bit-exact vs sitevec.py; options Mq (pair quantum), band (soft knee, worse), seed,
+   iD (integer clip), kc (carried site-solve residue), wF/wG (invariant clip). Drivers: cpppair.py, cconverge.py (single
+   pulse light out vs r), pol.py (counter-propagating pulses by polarisation, --w), inv.py (site P/B diagnostics).
+   Where it stands:
+   - Magnitude clip (site |p|): light out f .8 .842 +- .002, f .4 .269 +- .004 (r 32, pooled over launch phase and
+     rounding variants; f .4 is rounding-state sensitive and still rising with r). A single pulse self-clips (EH: none), and
+     meetings rank parallel > crossed (reverse of EH 7:4): the clip argument was wrong.
+   - Invariant clip: site P (links) and B (triangles, integer normals) give F = (P^2 - 8B^2)/2, G^2 = 8(P.B)^2 (beta = 8
+     exactly in the limit). Single pulse G = 0, peak -> 0 as 1/sqrt r (transparent); parallel drives F, crossed G; 4:7
+     weights give the EH order (inputs, not derived); losses converged r 4 -> 8 to ~.02. Onset is still a threshold.
+   NEXT (discuss): graded onset (amplitude^4); 4:7 from the pair carrier (V couples to P only, cannot tell F from G);
+   rule constants as small-integer ratios ('t Hooft: integers in the RULE, not the counts); couple the field layer to the
+   cell layer (content footprint as local stiffness -> refraction from structure); carried-exchange canal.
+   Earlier on this line: 12-19 mover3d / pressure cycle, 12-20 crossing packets (ehlat.py: (T-U)^2 term = EH form), tokens,
+   Saha limit, finite-capacity carriers, counts/rounding floors (see those days' status.md).
