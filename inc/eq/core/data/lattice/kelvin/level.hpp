@@ -227,7 +227,9 @@ void set_finer_level(Levels<PatchData>& l, int const ln, std::vector<Box3> const
   damn::amr::Decompose<3> const in{
       .topology = l.topology,
       .weigh = [](int, std::vector<Box3> const& b) { return damn::amr::cell_weights(b); },
-      .patch_size = patch_cells,
+      .shape = {.largest = {static_cast<std::size_t>(patch_cells[0]),
+                            static_cast<std::size_t>(patch_cells[1]),
+                            static_cast<std::size_t>(patch_cells[2])}},
       .partition = "finest"};
   damn::amr::set_level(l.h, damn::amr::decompose_level(l.h, fine, boxes, in));
   auto const keys = damn::amr::kelvin::refined_keys(l[ln].keys, ratio);
@@ -253,14 +255,16 @@ void allocate(Levels<PatchData>& l, int const ln, auto&& make) {
 template <typename PatchData>
 void exchange(Levels<PatchData>& l, int const ln, std::vector<std::string> const& names) {
   auto& level = l[ln];
+  // the same resource on both sides; a named vector, since the copy holds the pairs by reference
+  auto const pairs = damn::amr::same_names(names);
   if (l.exec->mpi()) {
 #if EQ_KELVIN_LEVEL_MPI
-    damn::mpi::copy(damn::amr::fill_ghosts, level.neighbours, names, level.data);
+    damn::mpi::copy(damn::amr::fill_ghosts, level.neighbours, pairs, level.data);
 #else
     detail::no_mpi("exchange");
 #endif
   } else
-    damn::amr::copy(damn::amr::fill_ghosts, level.neighbours, names, level.data);
+    damn::amr::copy(damn::amr::fill_ghosts, level.neighbours, pairs, level.data);
 }
 
 template <typename PatchData>
