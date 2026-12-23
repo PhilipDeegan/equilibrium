@@ -224,6 +224,9 @@ struct ClusterAnchors {
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     double drawn = 0.0;  // link energy released by clip or bank (sum of E)
+    // screen: sites whose p and C are scaled by damp (0: zeroed) after every step (pair_screen)
+    std::vector<std::int32_t> screen;
+    std::vector<double> damp;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
     std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
@@ -1334,6 +1337,14 @@ struct AdaptiveLattice {
         q.drawn += drew[j];
       }
       std::copy(q.pcs.begin(), q.pcs.end(), q.p.begin());
+      for (std::size_t a = 0; a < q.screen.size(); ++a) {
+        auto const j = static_cast<std::size_t>(q.screen[a]);
+        double const f = q.damp[a];
+        for (std::size_t i = 7 * j; i < 7 * j + 7; ++i)
+          q.p[i] = 2 * std::llround(f * static_cast<double>(q.p[i]) / 2);
+        for (std::size_t t = 12 * j; t < 12 * j + 12; ++t)
+          q.C[t] = std::llround(f * static_cast<double>(q.C[t]));
+      }
       ++q.t;
     }
   }

@@ -94,3 +94,59 @@ lambda 16 at 1 lambda pulse: not the wrap (same in a 240 box) but the launch: ha
 So lambda >= 8: Gaussian-beam diffraction exactly, th w0 = lambda / (4 pi) (dx dk = 1/2). lambda 4 (2 cells): 17 % less
 spread, 11 % slower: lattice dispersion, the only place the cell shows. s_y < s_z (along the polarisation) 3-7 %:
 vector diffraction at w0 ~ lambda, lattice share unchecked.
+
+## Point to point (p2p.py, runs/p2p_d48.log): the route region between two sites, by reciprocity
+Box 160^3 (centred, [-n, n)), A x -24, B x +24 (d 48), steady drive on one y link, period 24 steps -> lambda 8.29 (A's
+phase beyond B); lock-in over 4 periods before any wrap; M = sum_links psi_A psi_B (Born sensitivity at B to a scatterer).
+First Fresnel zone half-width (phase advance pi off the axis, xz plane) vs the ellipsoid (foci A, B, a = (d + lambda/2)/2)
+and straight cones with the same middle width:
+| s from A | 4 | 8 | 12 | 16 | 20 | 24 | 28 | 32 | 36 | 40 | 44 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| lattice | 6.86 | 8.26 | 9.18 | 9.81 | 10.15 | 10.24 | 10.12 | 9.74 | 9.09 | 8.16 | 6.78 |
+| ellipsoid | 6.54 | 8.05 | 9.05 | 9.70 | 10.07 | 10.19 | 10.07 | 9.70 | 9.05 | 8.05 | 6.54 |
+| cones | 1.70 | 3.40 | 5.09 | 6.79 | 8.49 | 10.19 | 8.49 | 6.79 | 5.09 | 3.40 | 1.70 |
+Lattice = ellipsoid to .5 % mid, 3-5 % next to the ends (source near field); symmetric A <-> B to .1. Cones excluded.
+(Rows at and beyond A, B are not the zone: the axis reference itself advances there.)
+Reading: the route region between two events is the curved spindle (Fresnel ellipsoid), width sqrt(lambda s (d - s) / d),
+rounded at the tips (opening ~ sqrt(s), no cone angle at the events). The microscope's straight double cone needs the
+aperture / lens: it is the lens that turns the spindle into cones, with the angle the aperture's. On the substrate,
+for lambda >= 4 cells, the route uncertainty is exactly wave optics; Kelvin cell diamonds do not show.
+
+## Aperture (p2p.py --R; pair_screen: sites zeroed every step, 2 thick at x = 0, -1; runs/p2p_d48_R*.log)
+Hole radius R in the mid-plane, A, B at -+24 (L = 24 to the hole), lambda 8.3. Phase-zone half-width / |M| half-max
+half-width (2-unit grid) at s from A:
+| s | 4 | 8 | 12 | 16 | 20 | 28 | 32 | 36 | 40 | 44 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| no screen | 6.9/10 | 8.3/14 | 9.2/18 | 9.8/20 | 10.2/22 | 10.1/22 | 9.7/20 | 9.1/18 | 8.2/12 | 6.8/8 |
+| R 4 | 6.5/8 | 7.3/10 | 7.5/10 | 7.2/8 | 6.2/4 | 6.2/4 | 6.8/6 | 7.2/10 | 7.1/10 | 6.3/8 |
+| R 8 | 6.7/6 | 8.0/8 | 9.1/6 | 9.8/4 | 10.0/6 | 10.3/8 | 10.1/4 | 8.9/6 | 7.7/6 | 6.4/6 |
+| R 20 | 8.0/10 | 8.8/24 | 8.7/22 | 9.7/4 | 11.0/18 | 11.0/20 | 9.9/4 | 8.3/22 | 8.8/24 | 7.9/8 |
+Not clean: the zeroed screen reflects (A's wavelength beyond B reads 8.3 -> 9.0 at R 4: standing waves), and |M| is
+noisy with interference. Readable: R 4 (hole ~ lambda) pinches the region at the hole (|M| 4 there, 8-10 at the ends:
+an hourglass, waist at the hole = the hole re-radiating as a point, not cones from A); R 20 (> zone width 10) leaves
+the spindle about as it was.
+Why no aperture-angle cones: cones with the aperture's angle are geometric, Fresnel number R^2 / (lambda L) >> 1, but then
+the hole is wider than the first zone and does not constrain the routes; for R inside the zone (N_F < 1) the hole
+diffracts (angle ~ lambda / R). Heisenberg's double cone at the aperture angle needs the LENS: it re-phases all routes
+through the aperture so they arrive together (many Fresnel zones in phase). Without one the outer zones cancel.
+Next: absorbing (graded) screen; transmitted angular spread vs R across N_F .2..4 (diffraction lambda / R -> geometric
+R / L crossover); a lens = local stiffness in the pair step (the field-to-cell coupling item: refraction from structure).
+
+## Aperture angle (aperture.py, runs/aperture_L48.log): absorbing screen (pair_screen: p, C scaled each step,
+sin^2 ramp to .5 over |x| <= 4, hole r < R undamped), y-link point source at L 48, lambda 8.29; theta50 = angle holding
+half the transmitted power (angular spectrum on the plane x 8):
+| R | N_F | lattice | Kirchhoff (scalar, thin) | diffraction 1.6/(kR) | geometric atan(R/L) (/sqrt 2) |
+|---|---|---|---|---|---|
+| none | - | 28.5 | 46.1 | | |
+| 6 | .09 | 23.9 | 20.3 | 20.2 | 7.1 (5.0) |
+| 9 | .20 | 15.0 | 12.7 | 13.4 | 10.6 (7.5) |
+| 14 | .49 | 9.4 | 9.4 | 8.6 | 16.3 (11.5) |
+| 20 | 1.0 | 10.8 | 12.7 | 6.1 | 22.6 (16.0) |
+| 28 | 2.0 | 15.3 | 18.4 | 4.3 | 30.3 (21.4) |
+| 40 | 4.0 | 22.2 | 25.3 | 3.0 | 39.8 (28.1) |
+The crossover: below N_F ~ .5 the spread falls as lambda / R (diffraction), above it grows with the aperture's angle,
+minimum at N_F ~ .5 (9.4 deg, lattice = Kirchhoff). Lattice 2-4 deg under Kirchhoff at large R and 28.5 vs 46 with no
+screen: the source is a y dipole (no radiation along y) where Kirchhoff is scalar and isotropic; both sit under the
+uniform-cone half power (intensity falls across the hole: 1/r^2, obliquity, dipole). The screen no longer reflects
+visibly (smooth trend). Reading: above N_F ~ 1 the passed light's directions are the aperture's cone (the momentum
+side of the microscope, dp ~ (h / lambda) sin eps); the position side (dx ~ lambda / (2 sin eps)) needs the lens.

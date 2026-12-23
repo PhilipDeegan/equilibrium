@@ -1619,6 +1619,29 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           },
           nb::arg("i"))
       .def(
+          "pair_add_p",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::size_t j, std::size_t link,
+              std::int64_t v) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (link >= 7 || 7 * j + link >= q.p.size())
+              throw std::runtime_error("pair_add_p: j or link out of range");
+            q.p[7 * j + link] += v;
+          },
+          nb::arg("i"), nb::arg("j"), nb::arg("link"), nb::arg("v"))
+      .def(
+          "pair_screen",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I32_C js, F64_1D f) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (f.size() != js.size())
+              throw std::runtime_error("pair_screen: js and f differ in size");
+            q.screen.assign(js.data(), js.data() + js.size());
+            q.damp.assign(f.data(), f.data() + f.size());
+            for (auto const j : q.screen)
+              if (j < 0 || static_cast<std::size_t>(j) >= q.ns.size())
+                throw std::runtime_error("pair_screen: site out of range");
+          },
+          nb::arg("i"), nb::arg("js"), nb::arg("f"))
+      .def(
           "pair_drawn",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {
             return lat.pair(cluster_at(lat, i)).drawn;
