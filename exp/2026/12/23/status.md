@@ -225,3 +225,18 @@ it is what steepened the slope (4.99 / 4.87). Crossed / parallel for creation al
 input through this meeting geometry).
 Low amplitude: at ampf 1.25 the site solve places little of a release (unplaced .45 of the draw with sink, every release
 at an empty site with V0 = 0); rest and far deficit still agree with the draw.
+
+## Pair carrier, step 2: the current V alone in uniform fields (carrier.py; runs/carrier_Mq65536.log)
+Periodic box 2 x 4^3, pairs seeded uniformly (ns 64 / site), no creation (free ceil, bq 0); uniform p from E
+(p_i = A LV_i . e), uniform C from B (C_t = A NT_t . b, |b| = |e| / sqrt 8 so P^2 = 8 B^2 for the mixed cases):
+E only, B only, E || B (G != 0, F = 0), E | B (F != 0, G = 0); A 100..800.
+- B only: carrier energy K = 0 exactly; B is untouched (H constant, books 1 exactly). V does not see B at all.
+- E present: plasma oscillation, the E energy goes into the current and back (Kmax ~ .96 of E's energy, the same at
+  every A). Kmax ~ A^2.00 +- .01: linear, no fourth-order term (c_F = c_G = 0).
+- E || B and E | B give identical K at every A (B adds only its own constant energy): V cannot tell F from G even at
+  second order.
+- Mq 1 at ns 64 is unstable (plasma frequency above the step's limit); Mq 4096 and 65536 agree.
+Reading: the carrier is a cold free current driven by P alone, with no force from B: not spin 0 either (scalar QED's
+7:1 comes from the carriers' orbital response to B). Any F/G ratio now comes only from the bank's input weights. A
+carrier that derives one needs (a) a force from B on V (orbital) and (b) a moment coupled to B (spin), and (c) a
+nonlinear response: here creation is the only nonlinearity.
