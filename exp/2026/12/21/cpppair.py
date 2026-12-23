@@ -25,11 +25,14 @@ class CppPair:
         wF=0,
         wG=0,
         bq=0,
+        Tz=None,
     ):
         self.nx, self.T = nx, T
+        Tz = T if Tz is None else Tz
+        self.Tz = Tz
         al = _lat.continuous.AdaptiveLattice()
         _lat.continuous.build_bcc_box_periodic(
-            al[0], 2 * nx, 2 * T, 2 * T, d1=np.sqrt(3.0)
+            al[0], 2 * nx, 2 * T, 2 * Tz, d1=np.sqrt(3.0)
         )
         al.rebuild(0)
         al.set_n_threads(n_threads)
@@ -53,7 +56,7 @@ class CppPair:
         pos = np.rint(np.array(al[0].leaf_pos)).astype(int)
         x = np.mod(pos[:, 0], 2 * nx)
         y = np.mod(pos[:, 1], 2 * T)
-        z = np.mod(pos[:, 2], 2 * T)
+        z = np.mod(pos[:, 2], 2 * Tz)
         self.s = x & 1
         self.ix, self.iy, self.iz = x >> 1, y >> 1, z >> 1
         self.N = len(pos)

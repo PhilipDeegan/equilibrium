@@ -170,3 +170,41 @@ polarisation) and .49-.51 (along it) x lambda / sin eps at every R: Airy .514, H
 the along/across split is the high-aperture vector elongation along the polarisation. Caveat: the focal shift kept
 sin eps within .555-.606, so this fixes the constant, not yet the 1 / sin eps scaling. Next: a wider range of sin eps
 at high N_F (bigger box or fixed lens with a stop, focus re-found), and Delta x Delta p together on one run.
+
+## Fixed lens + stop (lensstop.py, runs/lensstop_L48.log): R 32 lens, stop Ra in front, source 33 from the stop
+| stop | N_F stop | focus x | sin eps obj | dx obj (M = focus / L) sin / lambda z / y | image-side sin | image FWHM sin / lambda z / y | theta50 in, sin / sin eps |
+|---|---|---|---|---|---|---|---|
+| 8 | .23 | 16 | .236 | .74 / .71 | .447 | .47 / .45 | 16.2, 1.19 |
+| 12 | .53 | 18 | .342 | .72 / .82 | .555 | .44 / .50 | 12.3, .63 |
+| 16 | .94 | 30 | .436 | .59 / .65 | .471 | .40 / .44 | 12.7, .50 |
+| 24 | 2.1 | 38 | .588 | .53 / .61 | .534 | .38 / .44 | 20.3, .59 |
+| 32 | 3.7 | 42 | .696 | .57 / .65 | .606 | .44 / .50 | 26.3, .64 |
+Slopes vs sin eps obj: dx -1.31 (z) -1.17 (y), sin theta50 +.47. Not the clean Heisenberg scaling: at these Fresnel
+numbers (.2-3.7) the focus shifts onto the lens as the stop closes (16 -> 42), so the object-side magnification is not
+an image's, and below N_F ~ .5 the entering spread is the stop's diffraction (sin theta50 / sin eps 1.19 at stop 8).
+What holds at every stop: the spot is .38-.47 (across) / .44-.50 (along) x lambda / sin eps of the cone actually
+converging on it (image side) -- the position side is the converging cone's, whatever sets that cone.
+For the scaling: N_F >> 1, i.e. R ~ 100 at z ~ 100: 2D (thin z, z-link source radiating isotropically in the xy plane,
+cylindrical lens), N_F to ~12 in 640^2 x 4 (~.4M sites).
+
+## Microscope in 2D (lens2d.py, runs/lens2d_L200.log): thin z, z-link source at -200, slit stop Ra at x -40..-36
+(4 before the lens face), cylindrical GRIN lens |x| <= 32, f 100, n0 1.78, lambda 8.29, box 480 x 320 x 4 (154k sites)
+| stop | N_F | focus x | sin eps obj | dx obj sin / lambda | sin theta50 / sin eps |
+|---|---|---|---|---|---|
+| 15 | .17 | 38 | .091 | .664 | 1.14 |
+| 20 | .29 | 60 | .121 | .598 | .64 |
+| 25 | .46 | 102 | .151 | .516 | .34 |
+| 30 | .66 | 114 | .180 | .517 | .43 |
+| 40 | 1.2 | 156 | .237 | .479 | .44 |
+| 50 | 1.8 | 190 | .292 | .453 | .53 |
+| 60 | 2.7 | 194 | .344 | .445 | .53 |
+| 80 | 4.7 | 190 | .438 | .436 | .53 |
+| 100 | 7.4 | 190 | .521 | .482 | .50 |
+From N_F ~ 2 on the focus stays at the image (190-194, geometric ~200) and both halves follow the aperture:
+dx = .44-.48 lambda / sin eps (slit sinc^2 .443, Heisenberg .5), sin theta50 = .50-.53 sin eps (geometric .5);
+slopes over stops 50-80: dx -1.10, sin theta50 +1.00 (with 100: -.92, +.90; the widest stop reaches the lens's
+profile edge). Product dx sin(theta50) / lambda = .232-.242 at every N_F >= 1.8: dx dp = .24 h, constant.
+Below N_F ~ 1: focal shift onto the lens (38 at stop 15) and the stop's diffraction (theta50 above the cone at 15).
+Reading: on the substrate, Heisenberg's microscope comes out whole once the aperture is geometric: the position
+uncertainty is lambda / (2 sin eps) of the cone the lens re-phases, the momentum spread that cone's, the product fixed.
+The diamond (A -> lens base -> image) is the lens's; without the lens the route region is the Fresnel spindle.
