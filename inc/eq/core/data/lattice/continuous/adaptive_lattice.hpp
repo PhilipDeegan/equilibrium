@@ -234,6 +234,9 @@ struct ClusterAnchors {
     // (absorption control)
     bool sink = false;
     double sunk = 0.0;
+    // force from B on the current (pair_lorentz, 0: off): after each kick V turns about b = B / qB
+    // (B the site's triangle vector), implicit midpoint (Boris), |V| kept: B does no work
+    double qB = 0.0;
     std::int64_t Edn = 1;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
@@ -1140,8 +1143,38 @@ struct AdaptiveLattice {
             std::int64_t const both = q.p[7 * j + i] + q.p[7 * jb + i];
             for (int c = 0; c < 3; ++c) Fi[c] += G::W[i] * G::LV[i][c] * both;
           }
-          for (int c = 0; c < 3; ++c)
-            q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], q.Qi * q.Mq, q.RV[3 * j + c]);
+          if (q.qB <= 0)
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], q.Qi * q.Mq, q.RV[3 * j + c]);
+          else {
+            // Boris: half kick, turn about B, half kick (time-centred; a full kick then a turn
+            // drifts)
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
+            double t[3] = {0, 0, 0};
+            for (int tr = 0; tr < 12; ++tr)
+              for (int c = 0; c < 3; ++c)
+                t[c] += static_cast<double>(G::NT[tr][c] * q.C[12 * j + tr]) / (2 * q.qB);
+            double const t2 = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
+            if (t2 > 0) {
+              double v[3], w[3], u[3];
+              for (int c = 0; c < 3; ++c) v[c] = static_cast<double>(q.V[3 * j + c]);
+              auto const cross = [](double const* a, double const* b, double* o) {
+                o[0] = a[1] * b[2] - a[2] * b[1];
+                o[1] = a[2] * b[0] - a[0] * b[2];
+                o[2] = a[0] * b[1] - a[1] * b[0];
+              };
+              cross(v, t, w);
+              for (int c = 0; c < 3; ++c) w[c] += v[c];
+              double sv[3];
+              for (int c = 0; c < 3; ++c) sv[c] = 2 * t[c] / (1 + t2);
+              cross(w, sv, u);
+              for (int c = 0; c < 3; ++c)
+                q.V[3 * j + c] = static_cast<std::int64_t>(std::nearbyint(v[c] + u[c]));
+            }
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
+          }
         }
       });
       _par(L, [&](std::size_t lo, std::size_t hi) {

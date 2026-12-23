@@ -233,10 +233,33 @@ E only, B only, E || B (G != 0, F = 0), E | B (F != 0, G = 0); A 100..800.
 - B only: carrier energy K = 0 exactly; B is untouched (H constant, books 1 exactly). V does not see B at all.
 - E present: plasma oscillation, the E energy goes into the current and back (Kmax ~ .96 of E's energy, the same at
   every A). Kmax ~ A^2.00 +- .01: linear, no fourth-order term (c_F = c_G = 0).
-- E || B and E | B give identical K at every A (B adds only its own constant energy): V cannot tell F from G even at
-  second order.
+- E || B and E | B give identical K at every A: V cannot tell F from G even at second order. (Correction, same day:
+  carrier.py had LV's axis links at length 1 and NT rows 4-7 negated; the E | B case then had site B = 0 and the
+  uniform p was not curl-free. V's update has no B in it, so the conclusion stands; the rerun below uses the
+  C++ tables: P = 64 A e, B = 8 A b.)
 - Mq 1 at ns 64 is unstable (plasma frequency above the step's limit); Mq 4096 and 65536 agree.
 Reading: the carrier is a cold free current driven by P alone, with no force from B: not spin 0 either (scalar QED's
 7:1 comes from the carriers' orbital response to B). Any F/G ratio now comes only from the bank's input weights. A
 carrier that derives one needs (a) a force from B on V (orbital) and (b) a moment coupled to B (spin), and (c) a
 nonlinear response: here creation is the only nonlinearity.
+
+## Pair carrier, step 3: a force from B on the current (pair_lorentz qB; carrier.py --qB; runs/carrier_qB2e5.log)
+After each kick V turns about b = B / qB (B the site's triangle vector), implicit midpoint (Boris), |V| kept. A full
+kick then a turn drifts (books 1.16 at A 100, qB 2e5; 7e2 at A 800): the kick is split, half / turn / half (only
+when qB > 0, so the free path is bit-exact as before). Uniform fields, ns 64, Mq 65536, 800 steps, books 1 +- .5 %.
+1 - Kbar / Kbar(qB 0) (carrier energy held back by the turn), A 100 .. 1600:
+| case | site fields | A 400 | A 800 | A 1600 |
+|---|---|---|---|---|
+| E only | F > 0, G 0 | 0 | 0 | 0 |
+| B only | F < 0, G 0 | (K 0) | | |
+| E perp B, 2x B | F < 0, G 0 | .035 | .113 | .349 |
+| E perp B null | F 0, G 0 | .017 | .029 | .117 |
+| E par B, P^2 = 8 B^2 | F 0, G only | 0 | 0 | 0 |
+(A 100-200 within the window's phase noise, +- .007.) This is the cold magnetised plasma: the turn holds the current
+back along E by ~ wc^2 / (wp^2 + wc^2), wc ~ B_perp ~ A: an energy term ~ E^2 B_perp^2 at fourth order, saturating at
+large A. Doubling B_perp: ~4x at A 800 (.113 / .029).
+Reading: the carrier now tells geometries apart, but by E^2 B_perp^2 = E^2 B^2 - (E.B)^2, not by F and G: G only
+(E || B) gives nothing, and a null field (F = G = 0, a lone plane wave's) gives a response. That is the response of
+carriers at rest in the substrate's frame; EH's form depends on F and G alone (no frame), and a single plane wave
+sees nothing. A frame-free F / G ratio cannot come from carriers at rest: it would come from what creation banks
+(the bank is in F and G by construction, the weights are inputs), or from carriers with no rest state.
