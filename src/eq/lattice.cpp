@@ -1664,7 +1664,7 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("on"))
       .def(
           "pair_lorentz",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, double qB) {
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::int64_t qB) {
             if (qB < 0) throw std::invalid_argument("pair_lorentz: qB >= 0 (0: off)");
             lat.pair(cluster_at(lat, i)).qB = qB;
           },

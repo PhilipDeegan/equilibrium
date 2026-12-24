@@ -234,9 +234,11 @@ struct ClusterAnchors {
     // (absorption control)
     bool sink = false;
     double sunk = 0.0;
-    // force from B on the current (pair_lorentz, 0: off): after each kick V turns about b = B / qB
-    // (B the site's triangle vector), implicit midpoint (Boris), |V| kept: B does no work
-    double qB = 0.0;
+    // force from B on the current (pair_lorentz, 0: off): between two half kicks V turns about B /
+    // qB (B the site's triangle vector), implicit midpoint (Boris) in exact integers: dV = 2 (2 qB
+    // v x B + (v x B) x B) / (4 qB^2 + B^2), v and dV in the kicks' fine unit (V + RV / 2 Qi Mq),
+    // dV carried in RV like the kicks (no doubles; the floor is the kicks')
+    std::int64_t qB = 0;
     std::int64_t Edn = 1;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
@@ -985,6 +987,11 @@ struct AdaptiveLattice {
     R = t - k * q;
     return k;
   }
+  static i128 _fdiv128(i128 a, i128 b) {
+    i128 q = a / b;
+    if ((a % b != 0) && ((a < 0) != (b < 0))) --q;
+    return q;
+  }
   static std::int64_t _isqrt(i128 n) {
     auto x = static_cast<std::int64_t>(std::sqrt(static_cast<long double>(n)));
     while (static_cast<i128>(x) * x > n) --x;
@@ -1151,26 +1158,32 @@ struct AdaptiveLattice {
             // drifts)
             for (int c = 0; c < 3; ++c)
               q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
-            double t[3] = {0, 0, 0};
-            for (int tr = 0; tr < 12; ++tr)
-              for (int c = 0; c < 3; ++c)
-                t[c] += static_cast<double>(G::NT[tr][c] * q.C[12 * j + tr]) / (2 * q.qB);
-            double const t2 = t[0] * t[0] + t[1] * t[1] + t[2] * t[2];
-            if (t2 > 0) {
-              double v[3], w[3], u[3];
-              for (int c = 0; c < 3; ++c) v[c] = static_cast<double>(q.V[3 * j + c]);
-              auto const cross = [](double const* a, double const* b, double* o) {
-                o[0] = a[1] * b[2] - a[2] * b[1];
-                o[1] = a[2] * b[0] - a[0] * b[2];
-                o[2] = a[0] * b[1] - a[1] * b[0];
-              };
-              cross(v, t, w);
-              for (int c = 0; c < 3; ++c) w[c] += v[c];
-              double sv[3];
-              for (int c = 0; c < 3; ++c) sv[c] = 2 * t[c] / (1 + t2);
-              cross(w, sv, u);
-              for (int c = 0; c < 3; ++c)
-                q.V[3 * j + c] = static_cast<std::int64_t>(std::nearbyint(v[c] + u[c]));
+            {
+              i128 const U = 2 * static_cast<i128>(q.Qi) * q.Mq, Q = q.qB;
+              i128 b[3] = {0, 0, 0};
+              for (int tr = 0; tr < 12; ++tr)
+                for (int c = 0; c < 3; ++c)
+                  b[c] += G::NT[tr][c] * static_cast<i128>(q.C[12 * j + tr]);
+              i128 const B2 = b[0] * b[0] + b[1] * b[1] + b[2] * b[2];
+              if (B2 > 0) {
+                i128 v[3], vb[3], vbb[3];
+                for (int c = 0; c < 3; ++c) v[c] = q.V[3 * j + c] * U + q.RV[3 * j + c];
+                auto const cross = [](i128 const* x, i128 const* y, i128* o) {
+                  o[0] = x[1] * y[2] - x[2] * y[1];
+                  o[1] = x[2] * y[0] - x[0] * y[2];
+                  o[2] = x[0] * y[1] - x[1] * y[0];
+                };
+                cross(v, b, vb);
+                cross(vb, b, vbb);
+                i128 const D = 4 * Q * Q + B2;
+                for (int c = 0; c < 3; ++c) {
+                  i128 const N = 2 * (2 * Q * vb[c] + vbb[c]);
+                  i128 const t = _fdiv128(N + _fdiv128(D, 2), D) + q.RV[3 * j + c];
+                  i128 const k = _fdiv128(t + U / 2, U);
+                  q.RV[3 * j + c] = static_cast<std::int64_t>(t - k * U);
+                  q.V[3 * j + c] += static_cast<std::int64_t>(k);
+                }
+              }
             }
             for (int c = 0; c < 3; ++c)
               q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);

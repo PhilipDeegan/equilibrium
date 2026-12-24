@@ -43,7 +43,7 @@ def main():
     t0 = time.time()
     ref = bank.run(r, a.aref, int(round(a.Qd0 * a.aref)) * r * r, "y", "y", None, 0, a)
     ceil = float(round(a.fc * ref["pk"]))
-    a.qB = ref["pkB"] / (2 * a.tq) if a.tq > 0 else 0.0
+    a.qB = int(round(ref["pkB"] / (2 * a.tq))) if a.tq > 0 else 0
     print(
         f"lone r {r} w {a.wF}:{a.wG} Mq {a.Mq} kc 1 tq {a.tq:g} (qB {a.qB:.4g}): ceil {ceil:.0f}; pairs from a "
         f"{a.meet} meeting; {time.time() - t0:.0f}s",

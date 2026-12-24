@@ -296,3 +296,23 @@ identical to tq 0): the integer floor of the turn.
 Open: why parallel (meeting sites with P and B both present but |P x B| varying over the standing pattern) loses
 its absorption to the turn while crossed keeps it; whether the turn should round with a carried remainder like the
 kicks.
+
+### Integer turn (pair_lorentz qB int64): dV = 2 (2 qB v x B + (v x B) x B) / (4 qB^2 + B^2), exact i128, v and dV
+in the kicks' fine unit (V + RV / 2 Qi Mq), carried in RV. Uniform fields (carrier.py, qB 2e5): 1 - Kbar / Kbar0
+.036 / .115 / .349 at A 400 / 800 / 1600 (double turn .035 / .113 / .349). Meetings (Mq 256, tq 1; runs/floor_*):
+ampf 10 y:y / y:z 1.372e-2 / 4.958e-2 (double 1.357e-2 / 4.954e-2); ampf 2.5 now turns (y:y -13 %, y:z +7 % vs
+tq 0) where the double turn rounded to nothing. Books with the turn drift up 2-8e-4 (integer steps do not keep |V|).
+### Resolution scan: low-amplitude meetings are not converged in Mq (runs/floor_Mq{1024,4096}_tq{0,1}.log)
+Drawn energy (of free out), tq 0:
+| | Mq 256 | Mq 1024 | Mq 4096 |
+|---|---|---|---|
+| ampf 2.5 y:y | 1.29e-3 | 1.00e-3 | 8.4e-4 |
+| ampf 2.5 y:z | 2.01e-3 | 1.50e-3 | 1.32e-3 |
+| ampf 1.25 y:y | 1.94e-4 | 1.83e-4 | 1.76e-4 |
+| ampf 1.25 y:z | 3.4e-4 | 3.8e-5 | 1.1e-6 |
+The banked total does not depend on Mq (only the leftover under one quantum per site, smaller at finer Mq), so the
+draw should not fall. It does, and y:z at ampf 1.25 collapses (crossed / parallel 1.59 -> .19 -> .03). The A^4
+slopes and low-amplitude ratios above (all Mq 256, down to ampf 1.25) are therefore not resolution-independent at
+the low end; ampf 10 and 5 not yet checked at finer Mq. Suspect: the take, not the bank: a link is scaled by
+min(sc[j], sc[jf]), so when both ends draw in one step only the larger take applies and the other end's quanta
+(already debited from its bank) are lost; at fine Mq neighbours draw together far more often. To check directly.

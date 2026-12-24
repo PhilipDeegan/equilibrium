@@ -45,7 +45,7 @@ def site_PB(p, C):
 def run(a, A, e, b, n0, qB=0.0):
     Cp = CppPair(a.n, a.n, 1e18, 1, 0.0, n_threads=a.nt, Mq=a.Mq)
     if qB:
-        Cp.al.pair_lorentz(0, qB)
+        Cp.al.pair_lorentz(0, int(round(qB)))
     N = Cp.N
     p = np.tile(np.rint(A * LV @ e).astype(np.int64) * 2, (N, 1))
     C = np.tile(np.rint(A * NT @ b).astype(np.int64), (N, 1))

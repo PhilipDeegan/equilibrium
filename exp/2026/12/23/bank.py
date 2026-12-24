@@ -153,7 +153,7 @@ def main():
     ref = run(r, a.aref, Qref, "y", "y", None, 0, a)
     pk = ref["pk"]
     ceil = float(round(a.fc * pk))
-    a.qB = ref["pkB"] / (2 * a.tq) if a.tq > 0 else 0.0
+    a.qB = int(round(ref["pkB"] / (2 * a.tq))) if a.tq > 0 else 0
     print(
         f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)} sink {int(a.sink)} tq {a.tq:g} (qB {a.qB:.4g}): ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
         f"ampf {a.aref:g}; {time.time() - t0:.0f}s",
