@@ -316,3 +316,31 @@ slopes and low-amplitude ratios above (all Mq 256, down to ampf 1.25) are theref
 the low end; ampf 10 and 5 not yet checked at finer Mq. Suspect: the take, not the bank: a link is scaled by
 min(sc[j], sc[jf]), so when both ends draw in one step only the larger take applies and the other end's quanta
 (already debited from its bank) are lost; at fine Mq neighbours draw together far more often. To check directly.
+### The take, as an energy debt (runs/take_Mq{256,4096}{_sink,}.log; bank w 4:7, bq 1, kc, tq 0)
+Diagnosed (owed.py): the old take was an Rs p offset that cancelled when p changed sign, and min(sc) over a link's
+two ends dropped one end's take. Now a site's quanta become a debt (Mq units); each update the site's 14 link ends,
+largest W p^2 first, request one step of 2 toward zero where its exact cost W (p^2 - pc^2) - (p - pc) h / 2 is > 0
+and fits the debt left; a link whose both ends request takes up to two steps, the cost split between the ends.
+drawn / owed: 1.0000 at ampf 1.25 at every Mq; .945 (y:y) / .990 (y:z) at ampf 10 (one step per end per update
+leaves debt unpaid). Sink (creation alone), interaction lost of out:
+| ampf | Mq 256 y:y / y:z | Mq 4096 y:y / y:z | drawn ratio y:z / y:y (Mq 4096) |
+|---|---|---|---|
+| 10 | 6.79e-3 / 1.242e-2 | 6.79e-3 / 1.242e-2 | 1.82 |
+| 5 | 1.804e-3 / 3.163e-3 | 1.806e-3 / 3.165e-3 | 1.74 |
+| 2.5 | 4.53e-4 / 7.89e-4 | 4.55e-4 / 7.94e-4 | 1.75 |
+| 1.25 | 9.79e-5 / 1.69e-4 | 1.18e-4 / 1.95e-4 | 1.76 |
+Slopes 4.04 / 4.06 (Mq 256), 3.95 / 4.00 (Mq 4096). Converged in Mq to < .5 % at ampf >= 2.5, 20 % at 1.25 (was a
+factor 300 in y:z). Deficit .50 x the draw at every amplitude and Mq. The draw ratio returns the bank's 7 : 4 (the
+weights put in, so a consistency check of the take, which the old one failed at 1.53-1.61, not a result).
+At ampf <= 2.5 almost no pair completes (sunk ~ 0): the draw stays owed in the banks (unplaced ~ .5 x drawn).
+No sink (created pairs absorb), interaction lost of out:
+| ampf | Mq 256 y:y / y:z | Mq 4096 y:y / y:z |
+|---|---|---|
+| 10 | 3.73e-2 / 4.78e-2 | 3.76e-2 / 4.93e-2 |
+| 5 | 7.40e-3 / 1.28e-2 | 5.89e-3 / 1.20e-2 |
+| 2.5 | 1.79e-3 / 2.93e-3 | 6.81e-4 / 1.28e-3 |
+| 1.25 | 2.60e-4 / 4.15e-4 | 1.13e-4 / 1.93e-4 |
+Slopes 4.35 / 4.27 (Mq 256), 4.83 / 4.72 (Mq 4096). The pairs' own absorption (no sink - sink) at Mq 4096:
+3.1e-2 / 4.1e-3 / 2.3e-4 / ~0 from ampf 10 down; at Mq 256 it persists to 1.25 (1.6e-4): the carrier, not the take,
+is now what depends on Mq at the low end. A lone pulse now loses 8.5e-5 at ampf 10 (Mq 4096; 1.1e-3 at Mq 256,
+5.7e-7 under the old take): a finite pulse's F, G are not zero, and the debt pays what the old offset cancelled.

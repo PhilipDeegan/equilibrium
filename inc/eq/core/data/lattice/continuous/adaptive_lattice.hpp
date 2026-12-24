@@ -220,10 +220,19 @@ struct ClusterAnchors {
     std::int64_t bq = 0;
     i128 Q4 = 0;
     std::vector<i128> bank;
+    // the take (bq > 0): a site's spent quanta become a debt in energy x Mq (one quantum: e0 = 4
+    // iC), paid in whole p steps (2 toward zero) on its 14 link ends, largest first, when the debt
+    // covers a step; a link asked by both ends takes two steps, each end paying its own. Sign-free,
+    // exact: replaces the scale sc / Rs
+    std::vector<i128> debt;
+    std::vector<std::int8_t> reqF,
+        reqB;                      // 7 L: step asked by the link's owner / by its forward neighbour
     std::vector<std::int64_t> nq;  // L, quanta drawn this step
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
-    double drawn = 0.0;  // link energy released by clip or bank (sum of E)
+    double drawn = 0.0;
+    double banked = 0.0;  // quanta the bank spent (sum k): owed energy banked e0 / Mq  // link
+                          // energy released by clip or bank (sum of E)
     // screen: sites whose p and C are scaled by damp (0: zeroed) after every step (pair_screen)
     std::vector<std::int32_t> screen;
     std::vector<double> damp;
@@ -1040,6 +1049,7 @@ struct AdaptiveLattice {
       throw std::invalid_argument(
           "set_pair: bq >= 0; banked creation needs wF + wG > 0 and 1 <= ceil <= 1e9");
     q.bq = bq, q.bank.assign(L, 0), q.nq.assign(L, 0);
+    if (bq > 0) q.debt.assign(L, 0), q.reqF.assign(7 * L, 0), q.reqB.assign(7 * L, 0);
     if (bq > 0) {
       i128 const c = q.iC;
       q.Q4 = 4 * static_cast<i128>(bq) * c * c * c * c;
@@ -1242,11 +1252,36 @@ struct AdaptiveLattice {
               i128 const k = q.bank[j] / q.Q4;
               q.bank[j] -= k * q.Q4;
               q.nq[j] = static_cast<std::int64_t>(k);
-              // take k e0 from the site's link energy (m2 / 2: each link shared by its two ends)
-              double const s2 = k > 0 && m2 > 0 ? 1.0 - static_cast<double>(k) * q.e0 /
-                                                            static_cast<double>(q.Mq) / (m2 / 2)
-                                                : 1.0;
-              q.sc[j] = std::sqrt(std::clamp(s2, 0.0, 1.0));
+              q.debt[j] += k * 4 * static_cast<i128>(q.iC);
+              q.sc[j] = 1.0;
+              // ask for steps on the 14 link ends, largest link energy first, while the debt covers
+              // them
+              std::size_t la[14];
+              i128 le[14], lc[14];
+              for (int e = 0; e < 14; ++e) {
+                int const i = e % 7;
+                std::size_t const jl =
+                    e < 7 ? j : static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+                std::size_t const a = 7 * jl + static_cast<std::size_t>(i);
+                la[e] = a;
+                i128 const pv = q.p[a];
+                le[e] = G::W[i] * pv * pv;
+                i128 const pc = pv > 0 ? pv - 2 : (pv < 0 ? pv + 2 : 0);
+                auto const h = static_cast<i128>(std::llround(q.g[a]));
+                lc[e] = pv == 0 ? 0 : G::W[i] * (pv * pv - pc * pc) - (pv - pc) * h / 2;
+                (e < 7 ? q.reqF : q.reqB)[a] = 0;
+              }
+              int ord[14];
+              for (int e = 0; e < 14; ++e) ord[e] = e;
+              std::sort(ord, ord + 14, [&](int x, int y) { return le[x] > le[y]; });
+              i128 left = q.debt[j];
+              for (int o = 0; o < 14; ++o) {
+                int const e = ord[o];
+                i128 const c = q.Mq * lc[e];
+                if (lc[e] <= 0 || c > left) continue;
+                (e < 7 ? q.reqF : q.reqB)[la[e]] = 1;
+                left -= c;
+              }
               continue;
             }
             if (Qv <= c4) {
@@ -1293,7 +1328,11 @@ struct AdaptiveLattice {
             auto const jf = static_cast<std::size_t>(_nb(an, j, G::FWD[i]));
             std::size_t const a = 7 * j + static_cast<std::size_t>(i);
             double const pv = static_cast<double>(q.p[a]);
-            if (q.iD > 0) {
+            if (q.bq > 0) {
+              std::int64_t const n = q.reqF[a] + q.reqB[a];
+              std::int64_t const m = std::min<std::int64_t>(n, std::abs(q.p[a]) / 2);
+              q.pcs[a] = q.p[a] > 0 ? q.p[a] - 2 * m : q.p[a] + 2 * m;
+            } else if (q.iD > 0) {
               std::int64_t const k = std::min(q.ks[j], q.ks[jf]);
               q.pcs[a] = k < q.iD ? 2 * _carry(q.p[a] * k, 2 * q.iD, q.Rsi[a]) : q.p[a];
             } else if (double const s = std::min(q.sc[j], q.sc[jf]); s < 1.0) {
@@ -1309,6 +1348,23 @@ struct AdaptiveLattice {
             q.rel[a] = (w * (pv * pv) - pv * h / 2) - (w * (pcv * pcv) - pcv * h / 2);
           }
       });
+      if (q.bq > 0)
+        _par(L, [&](std::size_t lo, std::size_t hi) {
+          for (std::size_t j = lo; j < hi; ++j)
+            for (int e = 0; e < 14; ++e) {
+              int const i = e % 7;
+              std::size_t const jl =
+                  e < 7 ? j : static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              std::size_t const a = 7 * jl + static_cast<std::size_t>(i);
+              if (!(e < 7 ? q.reqF : q.reqB)[a]) continue;
+              i128 const pv = q.p[a], pc = q.pcs[a];
+              auto const h = static_cast<i128>(std::llround(q.g[a]));
+              i128 const rel = G::W[i] * (pv * pv - pc * pc) - (pv - pc) * h / 2;
+              i128 const half = _fdiv128(rel, 2);
+              i128 const pay = q.reqF[a] + q.reqB[a] == 2 ? (e < 7 ? rel - half : half) : rel;
+              q.debt[j] -= q.Mq * pay;
+            }
+        });
       _par(L, [&](std::size_t lo, std::size_t hi) {
         for (std::size_t j = lo; j < hi; ++j) {
           double F0[3], F1[3], dF[3];
@@ -1400,6 +1456,7 @@ struct AdaptiveLattice {
         q.rest += rest[j];
         q.created += made[j];
         q.drawn += drew[j];
+        if (q.bq > 0) q.banked += static_cast<double>(q.nq[j]);
         q.sunk += sank[j];
         sank[j] = 0.0;
       }

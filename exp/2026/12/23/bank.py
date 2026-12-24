@@ -94,6 +94,7 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a, seed_ns=None, ret=False):
         lost=s["lost"] / B0,
         pk=pkm,
         drawn=Cp.al.pair_drawn(0),
+        owed=Cp.al.pair_owed(0),
         rest=s["rest"],
         K=s["K"],
         lostE=s["lost"],

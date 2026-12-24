@@ -1670,6 +1670,13 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           },
           nb::arg("i"), nb::arg("qB"))
       .def(
+          "pair_owed",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            return q.banked * q.e0 / static_cast<double>(q.Mq);
+          },
+          nb::arg("i"))
+      .def(
           "pair_sunk",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {
             return lat.pair(cluster_at(lat, i)).sunk;
