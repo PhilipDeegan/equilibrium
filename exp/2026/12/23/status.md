@@ -344,3 +344,20 @@ Slopes 4.35 / 4.27 (Mq 256), 4.83 / 4.72 (Mq 4096). The pairs' own absorption (n
 3.1e-2 / 4.1e-3 / 2.3e-4 / ~0 from ampf 10 down; at Mq 256 it persists to 1.25 (1.6e-4): the carrier, not the take,
 is now what depends on Mq at the low end. A lone pulse now loses 8.5e-5 at ampf 10 (Mq 4096; 1.1e-3 at Mq 256,
 5.7e-7 under the old take): a finite pulse's F, G are not zero, and the debt pays what the old offset cancelled.
+### A lone pulse's loss was where the bank read B (single.py; runs/single_sink.log, runs/centre_*.log)
+A lone pulse lost 1.69e-4 / 8.5e-5 / 4.3e-5 of out at r 2 / 4 / 8 (ampf 10, Mq 4096, sink): ~ 1 / r, so the
+substrate's sampling, not a cost of the pulse. P and B along a lone pulse fit as one profile shifted by .32 cells
+(resid 1e-5, every r): the 12 triangles a site owns sit half a cell forward (B_z's centroid at (1/2, 1/2, 0)), and
+the bank read p at n + 1 against C at n + 1/2 (-+ .18 cells by travel direction). Now (exact, x 6): P from the links'
+both ends at n and n + 1; B from the 36 triangles the site is a vertex of (/ 3, centred on it); the turn takes the
+same B averaged over n -+ 1/2. Lone pulse max |F| / (P^2 / 2): .136 / .068 / .034 -> .009 / .0023 / .0008 (r 2 / 4
+/ 8, second order); singles lost 0 at every ampf and Mq (r 4). Uniform fields (carrier.py) unchanged. Meetings:
+| ampf | sink Mq 256 y:y / y:z | sink Mq 4096 | no sink Mq 256 | no sink Mq 4096 |
+|---|---|---|---|---|
+| 10 | 6.82e-3 / 1.245e-2 | 6.82e-3 / 1.245e-2 | 3.78e-2 / 4.63e-2 | 3.72e-2 / 4.99e-2 |
+| 5 | 1.81e-3 / 3.17e-3 | 1.81e-3 / 3.17e-3 | 7.28e-3 / 1.25e-2 | 6.02e-3 / 1.19e-2 |
+| 2.5 | 4.48e-4 / 7.90e-4 | 4.55e-4 / 7.95e-4 | 1.79e-3 / 2.80e-3 | 6.73e-4 / 1.26e-3 |
+| 1.25 | 9.81e-5 / 1.70e-4 | 1.23e-4 / 1.95e-4 | 2.83e-4 / 4.09e-4 | 1.21e-4 / 2.02e-4 |
+Slopes: sink 4.04 / 4.06 (Mq 256), 3.94 / 4.00 (4096); no sink 4.32 / 4.26, 4.80 / 4.71. Within ~1 % of the take
+runs: the meeting's F, G come from the crossing, not the offset; only the lone pulses' spurious part is gone.
+Cost: a step ~2x (an extra pass, 36 triangles per site).

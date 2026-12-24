@@ -244,13 +244,15 @@ struct ClusterAnchors {
     bool sink = false;
     double sunk = 0.0;
     // force from B on the current (pair_lorentz, 0: off): between two half kicks V turns about B /
-    // qB (B the site's triangle vector), implicit midpoint (Boris) in exact integers: dV = 2 (2 qB
-    // v x B + (v x B) x B) / (4 qB^2 + B^2), v and dV in the kicks' fine unit (V + RV / 2 Qi Mq),
-    // dV carried in RV like the kicks (no doubles; the floor is the kicks')
+    // qB (B from the 36 triangles the site is a vertex of, at n), implicit midpoint (Boris) in
+    // exact integers: dV = 2 (2 qB v x B + (v x B) x B) / (4 qB^2 + B^2), v and dV in the kicks'
+    // fine unit (V + RV / 2 Qi Mq), dV carried in RV like the kicks (no doubles; the floor is the
+    // kicks')
     std::int64_t qB = 0;
     std::int64_t Edn = 1;
     std::int64_t created = 0, t = 0;
     std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
+    std::vector<std::int64_t> po, Co;  // p at n (bank, centred P) and C at n - 1/2 (turn), per step
     std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
     std::vector<std::int64_t> pcs, ks, Rsi;
   } pair;
@@ -983,6 +985,11 @@ struct AdaptiveLattice {
     static constexpr int LEG_S[12][3] = {{1, 1, -1},  {1, 1, -1},  {1, 1, -1},  {1, 1, -1},
                                          {-1, 1, -1}, {-1, 1, -1}, {1, -1, -1}, {1, -1, -1},
                                          {-1, 1, -1}, {-1, 1, -1}, {1, -1, -1}, {1, -1, -1}};
+    // the three sites whose triangle t has this site as a vertex (-1: itself): a site's B from all
+    // 36 is centred on it
+    static constexpr int VNB[12][3] = {{-1, 3, 8},  {-1, 2, 8},  {-1, 1, 8},  {-1, 0, 8},
+                                       {-1, 5, 10}, {-1, 4, 10}, {-1, 1, 10}, {-1, 0, 10},
+                                       {-1, 6, 12}, {-1, 4, 12}, {-1, 2, 12}, {-1, 0, 12}};
   };
 
   static std::int64_t _fdiv(std::int64_t a, std::int64_t b) {
@@ -1052,7 +1059,7 @@ struct AdaptiveLattice {
     if (bq > 0) q.debt.assign(L, 0), q.reqF.assign(7 * L, 0), q.reqB.assign(7 * L, 0);
     if (bq > 0) {
       i128 const c = q.iC;
-      q.Q4 = 4 * static_cast<i128>(bq) * c * c * c * c;
+      q.Q4 = 4 * 36 * 36 * static_cast<i128>(bq) * c * c * c * c;  // the bank's P, B are x 6
     }
     if (seed != 0)
       for (std::size_t a = 0; a < q.Rs.size(); ++a) {
@@ -1080,6 +1087,19 @@ struct AdaptiveLattice {
       for (int c = 0; c < 3; ++c) f[c] = f[c] + static_cast<double>(G::W[i] * G::LV[i][c]) * both;
     }
     for (int c = 0; c < 3; ++c) out[c] = f[c];
+  }
+  // 3 x the site's B: NT C over the 36 triangles the site is a vertex of
+  static void _pair_B3(anchor::ClusterAnchors const& an, std::int64_t const* C, std::size_t j,
+                       i128* b) {
+    using G = PairGeo;
+    b[0] = b[1] = b[2] = 0;
+    for (int t = 0; t < 12; ++t) {
+      i128 ct = 0;
+      for (int v = 0; v < 3; ++v)
+        ct += C[12 * static_cast<std::size_t>(_nb(an, j, G::VNB[t][v])) +
+                static_cast<std::size_t>(t)];
+      for (int c = 0; c < 3; ++c) b[c] += G::NT[t][c] * ct;
+    }
   }
   std::int64_t _pair_curlT(anchor::ClusterAnchors const& an, std::vector<std::int64_t> const& C,
                            std::size_t j, int i) const {
@@ -1144,16 +1164,23 @@ struct AdaptiveLattice {
     std::vector<double> lost(L), rest(L), drew(L), sank(L);
     std::vector<std::int64_t> made(L);
     double const S = static_cast<double>(q.S);
+    bool const keepC = q.qB > 0, keepp = q.wF + q.wG > 0;
+    if (keepC) q.Co.resize(12 * L);
+    if (keepp) q.po.resize(7 * L);
     for (std::size_t step = 0; step < n_steps; ++step) {
       _par(L, [&](std::size_t lo, std::size_t hi) {
-        for (std::size_t j = lo; j < hi; ++j) {
+        for (std::size_t j = lo; j < hi; ++j)
           for (int t = 0; t < 12; ++t) {
             std::int64_t cp = 0;
             for (int e = 0; e < 3; ++e)
               cp += G::LEG_S[t][e] *
                     q.p[7 * static_cast<std::size_t>(_nb(an, j, G::LEG_F[t][e])) + G::LEG_I[t][e]];
+            if (keepC) q.Co[12 * j + t] = q.C[12 * j + t];
             q.C[12 * j + t] += _carry(-cp, 2, q.Rc[12 * j + t]);
           }
+      });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j) {
           std::int64_t Fi[3] = {0, 0, 0};
           for (int i = 0; i < 7; ++i) {
             auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
@@ -1169,11 +1196,14 @@ struct AdaptiveLattice {
             for (int c = 0; c < 3; ++c)
               q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
             {
-              i128 const U = 2 * static_cast<i128>(q.Qi) * q.Mq, Q = q.qB;
-              i128 b[3] = {0, 0, 0};
-              for (int tr = 0; tr < 12; ++tr)
-                for (int c = 0; c < 3; ++c)
-                  b[c] += G::NT[tr][c] * static_cast<i128>(q.C[12 * j + tr]);
+              // B at the kick's site and time, x 6 (exact): the 36 triangles the site is a vertex
+              // of (x 3) at n - 1/2 and n + 1/2 (x 2); Q x 6 to match (the turn is degree 0 in Q,
+              // B)
+              i128 const U = 2 * static_cast<i128>(q.Qi) * q.Mq, Q = 6 * static_cast<i128>(q.qB);
+              i128 b[3], bo[3];
+              _pair_B3(an, q.C.data(), j, b);
+              _pair_B3(an, q.Co.data(), j, bo);
+              for (int c = 0; c < 3; ++c) b[c] += bo[c];
               i128 const B2 = b[0] * b[0] + b[1] * b[1] + b[2] * b[2];
               if (B2 > 0) {
                 i128 v[3], vb[3], vbb[3];
@@ -1213,6 +1243,7 @@ struct AdaptiveLattice {
                     ? _carry(q.S * gi - 2 * G::W[i] * pr, 4 * G::W[i] * q.S, q.Rp[7 * j + i])
                     : _carry((q.S * gi - 2 * G::W[i] * pr) * q.Edn,
                              4 * G::W[i] * q.S * q.eps[7 * j + i], q.Rp[7 * j + i]);
+            if (keepp) q.po[7 * j + i] = q.p[7 * j + i];
             q.p[7 * j + i] += 2 * k;
           }
       });
@@ -1229,24 +1260,29 @@ struct AdaptiveLattice {
             m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
           }
           if (q.wF + q.wG > 0) {
+            // the site's P and B at one place and one time, both x 6 (exact): P from its 7 links'
+            // both ends at n and n + 1 (x 2, centred on C's half step), B from the 36 triangles it
+            // is a vertex of (x 3, centred on the site; its own 12 alone sit half a cell forward)
             i128 P[3] = {0, 0, 0}, B[3] = {0, 0, 0};
             for (int i = 0; i < 7; ++i) {
               auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
-              i128 const both = q.p[7 * j + i] + q.p[7 * jb + i];
-              for (int c = 0; c < 3; ++c) P[c] += G::W[i] * G::LV[i][c] * both;
+              i128 const both =
+                  q.p[7 * j + i] + q.p[7 * jb + i] + q.po[7 * j + i] + q.po[7 * jb + i];
+              for (int c = 0; c < 3; ++c) P[c] += 3 * G::W[i] * G::LV[i][c] * both;
             }
-            for (int t = 0; t < 12; ++t)
-              for (int c = 0; c < 3; ++c) B[c] += G::NT[t][c] * q.C[12 * j + t];
+            _pair_B3(an, q.C.data(), j, B);
+            for (int c = 0; c < 3; ++c) B[c] *= 2;
             i128 const P2 = P[0] * P[0] + P[1] * P[1] + P[2] * P[2];
             i128 const B2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
             i128 const PB = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
-            auto const ld = [](i128 v) { return static_cast<long double>(v); };
+            auto const ld = [](i128 v) { return static_cast<long double>(v) / 36; };
             long double const Fv = ld(P2 - 8 * B2) / 2, G2 = 8 * ld(PB) * ld(PB);
             long double const Qv = q.wF * Fv * Fv + q.wG * G2;
             long double const c4 = static_cast<long double>(q.ceil) * q.ceil * q.ceil * q.ceil;
             q.ms[j] = static_cast<double>(std::sqrt(std::sqrt(Qv)));
             if (q.bq > 0) {
-              // exact: 4 (wF F^2 + wG G^2) = wF (P^2 - 8 B^2)^2 + 32 wG (P.B)^2
+              // exact: 4 (wF F^2 + wG G^2) = wF (P^2 - 8 B^2)^2 + 32 wG (P.B)^2 (here x 36^2, as
+              // Q4)
               i128 const d = P2 - 8 * B2;
               q.bank[j] += q.Mq * (q.wF * d * d + 32 * q.wG * PB * PB);
               i128 const k = q.bank[j] / q.Q4;
