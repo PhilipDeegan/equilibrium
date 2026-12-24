@@ -16,9 +16,29 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../
 from cpppair import CppPair  # noqa: E402
 from pol import energy, launch  # noqa: E402
 
+# PairGeo triangle normals (adaptive_lattice.hpp): site B = C @ NT
+NT = np.array(
+    [
+        [0, -1, 1],
+        [0, 1, 1],
+        [0, -1, -1],
+        [0, 1, -1],
+        [1, 0, -1],
+        [-1, 0, -1],
+        [1, 0, 1],
+        [-1, 0, 1],
+        [-1, 1, 0],
+        [1, 1, 0],
+        [-1, -1, 0],
+        [1, -1, 0],
+    ]
+)
 
-def run(r, ampf, Qd, pa, pb, ceil, bq, a):
-    """Free until the halves separate, keep the inner halves, then the rule. ceil None: free, track peak."""
+
+def run(r, ampf, Qd, pa, pb, ceil, bq, a, seed_ns=None, ret=False):
+    """Free until the halves separate, keep the inner halves, then the rule. ceil None: free, track peak (site
+    invariant and site B). seed_ns: pairs placed at the sites at the start of the rule (V 0). ret: end ns too.
+    """
     D, nsep, ntot = a.D * r, a.sep * r, a.tot * r
     P, nx, x0 = launch(r, ampf, pa, pb, D, a.T)
     F = CppPair(nx, a.T, 1e18, Qd, 0.0, n_threads=a.nt, wF=a.wF, wG=a.wG)
@@ -29,6 +49,8 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
     keep = (F.x > x0 - D) & (F.x < x0 + D)
     st = {k: F.arr(k) * keep[:, None] for k in ["p", "C", "V"]}
     st["ns"] = F.arr("ns")[:, 0] * keep
+    if seed_ns is not None:
+        st["ns"] = st["ns"] + seed_ns
     free = ceil is None
     Cp = CppPair(
         nx,
@@ -50,17 +72,20 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
     B0 = Cp.stats()["books"]
     if a.sink and not free:
         Cp.al.pair_sink(0, True)
-    pkm = 0.0
+    if getattr(a, "qB", 0) and not free:
+        Cp.al.pair_lorentz(0, a.qB)
+    pkm = pkB = 0.0
     if free:
         for _ in range((ntot - nsep) // (5 * r)):
             Cp.step(5 * r)
             pkm = max(pkm, float(Cp.arr("ms").max()))
+            pkB = max(pkB, float(np.linalg.norm(Cp.arr("C") @ NT, axis=1).max()))
         Cp.step((ntot - nsep) % (5 * r))
     else:
         Cp.step(ntot - nsep)
     far, mid = energy(Cp, x0, a.cut * r)
     s = Cp.stats()
-    return dict(
+    out = dict(
         far=far,
         mid=mid,
         made=s["created"],
@@ -72,7 +97,12 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a):
         rest=s["rest"],
         K=s["K"],
         lostE=s["lost"],
+        pkB=pkB,
     )
+    if ret:
+        out["ns"] = Cp.arr("ns")[:, 0].copy()
+        out["x"] = Cp.x
+    return out
 
 
 def main():
@@ -99,6 +129,12 @@ def main():
         action="store_true",
         help="remove created pairs at once (absorption control)",
     )
+    ap.add_argument(
+        "--tq",
+        type=float,
+        default=0.0,
+        help="force from B on V: qB set so the turn per step is tq at the free y:y meeting's peak site B (0: off)",
+    )
     ap.add_argument("--Qd0", type=int, default=80000000)
     ap.add_argument("--rf", type=float, default=0.5)
     ap.add_argument("--pairs", default="y:y,y:z")
@@ -114,10 +150,12 @@ def main():
     r = a.r
     t0 = time.time()
     Qref = int(round(a.Qd0 * a.aref)) * r * r
-    pk = run(r, a.aref, Qref, "y", "y", None, 0, a)["pk"]
+    ref = run(r, a.aref, Qref, "y", "y", None, 0, a)
+    pk = ref["pk"]
     ceil = float(round(a.fc * pk))
+    a.qB = ref["pkB"] / (2 * a.tq) if a.tq > 0 else 0.0
     print(
-        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)} sink {int(a.sink)}: ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
+        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)} sink {int(a.sink)} tq {a.tq:g} (qB {a.qB:.4g}): ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
         f"ampf {a.aref:g}; {time.time() - t0:.0f}s",
         flush=True,
     )

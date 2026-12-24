@@ -263,3 +263,36 @@ Reading: the carrier now tells geometries apart, but by E^2 B_perp^2 = E^2 B^2 -
 carriers at rest in the substrate's frame; EH's form depends on F and G alone (no frame), and a single plane wave
 sees nothing. A frame-free F / G ratio cannot come from carriers at rest: it would come from what creation banks
 (the bank is in F and G by construction, the weights are inputs), or from carriers with no rest state.
+
+## 12-24: which combination the pairs pick, by outcome (Philip 12-24: no frames, only neighbours and cell counts)
+### A lone pulse over a meeting's leftover pairs (lone.py; runs/lone_tq0.log, runs/lone_tq0.2.log)
+y:y meeting (r 4, 4:7, bq 1, Mq 256, kc) leaves its pairs (ampf 10: 2.1e7 at 2568 sites; ampf 5: 1.3e6 at 1804),
+90 % of them within 213-215 cells around the meeting point. They are placed (V 0) at the start of the rule under
+one lone pulse (y or z), against the same pulse with none placed. Loss of far out:
+| ampf | tq 0 | tq 0.2 |
+|---|---|---|
+| 10 | -2e-6 | 1.7e-5 |
+| 5 | 2e-6 | -3e-6 |
+y and z identical. The meeting itself lost 5.6e-2 (ampf 10), 85 % of it to its own created pairs: pairs that are
+already there take ~1e-4 of that from a lone pulse crossing ~215 cells of them. Current K 1e-6 (tq 0) / 1.2e-4 (tq
+0.2) of the pulse, given back as it leaves. Reading: the absorption is by pairs being made inside the field
+(released at a site with V 0 part-way through the field's swing, so their current does not return the energy), not
+by pairs being there; standing pairs answer a lone pulse's swing reversibly. Through |P x B|^2 the lone pulse is
+at its largest, yet the outcome is EH's to 1e-5 here.
+### Meetings with the force from B (bank.py --tq; runs/bank_tq0.2.log, runs/bank_tq1.log; tq 0: nosink_Mq256_kc.log)
+qB fixed over each scan from the free y:y meeting's peak site B at ampf 10 (tq = turn per step there).
+Far deficit (fraction of out), y:y / y:z, and crossed / parallel:
+| ampf | tq 0 | tq 0.2 | tq 1 |
+|---|---|---|---|
+| 10 | 5.62e-2 / 6.67e-2, 1.19 | 2.91e-2 / 4.76e-2, 1.63 | 1.36e-2 / 4.95e-2, 3.65 |
+| 5 | 7.07e-3 / 1.08e-2, 1.52 | 5.47e-3 / 8.84e-3, 1.62 | 3.29e-3 / 8.09e-3, 2.46 |
+| 2.5 | 9.49e-4 / 1.43e-3, 1.51 | same as tq 0 | 8.96e-4 / 1.52e-3, 1.70 |
+| 1.25 | 1.10e-4 / 1.74e-4, 1.59 | same | same |
+(creation alone, sink: 1.53-1.61; EH counter-propagating 7 / 4 = 1.75.) The turn takes the created pairs'
+absorption away mostly in parallel (y:y): at ampf 10 tq 1, 5.6e-2 -> 1.4e-2, slope 4.99 -> 4.27; crossed keeps it
+(6.7e-2 -> 5.0e-2, slope 4.69). So crossed > parallel is kept and strengthened, overshooting 7:4 where absorption
+dominates. Where a site's current is small the turn rounds to nothing (V t < 1/2: tq 0.2 at ampf <= 2.5 is bit-
+identical to tq 0): the integer floor of the turn.
+Open: why parallel (meeting sites with P and B both present but |P x B| varying over the standing pattern) loses
+its absorption to the turn while crossed keeps it; whether the turn should round with a carried remainder like the
+kicks.
