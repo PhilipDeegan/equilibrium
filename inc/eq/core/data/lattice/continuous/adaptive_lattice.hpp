@@ -228,6 +228,9 @@ struct ClusterAnchors {
     std::vector<std::int8_t> reqF,
         reqB;                      // 7 L: step asked by the link's owner / by its forward neighbour
     std::vector<std::int64_t> nq;  // L, quanta drawn this step
+    // bq > 0: a site's pairs are the quanta its bank releases (nq), made at release; their rest
+    // energy is owed (ro, energy) and paid from the drawn energy as the debt's steps arrive
+    std::vector<double> ro;
     double Qeff = 1.0, band = 0.0;
     double rest = 0.0, lost = 0.0;
     double drawn = 0.0;
@@ -1056,7 +1059,8 @@ struct AdaptiveLattice {
       throw std::invalid_argument(
           "set_pair: bq >= 0; banked creation needs wF + wG > 0 and 1 <= ceil <= 1e9");
     q.bq = bq, q.bank.assign(L, 0), q.nq.assign(L, 0);
-    if (bq > 0) q.debt.assign(L, 0), q.reqF.assign(7 * L, 0), q.reqB.assign(7 * L, 0);
+    if (bq > 0)
+      q.debt.assign(L, 0), q.reqF.assign(7 * L, 0), q.reqB.assign(7 * L, 0), q.ro.assign(L, 0.0);
     if (bq > 0) {
       i128 const c = q.iC;
       q.Q4 = 4 * 36 * 36 * static_cast<i128>(bq) * c * c * c * c;  // the bank's P, B are x 6
@@ -1416,7 +1420,7 @@ struct AdaptiveLattice {
           }
           made[j] = 0, rest[j] = 0.0, lost[j] = 0.0, drew[j] = E;
           double const dn = std::abs(dF[0]) + std::abs(dF[1]) + std::abs(dF[2]);
-          bool const act = (E != 0.0) || (dn > 0.0);
+          bool const act = (E != 0.0) || (dn > 0.0) || (q.bq > 0 && q.nq[j] > 0);
           if (!act) continue;
           auto const n0 = q.ns[j];
           double V0[3];
@@ -1428,14 +1432,18 @@ struct AdaptiveLattice {
           };
           double const Q0 = Qs(V0, F0, n0);
           std::int64_t m = 0;
-          if (E > 0)
-            // at least one pair quantum per release with Mq 1, and in banked creation at any Mq
-            m = q.Mq == 1 || q.bq > 0
+          if (q.bq > 0)
+            m = q.nq[j];
+          else if (E > 0)
+            // at least one pair quantum per release with Mq 1
+            m = q.Mq == 1
                     ? std::max<std::int64_t>(1, static_cast<std::int64_t>(std::floor(
                                                     E * static_cast<double>(q.Mq) / q.e0)))
                     : static_cast<std::int64_t>(std::floor(E * static_cast<double>(q.Mq) / q.e0));
-          double const paid =
-              std::min(q.rr * static_cast<double>(m) / static_cast<double>(q.Mq), std::max(E, 0.0));
+          double const owe = (q.bq > 0 ? q.ro[j] : 0.0) +
+                             q.rr * static_cast<double>(m) / static_cast<double>(q.Mq);
+          double const paid = std::min(owe, std::max(E, 0.0));
+          if (q.bq > 0) q.ro[j] = owe - paid;
           std::int64_t const n1 = n0 + m;
           double const Re0 = q.kc ? q.Re[j] : 0.0;
           double const target = Q0 + E - paid + Re0;

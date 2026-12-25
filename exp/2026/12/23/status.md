@@ -361,3 +361,20 @@ same B averaged over n -+ 1/2. Lone pulse max |F| / (P^2 / 2): .136 / .068 / .03
 Slopes: sink 4.04 / 4.06 (Mq 256), 3.94 / 4.00 (4096); no sink 4.32 / 4.26, 4.80 / 4.71. Within ~1 % of the take
 runs: the meeting's F, G come from the crossing, not the offset; only the lone pulses' spurious part is gone.
 Cost: a step ~2x (an extra pass, 36 triangles per site).
+### The low end's Mq dependence was the release, not the kicks (runs/made_*.log)
+A release made max(1, floor(E Mq / e0)) quanta whenever a step drew E > 0; the debt take pays a banked quantum over
+many updates, so one banked quantum made many cheap ones (rest capped by each update's E): created / banked 1.03 /
+14.6 (Mq 256, ampf 10 / 2.5), .95 / 2.27 (Mq 4096). Now a site's pairs are exactly the quanta its bank releases (nq),
+made at release; their rest is owed (ro) and paid from the drawn energy as it arrives: created / banked 1.00 at
+every Mq and ampf, rest / drawn .50-.52. Sink runs bit-identical (the extra pairs were removed before acting).
+No sink, interaction lost of out (y:y / y:z):
+| ampf | Mq 256 | Mq 4096 |
+|---|---|---|
+| 10 | 3.62e-2 / 4.92e-2 | 3.73e-2 / 5.08e-2 |
+| 5 | 5.77e-3 / 1.13e-2 | 5.72e-3 / 1.20e-2 |
+| 2.5 | 5.84e-4 / 1.20e-3 | 6.08e-4 / 1.20e-3 |
+| 1.25 | 9.8e-5 / 1.72e-4 | 1.23e-4 / 1.95e-4 |
+Slopes 4.89 / 4.77 (Mq 256), 4.80 / 4.74 (4096), were 4.32 / 4.26 vs 4.80 / 4.71. The pairs' own absorption (no sink
+- sink) ~3.0e-2 / 3.9e-3 / 1.4e-4 / ~0 at ampf 10 / 5 / 2.5 / 1.25 at both Mq. The remaining 20 % at ampf 1.25 is in
+creation itself (sink 9.8e-5 vs 1.23e-4). The steeper no-sink slope (~A^4.8) is the created pairs' absorption, not
+resolution.
