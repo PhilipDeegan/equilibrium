@@ -1,0 +1,3 @@
+--flux 0.1 /home/p/git/eq/exp/2026/12/19/runs/flux0.1_a2.log
+--flux 0.2 /home/p/git/eq/exp/2026/12/19/runs/flux0.2_a2.log
+--flux 0.2 --swirl 0 /home/p/git/eq/exp/2026/12/19/runs/flux0.2_a2_noswirl.log

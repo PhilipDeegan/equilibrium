@@ -10,3 +10,15 @@
   it settled at 4 with k4. The relaxed turn count is a lattice artefact. Turn loss at the floor (~12-14k) is not.
 - /home filled (113 GB of states); pruned to cited states (85 GB free). /bk moved to /mkn/bk: large saves go to
   /mkn/bk/dst from now on.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-3. 2026-12-01 (notes: `exp/2026/12/01/status.md`, `exp/2026/12/01/pitch/README.md`)
+
+- Reach (p8 coil): density departure static only to ~3 xi; phase flow (circulation) falls ~d^-0.6 with no end in
+  the box (near field only, sponge r_in 94).
+- p8 at the packing floor run to 30k: sheds turns, settles at 4 on the z axis, at 3 with the torus axis on [111]
+  (`knot_axis.py --axis 111`): relaxed turn counts are lattice artefacts; turn loss at the floor and one-pass
+  survival are not.
+- Disk: /home filled with states (Philip: watch it). States deleted after documenting; the two p8 finals (t 30000)
+  are in /mkn/bk/dst/2026/12/01/pitch. /bk moved to /mkn/bk: large saves go to /mkn/bk/dst.

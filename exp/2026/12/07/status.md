@@ -28,3 +28,66 @@
 - trap/scf.py: SCF converges but the long-lived state fills the box (lifetime set by box size, profile spreads to the sponge): no localised rotating mode. Rule class rejected at these parameters; gapped context next (Philip's call on what supplies the gap).
 - vortex/: PHARE relaxed spheromak ic_b.npz = compact purely poloidal dipole (toroidal 0.1 %); file has div B ~3x curl (patch artefacts), derivative diagnostics unusable; need raw PHARE time series for the spheromak -> dipole decay.
 - vortex/shells.py: six coherent spherical shells in log|B| at r 1.33..4.62, +-40 %, spacing shrinking outward (0.90 -> 0.55); need time series: outgoing shed fronts vs standing vs numerical.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-6. 2026-12-07 (notes: `exp/2026/12/07/status.md`; READMEs in `photon/ charge/ beam/ receiver/ twoscale/
+compact/ trap/ vortex/`; figures `exp/2026/12/07/fig/`)
+
+Field = lattice-gauge leapfrog from bloch.py (E on bonds, B on the 24 plaquettes). `charge/big_antenna.py build(n)` =
+vectorised incidence (96^3 = 21 M plaquettes in seconds). Plaquette arrays are TYPE-major (k = type * n^3 + site);
+a site-major sponge once damped B inside the box (bug, fixed). `twoscale/ops.py lattice(n)` also returns G (gradient).
+
+Linear light (all pass):
+- photon/: integer photon speed amplitude-independent (2^20 -> 8), in mode >= 94 % / 50 periods down to amplitude ~64,
+  freezes <= q/2; [100]/[110]/[111] match Bloch to 0.3 %.
+- charge/ antenna (sinusoidal pair hop = current, 96^3, sponge): power T^-4.03 (Larmor), intensity r^-1.9..-2.0,
+  equator-peaked; squareness coarse part ~(cell/lambda)^2 (9 % at lambda 7, 3 % at 15) + a few % from a one-path source.
+- beam/: circular photon native; finite beam diffracts exactly as continuum (no self-confinement); split.py: rotating E
+  with its B goes one way, with B = 0 splits 50/50 into opposite helicities (rotation fixes axis, E-B phase direction).
+- receiver/ (IDEALISED stand-in point charge, labelled): self-field restoring (omega ~ m^-1/2), Larmor-like decay,
+  resonant absorption ~50x; array gives an index (n>1 below resonance, <1 above, n-1 ~ density, hybrid branches).
+  Philip: a real medium needs atoms -> media / Snell deferred.
+- twoscale/: ratio-3 restriction (sum of 27 fine bond fluxes, Gauss exact), per-k prolongation `bops.prolong_k`
+  (smoothest, charge-free, exact round trip; global LU = 23 min, unusable). Coarse vs fine photon differ only by phase
+  lag dw/w ~ (cell/lambda)^2 (1.4e-3 at lambda 16), predicted to ~1 %: L0 correction shrinks on refinement.
+
+Particle candidates (all rejected so far):
+- Gapped "sqrt(24)" band: disperses (not flat), no smooth fine counterpart; gapped packet persists on coarse only,
+  fine image dephases in 0.2 period and spreads -> coarse-cell artefact.
+- compact/ (cycle field, per-plaquette wrap): photon fine for flux << pi; strong light thermalises; native monopoles
+  (Polyakov) persist / annihilate on coarse but core -> one fine cell and motion pinned under refinement; and no
+  monopoles exist in reality -> per-cell nonlinearity rejected (also breaks the E-only source asymmetry).
+- trap/ (regional saturable self-focusing acting on E only, B = accumulated circulation): unsaturated collapses; no
+  trapping of packets or rotating rings; SCF ringdown (scf.py) converges to box-filling clouds (lifetime set by box).
+  Reason: gapless field -> oscillating patterns always leak.
+
+Reframe (Philip 12-07, recorded in memory):
+- Dipole = self-feeding vortex, perpetual in zero friction; steady circulation (omega 0) does not radiate -> no gap
+  needed. Magnetism secondary, downstream of rotation (B = accumulated circulation of E; Larmor theorem, Einstein-de
+  Haas); rotation is a plane (two inseparable directions, B lives on plaquettes); poloidal may be rotation drag (Van
+  Allen ring current, Jupiter magnetodisk, dynamo Omega/alpha).
+- PHARE relaxed spheromak `/home/p/git/phare/master/ic_b.npz` (hybrid, 100 ppc, approximate, to be redone; kinetic
+  electrons may differ): compact purely poloidal dipole (toroidal 0.1 %), central column = the self-feeding vortex;
+  log|B| shows 6 spherical shells r 1.33-4.62, spacing shrinking outward (vortex/shells.py). File has div B ~3x curl
+  (derivative diagnostics unusable). Origin of "neutron = spheromak -> proton = dipole"; targets for a redo: shed
+  toroidal energy ~0.14 % (n-p 1.293 MeV), mu_n/mu_p ~ -0.68, shells moving vs standing (save time series), a rotating
+  variant.
+- Pairs: light makes particles only in opposite pairs (gamma gamma -> e+e- 1.022 MeV ... p pbar 1.877 GeV, higher
+  tier); two meeting entities force opposed rotations; antimatter = counter-rotating (antineutron moment +1.91 vs
+  -1.91). Fits frictionless circulation (Helmholtz: vortex lines cannot end, created only as opposite pairs).
+- Also discussed (memory): Stark / |psi|^2 as switching density, all-or-nothing events, emission as needle-like
+  pinch (Einstein Nadelstrahlung), alpha = e^2/(2 eps0 h c) = Z0/(2 R_K) (no pi; Z0 a units artefact), pi rational on
+  a mesh, QCD as signposts only (substrate axiomatic, QCD's givens look structured).
+
+### Next for A (12-08)
+1. Flow rule: the switching carries its own circulation. Requirements: discrete Kelvin (circulation conserved on
+   loops), frictionless, saturating (finite stretch), acts on E / switching with B downstream (no monopoles),
+   regional not per-cell nonlinearity, reduces to the linear photon at small amplitude. FIRST review the old DST
+   circulation-transport rules (memory: coherent winding transport, spheromak decay Hopf IC, step() gauge sector)
+   against these requirements before designing new.
+2. Tests, in order: photon control; seed spheromak -> does it relax to a self-feeding dipole (shed fraction, shells);
+   rotating vs not (poloidal from drag?); persistence + self-propulsion (vortex ring speed); head-on packet collision
+   -> opposite-circulation pairs only, above a threshold; two-scale test of the core.
+3. Local prolongation (for AMR): stencil version of bops.prolong_k, checked against it.
+Deferred: atoms / media / bending; gapped-context route (only if the flow rule fails).

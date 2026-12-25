@@ -260,3 +260,27 @@ sites still minority a gap later (chance level = the minority fraction).
   bound/free split, so there is nothing to count for Saha. Below E_c the only state is the absorbing ordered one (all bound, no activity).
   So this base gives either everything frozen or nothing bound. Saha needs a rule in which a local structure costs something to undo
   (structure = blocked dissipation); build-and-release has no such cost.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-9. 2026-12-12 (details: exp/2026/12/12/status.md, code exp/2026/12/12/gate/)
+Rules tried for a vacuum with a preferred pattern (closed periodic box, exact conservation, no ties/randomness in the rule):
+gate/hysteresis (scale-free bursts, box cutoff), swap (start-dependent), lattice gas lg.py (one equilibrium at fill 3-6, coarse wave,
+~20% cube-axis bias -- Philip: tautological, directions built in), Q2R (activation, no pushback), Creutz stores (start-dependent),
+mobile stores (flatten, freeze), build-and-release creutz3.py (BEST: one active equilibrium above E_c ~3.3-3.4 per site, frozen
+ordered below, islands grow toward E_c and are box-independent, interior forced flips heal exactly at E 4, fringes scramble).
+pi: cell counts -> pi (error ~(ell/r)^2, invisible at physical scales); face-counted area -> 3pi/2 for any space-filling cells.
+Evening (TODO 1-3 done):
+(1) E_c (n 128, 12000 ticks): 3.25 random dies, 3.30 random active / ordered frozen, 3.32+ both starts one state. Frozen states
+(ordered, stores <= 7) are absorbing at any E; islands stay 5-10 near E_c (not scale-free) -> abrupt, E_c 3.25-3.30 (finer grid
+would separate jump vs steep onset). Coarse ripple (ripple3.py): purely diffusive at E 3.4 and 4.0, D ~0.17, no shell.
+(2) wave3.py: build-and-release + refractory (a released cell waits `rest` own turns) -> thin constant-speed shell, conserving, but
+lattice-shaped: fill 5.5 runs at the hex-hop limit (cube, [111]/[100] 1.75 ~ sqrt3), uniform fill 6 axis-led, near-round only at
+fill 4.5 (just above dying, slow, patchy). 4pi fails: speed is the lattice's maximum, not chosen by the rule.
+(3) saha3.py island census: active base has NOTHING bound -- two spanning domains + one-tick blinking flips (96-100% of islands
+<=15 sites gone in 2 ticks). Below E_c all frozen. No bound/free split -> no Saha on this base.
+Conclusion: the missing piece for both 2 and 3 is a rule in which undoing a local structure costs something (structure = blocked
+dissipation); bound islands might also carry a slower, rounder front.
+NEXT (Philip to choose): (a) design such a rule, or (b) TODO 4: A-8 leftovers (bath30 states exp/2026/12/11/flow/states/bath30_t*.npy,
+derive coarse refraction form, PR #12 housekeeping).
+Note: a `pgrep -f name` watcher matches its own command line and never ends -- wait with `wait` in the launching command instead.

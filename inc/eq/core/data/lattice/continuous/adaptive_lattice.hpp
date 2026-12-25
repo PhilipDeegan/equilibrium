@@ -42,6 +42,9 @@
 
 namespace equilibrium::dst::continuous {
 
+// a 128-bit integer for the pair step's exact site sums (__extension__: no -pedantic warning)
+__extension__ typedef __int128 i128;
+
 using discrete::AdaptiveCellCluster;
 using discrete::CellSlab;
 using discrete::TimeStepper;
@@ -205,6 +208,58 @@ struct ClusterAnchors {
     std::vector<double> L, R, L1, R1, f;  // f: per-leaf sponge factor (empty = none)
   } walk;
 
+  struct Pair {
+    bool set = false;
+    double ceil = 0.0, Qd = 1.0, e0 = 0.0, rr = 0.0;
+    std::int64_t S = 100, Qi = 1, Mq = 1, iD = 0, iC = 0;
+    bool kc = false;
+    std::int64_t wF = 0, wG = 0;
+    // banked creation (bq > 0): each site banks Mq x 4 (wF F^2 + wG G^2) a step; every Q4 = bq x 4
+    // ceil^4 banked takes one pair quantum's energy e0 / Mq out of the site's p (graded onset in
+    // place of the invariant clip; the mean is independent of Mq, its granularity 1 / Mq)
+    std::int64_t bq = 0;
+    i128 Q4 = 0;
+    std::vector<i128> bank;
+    // the take (bq > 0): a site's spent quanta become a debt in energy x Mq (one quantum: e0 = 4
+    // iC), paid in whole p steps (2 toward zero) on its 14 link ends, largest first, when the debt
+    // covers a step; a link asked by both ends takes two steps, each end paying its own. Sign-free,
+    // exact: replaces the scale sc / Rs
+    std::vector<i128> debt;
+    std::vector<std::int8_t> reqF,
+        reqB;                      // 7 L: step asked by the link's owner / by its forward neighbour
+    std::vector<std::int64_t> nq;  // L, quanta drawn this step
+    // bq > 0: a site's pairs are the quanta its bank releases (nq), made at release; their rest
+    // energy is owed (ro, energy) and paid from the drawn energy as the debt's steps arrive
+    std::vector<double> ro;
+    double Qeff = 1.0, band = 0.0;
+    double rest = 0.0, lost = 0.0;
+    double drawn = 0.0;
+    double banked = 0.0;  // quanta the bank spent (sum k): owed energy banked e0 / Mq  // link
+                          // energy released by clip or bank (sum of E)
+    // screen: sites whose p and C are scaled by damp (0: zeroed) after every step (pair_screen)
+    std::vector<std::int32_t> screen;
+    std::vector<double> damp;
+    // per-link inertia eps / Edn (pair_eps; empty: 1): p += curlT C / (2 W eps), energy eps W p^2
+    // -> index sqrt(eps)
+    std::vector<std::int64_t> eps;
+    // sink (pair_sink): pairs removed at their site as soon as made, their energy counted in sunk
+    // (absorption control)
+    bool sink = false;
+    double sunk = 0.0;
+    // force from B on the current (pair_lorentz, 0: off): between two half kicks V turns about B /
+    // qB (B from the 36 triangles the site is a vertex of, at n), implicit midpoint (Boris) in
+    // exact integers: dV = 2 (2 qB v x B + (v x B) x B) / (4 qB^2 + B^2), v and dV in the kicks'
+    // fine unit (V + RV / 2 Qi Mq), dV carried in RV like the kicks (no doubles; the floor is the
+    // kicks')
+    std::int64_t qB = 0;
+    std::int64_t Edn = 1;
+    std::int64_t created = 0, t = 0;
+    std::vector<std::int64_t> p, C, V, ns, Rp, Rc, RV;
+    std::vector<std::int64_t> po, Co;  // p at n (bank, centred P) and C at n - 1/2 (turn), per step
+    std::vector<double> ms, Re, Rs, sc, pc, rel, F0, F1, g, tmp;
+    std::vector<std::int64_t> pcs, ks, Rsi;
+  } pair;
+
   bool medium() const { return !coef.empty(); }
   double const* p(std::size_t j) const { return &P[op[j] * 3 * NF]; }
   double const* pw(std::size_t j) const { return &Pw[op[j] * 3 * NF]; }
@@ -226,6 +281,7 @@ struct ClusterAnchors {
     A.assign(L * 3, 0.0);
     B.assign(L * 3, 0.0);
     walk = Walk{};
+    pair = Pair{};
     std::unordered_map<std::uint16_t, std::uint16_t> ops;
     auto const& d = hops();
     for (std::size_t j = 0; j < L; ++j) {
@@ -913,6 +969,552 @@ struct AdaptiveLattice {
   void adapt(AdaptiveCellCluster&) { throw not_implemented("adapt", "adapt"); }
   void adapt_all() {
     for (auto& c : clusters) adapt(c);
+  }
+
+  struct PairGeo {
+    static constexpr int FWD[7] = {7, 6, 5, 4, 9, 11, 13};
+    static constexpr int LV[7][3] = {{1, 1, 1}, {1, 1, -1}, {1, -1, 1}, {1, -1, -1},
+                                     {2, 0, 0}, {0, 2, 0},  {0, 0, 2}};
+    static constexpr std::int64_t W[7] = {3, 3, 3, 3, 1, 1, 1};
+    static constexpr int NT[12][3] = {{0, -1, 1}, {0, 1, 1},   {0, -1, -1}, {0, 1, -1},
+                                      {1, 0, -1}, {-1, 0, -1}, {1, 0, 1},   {-1, 0, 1},
+                                      {-1, 1, 0}, {1, 1, 0},   {-1, -1, 0}, {1, -1, 0}};
+    static constexpr int LEG_I[12][3] = {{3, 0, 4}, {2, 1, 4}, {1, 2, 4}, {0, 3, 4},
+                                         {2, 0, 5}, {3, 1, 5}, {1, 3, 5}, {0, 2, 5},
+                                         {1, 0, 6}, {3, 2, 6}, {2, 3, 6}, {0, 1, 6}};
+    static constexpr int LEG_F[12][3] = {{-1, 4, -1}, {-1, 5, -1}, {-1, 6, -1},  {-1, 7, -1},
+                                         {2, 2, -1},  {3, 3, -1},  {-1, 11, -1}, {-1, 11, -1},
+                                         {1, 1, -1},  {3, 3, -1},  {-1, 13, -1}, {-1, 13, -1}};
+    static constexpr int LEG_S[12][3] = {{1, 1, -1},  {1, 1, -1},  {1, 1, -1},  {1, 1, -1},
+                                         {-1, 1, -1}, {-1, 1, -1}, {1, -1, -1}, {1, -1, -1},
+                                         {-1, 1, -1}, {-1, 1, -1}, {1, -1, -1}, {1, -1, -1}};
+    // the three sites whose triangle t has this site as a vertex (-1: itself): a site's B from all
+    // 36 is centred on it
+    static constexpr int VNB[12][3] = {{-1, 3, 8},  {-1, 2, 8},  {-1, 1, 8},  {-1, 0, 8},
+                                       {-1, 5, 10}, {-1, 4, 10}, {-1, 1, 10}, {-1, 0, 10},
+                                       {-1, 6, 12}, {-1, 4, 12}, {-1, 2, 12}, {-1, 0, 12}};
+  };
+
+  static std::int64_t _fdiv(std::int64_t a, std::int64_t b) {
+    std::int64_t q = a / b;
+    if ((a % b != 0) && ((a < 0) != (b < 0))) --q;
+    return q;
+  }
+  static std::int64_t _carry(std::int64_t x, std::int64_t q, std::int64_t& R) {
+    std::int64_t const t = x + R;
+    std::int64_t const k = _fdiv(t + _fdiv(q, 2), q);
+    R = t - k * q;
+    return k;
+  }
+  static i128 _fdiv128(i128 a, i128 b) {
+    i128 q = a / b;
+    if ((a % b != 0) && ((a < 0) != (b < 0))) --q;
+    return q;
+  }
+  static std::int64_t _isqrt(i128 n) {
+    auto x = static_cast<std::int64_t>(std::sqrt(static_cast<long double>(n)));
+    while (static_cast<i128>(x) * x > n) --x;
+    while (static_cast<i128>(x + 1) * (x + 1) <= n) ++x;
+    return x;
+  }
+  static std::int32_t _nb(anchor::ClusterAnchors const& an, std::size_t j, int f) {
+    return f < 0 ? static_cast<std::int32_t>(j)
+                 : an.nbj[j * anchor::NF + static_cast<std::size_t>(f)];
+  }
+  static int _mir(int f) {
+    return f < 0 ? -1 : static_cast<int>(anchor::mirror_face[static_cast<std::size_t>(f)]);
+  }
+
+  void set_pair(AdaptiveCellCluster& cl, double ceil, std::int64_t Qd, std::int64_t S, double rf,
+                std::int64_t Mq = 1, double band = 0.0, std::uint64_t seed = 0, std::int64_t iD = 0,
+                bool kc = false, std::int64_t wF = 0, std::int64_t wG = 0, std::int64_t bq = 0) {
+    auto& an = anchors(cl);
+    auto const L = cl.leaf_indices.size();
+    for (std::size_t j = 0; j < L; ++j)
+      for (std::size_t k = 0; k < anchor::NF; ++k)
+        if (an.nbj[j * anchor::NF + k] < 0)
+          throw std::invalid_argument("set_pair: needs a periodic box (every face present)");
+    auto& q = an.pair;
+    q = anchor::ClusterAnchors::Pair{};
+    if (Mq < 1) throw std::invalid_argument("set_pair: Mq >= 1");
+    if (band < 0 || band >= 1) throw std::invalid_argument("set_pair: 0 <= band < 1");
+    if (iD < 0 || (iD > 0 && (band > 0 || seed != 0)))
+      throw std::invalid_argument("set_pair: integer clip (iD > 0) takes no band or seed");
+    q.iD = iD, q.iC = std::llround(ceil);
+    if (iD > 0) ceil = static_cast<double>(q.iC);
+    q.Mq = Mq, q.band = band, q.Qeff = static_cast<double>(Qd) * static_cast<double>(Mq);
+    q.ceil = ceil, q.Qd = static_cast<double>(Qd), q.Qi = Qd, q.S = S, q.e0 = 4.0 * ceil,
+    q.rr = rf * 4.0 * ceil;
+    q.p.assign(7 * L, 0), q.C.assign(12 * L, 0), q.V.assign(3 * L, 0), q.ns.assign(L, 0);
+    q.Rp.assign(7 * L, 0), q.Rc.assign(12 * L, 0), q.RV.assign(3 * L, 0), q.Rs.assign(7 * L, 0.0);
+    q.sc.assign(L, 1.0), q.pc.assign(7 * L, 0.0), q.rel.assign(7 * L, 0.0), q.F0.assign(3 * L, 0.0),
+        q.F1.assign(3 * L, 0.0);
+    q.g.assign(7 * L, 0.0), q.tmp.assign(3 * L, 0.0), q.pcs.assign(7 * L, 0);
+    q.ks.assign(L, iD), q.Rsi.assign(7 * L, 0);
+    q.kc = kc, q.Re.assign(L, 0.0);
+    if (wF < 0 || wG < 0 || (wF + wG > 0 && (iD > 0 || band > 0)))
+      throw std::invalid_argument("set_pair: wF, wG >= 0; invariant clip takes no iD or band");
+    q.wF = wF, q.wG = wG, q.ms.assign(L, 0.0);
+    if (bq < 0 || (bq > 0 && (wF + wG == 0 || ceil < 1 || ceil > 1e9)))
+      throw std::invalid_argument(
+          "set_pair: bq >= 0; banked creation needs wF + wG > 0 and 1 <= ceil <= 1e9");
+    q.bq = bq, q.bank.assign(L, 0), q.nq.assign(L, 0);
+    if (bq > 0)
+      q.debt.assign(L, 0), q.reqF.assign(7 * L, 0), q.reqB.assign(7 * L, 0), q.ro.assign(L, 0.0);
+    if (bq > 0) {
+      i128 const c = q.iC;
+      q.Q4 = 4 * 36 * 36 * static_cast<i128>(bq) * c * c * c * c;  // the bank's P, B are x 6
+    }
+    if (seed != 0)
+      for (std::size_t a = 0; a < q.Rs.size(); ++a) {
+        std::uint64_t z = seed * 0x9E3779B97F4A7C15ull + a * 0xBF58476D1CE4E5B9ull;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+        z = z ^ (z >> 31);
+        q.Rs[a] = 2.0 * static_cast<double>(z >> 11) / 9007199254740992.0 - 1.0;
+      }
+    q.set = true;
+  }
+  anchor::ClusterAnchors::Pair& pair(AdaptiveCellCluster& cl) {
+    auto& q = anchors(cl).pair;
+    if (!q.set) throw std::logic_error("continuous: set_pair before using the pair");
+    return q;
+  }
+
+  template <typename T>
+  void _pair_F(anchor::ClusterAnchors const& an, T const* p, std::size_t j, double* out) const {
+    using G = PairGeo;
+    double f[3] = {0.0, 0.0, 0.0};
+    for (int i = 0; i < 7; ++i) {
+      auto const jb = _nb(an, j, _mir(G::FWD[i]));
+      double const both = static_cast<double>(p[7 * j + i]) + static_cast<double>(p[7 * jb + i]);
+      for (int c = 0; c < 3; ++c) f[c] = f[c] + static_cast<double>(G::W[i] * G::LV[i][c]) * both;
+    }
+    for (int c = 0; c < 3; ++c) out[c] = f[c];
+  }
+  // 3 x the site's B: NT C over the 36 triangles the site is a vertex of
+  static void _pair_B3(anchor::ClusterAnchors const& an, std::int64_t const* C, std::size_t j,
+                       i128* b) {
+    using G = PairGeo;
+    b[0] = b[1] = b[2] = 0;
+    for (int t = 0; t < 12; ++t) {
+      i128 ct = 0;
+      for (int v = 0; v < 3; ++v)
+        ct += C[12 * static_cast<std::size_t>(_nb(an, j, G::VNB[t][v])) +
+                static_cast<std::size_t>(t)];
+      for (int c = 0; c < 3; ++c) b[c] += G::NT[t][c] * ct;
+    }
+  }
+  std::int64_t _pair_curlT(anchor::ClusterAnchors const& an, std::vector<std::int64_t> const& C,
+                           std::size_t j, int i) const {
+    using G = PairGeo;
+    std::int64_t acc = 0;
+    for (int t = 0; t < 12; ++t)
+      for (int e = 0; e < 3; ++e)
+        if (G::LEG_I[t][e] == i)
+          acc += G::LEG_S[t][e] *
+                 C[12 * static_cast<std::size_t>(_nb(an, j, _mir(G::LEG_F[t][e]))) + t];
+    return acc;
+  }
+  static double _gq(double Qd, std::int64_t n) {
+    return n > 0 ? Qd / static_cast<double>(std::max<std::int64_t>(n, 1)) : 0.0;
+  }
+
+  double pair_energy(AdaptiveCellCluster& cl) {
+    auto& an = anchors(cl);
+    auto& q = pair(cl);
+    using G = PairGeo;
+    auto const L = cl.leaf_indices.size();
+    double e = 0.0;
+    for (std::size_t j = 0; j < L; ++j) {
+      for (int t = 0; t < 12; ++t)
+        e += static_cast<double>(q.C[12 * j + t]) * static_cast<double>(q.C[12 * j + t]);
+      for (int i = 0; i < 7; ++i) {
+        double const pv = static_cast<double>(q.p[7 * j + i]);
+        double const ei = q.eps.empty()
+                              ? 1.0
+                              : static_cast<double>(q.eps[7 * j + i]) / static_cast<double>(q.Edn);
+        e += ei * static_cast<double>(G::W[i]) * pv * pv -
+             pv * static_cast<double>(_pair_curlT(an, q.C, j, i)) / 2;
+      }
+      double F[3];
+      _pair_F(an, q.p.data(), j, F);
+      double const gq = _gq(q.Qeff, q.ns[j]);
+      for (int c = 0; c < 3; ++c) {
+        double const v = static_cast<double>(q.V[3 * j + c]) / static_cast<double>(q.S);
+        e += gq * v * v + v * F[c];
+      }
+    }
+    return e;
+  }
+  double pair_kinetic(AdaptiveCellCluster& cl) {
+    auto& q = pair(cl);
+    double e = 0.0;
+    for (std::size_t j = 0; j < q.ns.size(); ++j) {
+      double const gq = _gq(q.Qeff, q.ns[j]);
+      for (int c = 0; c < 3; ++c) {
+        double const v = static_cast<double>(q.V[3 * j + c]) / static_cast<double>(q.S);
+        e += gq * v * v;
+      }
+    }
+    return e;
+  }
+
+  void step_pair(AdaptiveCellCluster& cl, std::size_t n_steps = 1) {
+    auto& an = anchors(cl);
+    auto& q = pair(cl);
+    using G = PairGeo;
+    auto const L = cl.leaf_indices.size();
+    std::vector<double> lost(L), rest(L), drew(L), sank(L);
+    std::vector<std::int64_t> made(L);
+    double const S = static_cast<double>(q.S);
+    bool const keepC = q.qB > 0, keepp = q.wF + q.wG > 0;
+    if (keepC) q.Co.resize(12 * L);
+    if (keepp) q.po.resize(7 * L);
+    for (std::size_t step = 0; step < n_steps; ++step) {
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j)
+          for (int t = 0; t < 12; ++t) {
+            std::int64_t cp = 0;
+            for (int e = 0; e < 3; ++e)
+              cp += G::LEG_S[t][e] *
+                    q.p[7 * static_cast<std::size_t>(_nb(an, j, G::LEG_F[t][e])) + G::LEG_I[t][e]];
+            if (keepC) q.Co[12 * j + t] = q.C[12 * j + t];
+            q.C[12 * j + t] += _carry(-cp, 2, q.Rc[12 * j + t]);
+          }
+      });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j) {
+          std::int64_t Fi[3] = {0, 0, 0};
+          for (int i = 0; i < 7; ++i) {
+            auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+            std::int64_t const both = q.p[7 * j + i] + q.p[7 * jb + i];
+            for (int c = 0; c < 3; ++c) Fi[c] += G::W[i] * G::LV[i][c] * both;
+          }
+          if (q.qB <= 0)
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], q.Qi * q.Mq, q.RV[3 * j + c]);
+          else {
+            // Boris: half kick, turn about B, half kick (time-centred; a full kick then a turn
+            // drifts)
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
+            {
+              // B at the kick's site and time, x 6 (exact): the 36 triangles the site is a vertex
+              // of (x 3) at n - 1/2 and n + 1/2 (x 2); Q x 6 to match (the turn is degree 0 in Q,
+              // B)
+              i128 const U = 2 * static_cast<i128>(q.Qi) * q.Mq, Q = 6 * static_cast<i128>(q.qB);
+              i128 b[3], bo[3];
+              _pair_B3(an, q.C.data(), j, b);
+              _pair_B3(an, q.Co.data(), j, bo);
+              for (int c = 0; c < 3; ++c) b[c] += bo[c];
+              i128 const B2 = b[0] * b[0] + b[1] * b[1] + b[2] * b[2];
+              if (B2 > 0) {
+                i128 v[3], vb[3], vbb[3];
+                for (int c = 0; c < 3; ++c) v[c] = q.V[3 * j + c] * U + q.RV[3 * j + c];
+                auto const cross = [](i128 const* x, i128 const* y, i128* o) {
+                  o[0] = x[1] * y[2] - x[2] * y[1];
+                  o[1] = x[2] * y[0] - x[0] * y[2];
+                  o[2] = x[0] * y[1] - x[1] * y[0];
+                };
+                cross(v, b, vb);
+                cross(vb, b, vbb);
+                i128 const D = 4 * Q * Q + B2;
+                for (int c = 0; c < 3; ++c) {
+                  i128 const N = 2 * (2 * Q * vb[c] + vbb[c]);
+                  i128 const t = _fdiv128(N + _fdiv128(D, 2), D) + q.RV[3 * j + c];
+                  i128 const k = _fdiv128(t + U / 2, U);
+                  q.RV[3 * j + c] = static_cast<std::int64_t>(t - k * U);
+                  q.V[3 * j + c] += static_cast<std::int64_t>(k);
+                }
+              }
+            }
+            for (int c = 0; c < 3; ++c)
+              q.V[3 * j + c] += _carry(q.S * q.ns[j] * Fi[c], 2 * q.Qi * q.Mq, q.RV[3 * j + c]);
+          }
+        }
+      });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j)
+          for (int i = 0; i < 7; ++i) {
+            std::int64_t const gi = _pair_curlT(an, q.C, j, i);
+            q.g[7 * j + i] = static_cast<double>(gi);
+            auto const jf = static_cast<std::size_t>(_nb(an, j, G::FWD[i]));
+            std::int64_t pr = 0;
+            for (int c = 0; c < 3; ++c) pr += G::LV[i][c] * (q.V[3 * j + c] + q.V[3 * jf + c]);
+            std::int64_t const k =
+                q.eps.empty()
+                    ? _carry(q.S * gi - 2 * G::W[i] * pr, 4 * G::W[i] * q.S, q.Rp[7 * j + i])
+                    : _carry((q.S * gi - 2 * G::W[i] * pr) * q.Edn,
+                             4 * G::W[i] * q.S * q.eps[7 * j + i], q.Rp[7 * j + i]);
+            if (keepp) q.po[7 * j + i] = q.p[7 * j + i];
+            q.p[7 * j + i] += 2 * k;
+          }
+      });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j) {
+          double m2 = 0.0;
+          for (int i = 0; i < 7; ++i) {
+            double const pv = static_cast<double>(q.p[7 * j + i]);
+            m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
+          }
+          for (int i = 0; i < 7; ++i) {
+            auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+            double const pv = static_cast<double>(q.p[7 * jb + i]);
+            m2 = m2 + static_cast<double>(G::W[i]) * (pv * pv);
+          }
+          if (q.wF + q.wG > 0) {
+            // the site's P and B at one place and one time, both x 6 (exact): P from its 7 links'
+            // both ends at n and n + 1 (x 2, centred on C's half step), B from the 36 triangles it
+            // is a vertex of (x 3, centred on the site; its own 12 alone sit half a cell forward)
+            i128 P[3] = {0, 0, 0}, B[3] = {0, 0, 0};
+            for (int i = 0; i < 7; ++i) {
+              auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              i128 const both =
+                  q.p[7 * j + i] + q.p[7 * jb + i] + q.po[7 * j + i] + q.po[7 * jb + i];
+              for (int c = 0; c < 3; ++c) P[c] += 3 * G::W[i] * G::LV[i][c] * both;
+            }
+            _pair_B3(an, q.C.data(), j, B);
+            for (int c = 0; c < 3; ++c) B[c] *= 2;
+            i128 const P2 = P[0] * P[0] + P[1] * P[1] + P[2] * P[2];
+            i128 const B2 = B[0] * B[0] + B[1] * B[1] + B[2] * B[2];
+            i128 const PB = P[0] * B[0] + P[1] * B[1] + P[2] * B[2];
+            auto const ld = [](i128 v) { return static_cast<long double>(v) / 36; };
+            long double const Fv = ld(P2 - 8 * B2) / 2, G2 = 8 * ld(PB) * ld(PB);
+            long double const Qv = q.wF * Fv * Fv + q.wG * G2;
+            long double const c4 = static_cast<long double>(q.ceil) * q.ceil * q.ceil * q.ceil;
+            q.ms[j] = static_cast<double>(std::sqrt(std::sqrt(Qv)));
+            if (q.bq > 0) {
+              // exact: 4 (wF F^2 + wG G^2) = wF (P^2 - 8 B^2)^2 + 32 wG (P.B)^2 (here x 36^2, as
+              // Q4)
+              i128 const d = P2 - 8 * B2;
+              q.bank[j] += q.Mq * (q.wF * d * d + 32 * q.wG * PB * PB);
+              i128 const k = q.bank[j] / q.Q4;
+              q.bank[j] -= k * q.Q4;
+              q.nq[j] = static_cast<std::int64_t>(k);
+              q.debt[j] += k * 4 * static_cast<i128>(q.iC);
+              q.sc[j] = 1.0;
+              // ask for steps on the 14 link ends, largest link energy first, while the debt covers
+              // them
+              std::size_t la[14];
+              i128 le[14], lc[14];
+              for (int e = 0; e < 14; ++e) {
+                int const i = e % 7;
+                std::size_t const jl =
+                    e < 7 ? j : static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+                std::size_t const a = 7 * jl + static_cast<std::size_t>(i);
+                la[e] = a;
+                i128 const pv = q.p[a];
+                le[e] = G::W[i] * pv * pv;
+                i128 const pc = pv > 0 ? pv - 2 : (pv < 0 ? pv + 2 : 0);
+                auto const h = static_cast<i128>(std::llround(q.g[a]));
+                lc[e] = pv == 0 ? 0 : G::W[i] * (pv * pv - pc * pc) - (pv - pc) * h / 2;
+                (e < 7 ? q.reqF : q.reqB)[a] = 0;
+              }
+              int ord[14];
+              for (int e = 0; e < 14; ++e) ord[e] = e;
+              std::sort(ord, ord + 14, [&](int x, int y) { return le[x] > le[y]; });
+              i128 left = q.debt[j];
+              for (int o = 0; o < 14; ++o) {
+                int const e = ord[o];
+                i128 const c = q.Mq * lc[e];
+                if (lc[e] <= 0 || c > left) continue;
+                (e < 7 ? q.reqF : q.reqB)[la[e]] = 1;
+                left -= c;
+              }
+              continue;
+            }
+            if (Qv <= c4) {
+              q.sc[j] = 1.0;
+              continue;
+            }
+            long double const a = q.wF * ld(P2) * ld(P2) / 4;
+            long double const b = -2 * q.wF * ld(P2) * ld(B2) + 8 * q.wG * ld(PB) * ld(PB);
+            long double const c0 = 16 * q.wF * ld(B2) * ld(B2) - c4;
+            long double u = 0;
+            if (a > 0) {
+              long double const disc = b * b - 4 * a * c0;
+              u = disc >= 0 ? (-b + std::sqrt(disc)) / (2 * a) : -b / (2 * a);
+            } else if (b > 0) {
+              u = -c0 / b;
+            }
+            q.sc[j] = static_cast<double>(std::sqrt(std::clamp<long double>(u, 0, 1)));
+            continue;
+          }
+          if (q.iD > 0) {
+            i128 mi = 0;
+            for (int i = 0; i < 7; ++i) {
+              auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              i128 const a = q.p[7 * j + i], b = q.p[7 * jb + i];
+              mi += static_cast<i128>(G::W[i]) * (a * a + b * b);
+            }
+            i128 const cc = static_cast<i128>(32) * q.iC * q.iC;
+            q.ks[j] = mi > cc ? _isqrt(cc * q.iD * q.iD / mi) : q.iD;
+            continue;
+          }
+          double const Ms = std::sqrt(m2 / 32);
+          if (q.band <= 0.0) {
+            q.sc[j] = Ms > q.ceil ? q.ceil / std::max(Ms, 1.0) : 1.0;
+          } else {
+            double const x = Ms / q.ceil, lo = 1.0 - q.band / 2, hi = 1.0 + q.band / 2;
+            double const d = x - lo;
+            q.sc[j] = x >= hi ? 1.0 / x : (x > lo ? (x - d * d / (2 * q.band)) / x : 1.0);
+          }
+        }
+      });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j)
+          for (int i = 0; i < 7; ++i) {
+            auto const jf = static_cast<std::size_t>(_nb(an, j, G::FWD[i]));
+            std::size_t const a = 7 * j + static_cast<std::size_t>(i);
+            double const pv = static_cast<double>(q.p[a]);
+            if (q.bq > 0) {
+              std::int64_t const n = q.reqF[a] + q.reqB[a];
+              std::int64_t const m = std::min<std::int64_t>(n, std::abs(q.p[a]) / 2);
+              q.pcs[a] = q.p[a] > 0 ? q.p[a] - 2 * m : q.p[a] + 2 * m;
+            } else if (q.iD > 0) {
+              std::int64_t const k = std::min(q.ks[j], q.ks[jf]);
+              q.pcs[a] = k < q.iD ? 2 * _carry(q.p[a] * k, 2 * q.iD, q.Rsi[a]) : q.p[a];
+            } else if (double const s = std::min(q.sc[j], q.sc[jf]); s < 1.0) {
+              double const xs = pv * s + q.Rs[a];
+              double const pc = 2 * std::nearbyint(xs / 2);
+              q.pcs[a] = static_cast<std::int64_t>(pc);
+              q.Rs[a] = xs - pc;
+            } else {
+              q.pcs[a] = q.p[a];
+            }
+            double const w = static_cast<double>(G::W[i]), h = q.g[a],
+                         pcv = static_cast<double>(q.pcs[a]);
+            q.rel[a] = (w * (pv * pv) - pv * h / 2) - (w * (pcv * pcv) - pcv * h / 2);
+          }
+      });
+      if (q.bq > 0)
+        _par(L, [&](std::size_t lo, std::size_t hi) {
+          for (std::size_t j = lo; j < hi; ++j)
+            for (int e = 0; e < 14; ++e) {
+              int const i = e % 7;
+              std::size_t const jl =
+                  e < 7 ? j : static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+              std::size_t const a = 7 * jl + static_cast<std::size_t>(i);
+              if (!(e < 7 ? q.reqF : q.reqB)[a]) continue;
+              i128 const pv = q.p[a], pc = q.pcs[a];
+              auto const h = static_cast<i128>(std::llround(q.g[a]));
+              i128 const rel = G::W[i] * (pv * pv - pc * pc) - (pv - pc) * h / 2;
+              i128 const half = _fdiv128(rel, 2);
+              i128 const pay = q.reqF[a] + q.reqB[a] == 2 ? (e < 7 ? rel - half : half) : rel;
+              q.debt[j] -= q.Mq * pay;
+            }
+        });
+      _par(L, [&](std::size_t lo, std::size_t hi) {
+        for (std::size_t j = lo; j < hi; ++j) {
+          double F0[3], F1[3], dF[3];
+          _pair_F(an, q.p.data(), j, F0);
+          _pair_F(an, q.pcs.data(), j, F1);
+          for (int c = 0; c < 3; ++c) dF[c] = F0[c] - F1[c];
+          double E = 0.0;
+          for (int i = 0; i < 7; ++i) E = E + q.rel[7 * j + i];
+          E = E / 2;
+          for (int i = 0; i < 7; ++i) {
+            auto const jb = static_cast<std::size_t>(_nb(an, j, _mir(G::FWD[i])));
+            E = E + q.rel[7 * jb + i] / 2;
+          }
+          made[j] = 0, rest[j] = 0.0, lost[j] = 0.0, drew[j] = E;
+          double const dn = std::abs(dF[0]) + std::abs(dF[1]) + std::abs(dF[2]);
+          bool const act = (E != 0.0) || (dn > 0.0) || (q.bq > 0 && q.nq[j] > 0);
+          if (!act) continue;
+          auto const n0 = q.ns[j];
+          double V0[3];
+          for (int c = 0; c < 3; ++c) V0[c] = static_cast<double>(q.V[3 * j + c]) / S;
+          auto Qs = [&](double const* V, double const* F, std::int64_t n) {
+            double const vv = V[0] * V[0] + V[1] * V[1] + V[2] * V[2];
+            double const vf = V[0] * F[0] + V[1] * F[1] + V[2] * F[2];
+            return _gq(q.Qeff, n) * vv + vf;
+          };
+          double const Q0 = Qs(V0, F0, n0);
+          std::int64_t m = 0;
+          if (q.bq > 0)
+            m = q.nq[j];
+          else if (E > 0)
+            // at least one pair quantum per release with Mq 1
+            m = q.Mq == 1
+                    ? std::max<std::int64_t>(1, static_cast<std::int64_t>(std::floor(
+                                                    E * static_cast<double>(q.Mq) / q.e0)))
+                    : static_cast<std::int64_t>(std::floor(E * static_cast<double>(q.Mq) / q.e0));
+          double const owe = (q.bq > 0 ? q.ro[j] : 0.0) +
+                             q.rr * static_cast<double>(m) / static_cast<double>(q.Mq);
+          double const paid = std::min(owe, std::max(E, 0.0));
+          if (q.bq > 0) q.ro[j] = owe - paid;
+          std::int64_t const n1 = n0 + m;
+          double const Re0 = q.kc ? q.Re[j] : 0.0;
+          double const target = Q0 + E - paid + Re0;
+          double V1[3], u[3];
+          for (int c = 0; c < 3; ++c)
+            V1[c] = n0 > 0 ? V0[c] * static_cast<double>(n1) /
+                                 static_cast<double>(std::max<std::int64_t>(n0, 1))
+                           : 0.0;
+          double const un = std::sqrt(dF[0] * dF[0] + dF[1] * dF[1] + dF[2] * dF[2]);
+          double const vn = std::sqrt(V0[0] * V0[0] + V0[1] * V0[1] + V0[2] * V0[2]);
+          for (int c = 0; c < 3; ++c) u[c] = un > 0 ? dF[c] / un : (vn > 0 ? V0[c] / vn : 0.0);
+          double const A = _gq(q.Qeff, n1);
+          double const B = 2 * A * (V1[0] * u[0] + V1[1] * u[1] + V1[2] * u[2]) +
+                           (u[0] * F1[0] + u[1] * F1[1] + u[2] * F1[2]);
+          double const C0 = Qs(V1, F1, n1) - target;
+          double const disc = B * B - 4 * A * C0;
+          double const kap = A > 0 ? (-B + std::sqrt(std::max(disc, 0.0))) / (2 * A) : 0.0;
+          double Vn[3];
+          for (int c = 0; c < 3; ++c) Vn[c] = V1[c] + kap * u[c];
+          if (disc < 0 && A > 0) {
+            double dv[3];
+            for (int c = 0; c < 3; ++c) dv[c] = -F1[c] / (2 * A) - V1[c];
+            double const A2 = A * (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]);
+            double const B2 = 2 * A * (V1[0] * dv[0] + V1[1] * dv[1] + V1[2] * dv[2]) +
+                              (dv[0] * F1[0] + dv[1] * F1[1] + dv[2] * F1[2]);
+            double const d2 = B2 * B2 - 4 * A2 * C0;
+            double const sq = std::sqrt(std::max(d2, 0.0));
+            double const k2 = A2 > 0 ? (-B2 + sq) / (2 * A2) : 0.0,
+                         k1 = A2 > 0 ? (-B2 - sq) / (2 * A2) : 0.0;
+            double kk = std::abs(k1) < std::abs(k2) ? k1 : k2;
+            if (d2 < 0) kk = 1.0;
+            for (int c = 0; c < 3; ++c) Vn[c] = V1[c] + kk * dv[c];
+          }
+          double Vf[3];
+          for (int c = 0; c < 3; ++c) {
+            auto const vi = static_cast<std::int64_t>(std::nearbyint(S * Vn[c]));
+            q.V[3 * j + c] = vi;
+            Vf[c] = static_cast<double>(vi) / S;
+          }
+          lost[j] = target - Qs(Vf, F1, n1);
+          if (q.kc) q.Re[j] = lost[j], lost[j] = lost[j] - Re0;
+          rest[j] = paid;
+          made[j] = m;
+          q.ns[j] = n1;
+          if (q.sink && n1 > 0) {
+            sank[j] = Qs(Vf, F1, n1);
+            q.ns[j] = 0;
+            for (int c = 0; c < 3; ++c) q.V[3 * j + c] = 0, q.RV[3 * j + c] = 0;
+          }
+        }
+      });
+      for (std::size_t j = 0; j < L; ++j) {
+        q.lost += lost[j];
+        q.rest += rest[j];
+        q.created += made[j];
+        q.drawn += drew[j];
+        if (q.bq > 0) q.banked += static_cast<double>(q.nq[j]);
+        q.sunk += sank[j];
+        sank[j] = 0.0;
+      }
+      std::copy(q.pcs.begin(), q.pcs.end(), q.p.begin());
+      for (std::size_t a = 0; a < q.screen.size(); ++a) {
+        auto const j = static_cast<std::size_t>(q.screen[a]);
+        double const f = q.damp[a];
+        for (std::size_t i = 7 * j; i < 7 * j + 7; ++i)
+          q.p[i] = 2 * std::llround(f * static_cast<double>(q.p[i]) / 2);
+        for (std::size_t t = 12 * j; t < 12 * j + 12; ++t)
+          q.C[t] = std::llround(f * static_cast<double>(q.C[t]));
+      }
+      ++q.t;
+    }
   }
 
   // discrete: step_subcycle + _apply_amr_reflux. Analogue: time refinement

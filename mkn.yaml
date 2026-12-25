@@ -116,12 +116,11 @@ profile:
   mod:
   - name: clang.tidy
     version: master
-    arg:
-        link:
-            args: -DArg       #(optional, default="")
-            checks: CSV       #(optional, default="", see: [link](https://clang.llvm.org/extra/clang-tidy/checks/list.html))
-            config: file      #(optional, default='.clang-tidy')
-            types: cpp:cxx:cc #(optional, default=cpp:cxx:cc)
+    link:
+      args: -DArg       #(optional, default="")
+      checks: CSV       #(optional, default="", see: [link](https://clang.llvm.org/extra/clang-tidy/checks/list.html))
+      config: file      #(optional, default='.clang-tidy')
+      types: cpp:cxx:cc #(optional, default=cpp:cxx:cc)
 # include-what-you-use report for inc/, needs iwyu on PATH
 - name: iwyu
   self: lattice_core phlop highfive damn_mpi

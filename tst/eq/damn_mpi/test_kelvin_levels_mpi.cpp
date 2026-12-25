@@ -6,7 +6,8 @@
 #include "tst/eq/damn/kelvin_levels_test.hpp"
 
 #include "damn/mpi/execution_model.hpp"
-#include "damn/mpi/mpi_utils.hpp"
+#include "damn/comm/comm.hpp"
+#include "damn/comm/gather.hpp"
 #include "damn/core/exec/execution_model.hpp"
 #include "mkn/kul/fail.hpp"
 #include "mkn/kul/test.hpp"
@@ -43,12 +44,12 @@ void same_bits_over_ranks(std::string const& what, Setup s, Reference const& ref
     damn::mpi::set_ranks(exec);
     auto const l = make_and_run(s, exec);
     auto const got = owned(l);
-    if (l.levels.size() > 1 and coarse[0] == 1 and damn::mpi::size() > 1) {
+    if (l.levels.size() > 1 and coarse[0] == 1 and damn::comm::size() > 1) {
       std::set<int> owners;
       for (auto const& p : l.h.levels[1].patches) owners.insert(p.rank);
       MKN_KUL_TEST_CHECK(owners.size() > 1, what + ": level 1 over several ranks");
     }
-    auto const counts = damn::mpi::collect(std::array{got.size(), ref.matching(got)});
+    auto const counts = damn::comm::all_gather(std::array{got.size(), ref.matching(got)});
     std::size_t sites = 0, same = 0;
     for (auto const& [n, m] : counts) {
       sites += n;

@@ -1,0 +1,46 @@
+--kind lin --f 0.15 --depth 0.05 run3d/a_lin_f0.15_d0.05.log
+--kind lin --f 0.2 --depth 0.05 run3d/a_lin_f0.2_d0.05.log
+--kind lin --f 0.3 --depth 0.05 run3d/a_lin_f0.3_d0.05.log
+--kind lin --f 0.4 --depth 0.05 run3d/a_lin_f0.4_d0.05.log
+--kind lin --f 0.5 --depth 0.05 run3d/a_lin_f0.5_d0.05.log
+--kind lin --f 0.6 --depth 0.05 run3d/a_lin_f0.6_d0.05.log
+--kind lin --f 0.7 --depth 0.05 run3d/a_lin_f0.7_d0.05.log
+--kind lin --f 0.8 --depth 0.05 run3d/a_lin_f0.8_d0.05.log
+--kind lin --f 0.9 --depth 0.05 run3d/a_lin_f0.9_d0.05.log
+--kind lin --f 1.0 --depth 0.05 run3d/a_lin_f1.0_d0.05.log
+--kind lin --f 1.2 --depth 0.05 run3d/a_lin_f1.2_d0.05.log
+--kind lin --f 0.3 --depth 0.15 run3d/a_lin_f0.3_d0.15.log
+--kind lin --f 0.7 --depth 0.15 run3d/a_lin_f0.7_d0.15.log
+--kind levels --f 0.2 --depth 0.05 run3d/a_levels_f0.2_d0.05.log
+--kind levels --f 0.2 --depth 0.08 run3d/a_levels_f0.2_d0.08.log
+--kind levels --f 0.2 --depth 0.1 run3d/a_levels_f0.2_d0.1.log
+--kind levels --f 0.2 --depth 0.15 run3d/a_levels_f0.2_d0.15.log
+--kind levels --f 0.2 --depth 0.2 run3d/a_levels_f0.2_d0.2.log
+--kind levels --f 0.2 --depth 0.3 run3d/a_levels_f0.2_d0.3.log
+--kind levels --f 0.3 --depth 0.05 run3d/a_levels_f0.3_d0.05.log
+--kind levels --f 0.3 --depth 0.08 run3d/a_levels_f0.3_d0.08.log
+--kind levels --f 0.3 --depth 0.1 run3d/a_levels_f0.3_d0.1.log
+--kind levels --f 0.3 --depth 0.15 run3d/a_levels_f0.3_d0.15.log
+--kind levels --f 0.3 --depth 0.2 run3d/a_levels_f0.3_d0.2.log
+--kind levels --f 0.3 --depth 0.3 run3d/a_levels_f0.3_d0.3.log
+--kind levels --f 0.5 --depth 0.05 run3d/a_levels_f0.5_d0.05.log
+--kind levels --f 0.5 --depth 0.08 run3d/a_levels_f0.5_d0.08.log
+--kind levels --f 0.5 --depth 0.1 run3d/a_levels_f0.5_d0.1.log
+--kind levels --f 0.5 --depth 0.15 run3d/a_levels_f0.5_d0.15.log
+--kind levels --f 0.5 --depth 0.2 run3d/a_levels_f0.5_d0.2.log
+--kind levels --f 0.5 --depth 0.3 run3d/a_levels_f0.5_d0.3.log
+--kind levels --f 0.7 --depth 0.05 run3d/a_levels_f0.7_d0.05.log
+--kind levels --f 0.7 --depth 0.08 run3d/a_levels_f0.7_d0.08.log
+--kind levels --f 0.7 --depth 0.1 run3d/a_levels_f0.7_d0.1.log
+--kind levels --f 0.7 --depth 0.15 run3d/a_levels_f0.7_d0.15.log
+--kind levels --f 0.7 --depth 0.2 run3d/a_levels_f0.7_d0.2.log
+--kind levels --f 0.7 --depth 0.3 run3d/a_levels_f0.7_d0.3.log
+--kind lin --depth 0.2 run3d/p_lin_d0.2.log
+--kind lin --depth 0.4 run3d/p_lin_d0.4.log
+--kind lin --depth 0.8 run3d/p_lin_d0.8.log
+--kind stiff --depth 0.2 run3d/p_stiff_d0.2.log
+--kind stiff --depth 0.4 run3d/p_stiff_d0.4.log
+--kind stiff --depth 0.8 run3d/p_stiff_d0.8.log
+--kind levels --depth 0.2 run3d/p_levels_d0.2.log
+--kind levels --depth 0.4 run3d/p_levels_d0.4.log
+--kind levels --depth 0.8 run3d/p_levels_d0.8.log
