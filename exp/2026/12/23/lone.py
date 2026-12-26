@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--aref", type=float, default=10.0)
     ap.add_argument("--fc", type=float, default=1.0)
     ap.add_argument("--bq", type=int, default=1)
+    ap.add_argument("--S", type=int, default=100, help="V's resolution (1 / S)")
     ap.add_argument("--Mq", type=int, default=256)
     ap.add_argument("--Qd0", type=int, default=80000000)
     ap.add_argument("--rf", type=float, default=0.5)

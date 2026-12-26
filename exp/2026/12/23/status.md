@@ -378,3 +378,32 @@ Slopes 4.89 / 4.77 (Mq 256), 4.80 / 4.74 (4096), were 4.32 / 4.26 vs 4.80 / 4.71
 - sink) ~3.0e-2 / 3.9e-3 / 1.4e-4 / ~0 at ampf 10 / 5 / 2.5 / 1.25 at both Mq. The remaining 20 % at ampf 1.25 is in
 creation itself (sink 9.8e-5 vs 1.23e-4). The steeper no-sink slope (~A^4.8) is the created pairs' absorption, not
 resolution.
+
+### V's resolution S (bank.py / lone.py / persite.py --S; runs/S4_*.log, Mq 4096; S 100 runs: turn2_*, lone2_*, persite_*)
+The turn's books drifted (1.007 at ampf 2.5 y:z tq 1) from dbdb45f on: the debt take leaves |V| ~10 units of 1/S at
+S 100, so the current rounds. Not the turn (reverting its B changed nothing). ampf 2.5 y:z, current K at the end (books):
+| S | tq 0 | tq 1 |
+|---|---|---|
+| 100 | 4.8e-4 (.99966) | 8.6e-3 (1.0073) |
+| 1e3 | 1.10e-3 | 1.29e-3 (1.0004) |
+| 1e4 | 1.17e-3 (1.000008) | 8.2e-4 (1.00003) |
+| 1e5 | 1.20e-3 (1.000003) | 7.95e-4 (1.000005) |
+S 1e4, no sink, interaction lost of out y:y / y:z (books within 1e-4 everywhere; no overflow at ampf 10):
+| ampf | tq 0 | tq 0.2 | tq 1 | sink |
+|---|---|---|---|---|
+| 10 | 3.61e-2 / 4.83e-2 | 2.96e-2 / 4.85e-2 | 2.10e-2 / 5.57e-2 | 6.82e-3 / 1.25e-2 |
+| 5 | 6.16e-3 / 1.21e-2 | 5.69e-3 / 1.15e-2 | 4.40e-3 / 1.02e-2 | 1.81e-3 / 3.17e-3 |
+| 2.5 | 8.23e-4 / 1.58e-3 | 7.83e-4 / 1.56e-3 | 6.62e-4 / 1.21e-3 | 4.55e-4 / 7.95e-4 |
+| 1.25 | 1.45e-4 / 2.39e-4 | 1.50e-4 / 2.35e-4 | 1.45e-4 / 2.24e-4 | 1.23e-4 / 1.95e-4 |
+Slopes 4.68 / 4.59 (tq 0), 4.57 / 4.60 (0.2), 4.43 / 4.69 (1); sink 3.94 / 4.00, identical to S 100 (no carrier).
+At S 100 the no-sink ampf 1.25 rows equalled the sink's (1.230e-4): the current rounded to nothing there, so "the
+remaining 20 % at ampf 1.25 is in creation" (above) was S. At S 1e4 the pairs' own absorption (no sink - sink, tq 0)
+is 2.9e-2 / 4.4e-3 / 3.7e-4 / 2.2e-5 y:y, 3.6e-2 / 8.9e-3 / 7.9e-4 / 4.4e-5 y:z; from 2.5 to 1.25 it falls x16.7,
+as the pairs made do (x16.2). The parallel / crossed split from B survives at ampf 10 (tq 1: 2.10e-2 / 5.57e-2) and
+fades below.
+Lone pulse over a meeting's leftover pairs: loss 5.4e-8 / 2.7e-6 (tq 0, ampf 10 / 5), 9.6e-6 / 2.0e-6 (tq 0.2), 0
+made: still transparent.
+Per site (persite.py, r 4, w = V.P / S per site and step, against features weighted by the site's pairs): sum w /
+absorbed .88-1.18. P^2 alone gives R^2 .86-.95 at y:y; at y:z P^2 ~ 8 B^2 so the features coincide. Adding a fourth-
+order term to P^2 gains <= .05 with a sign that changes between runs. As at S 100: per site the absorption is the
+current's linear response to P; the A^4.6 comes from how many pairs are made, not from what each pair answers to.

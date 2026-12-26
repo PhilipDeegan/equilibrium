@@ -58,6 +58,7 @@ def run(r, ampf, Qd, pa, pb, ceil, bq, a, seed_ns=None, ret=False):
         1e18 if free else ceil,
         Qd,
         a.rf,
+        S=getattr(a, "S", 100),
         n_threads=a.nt,
         wF=a.wF,
         wG=a.wG,
@@ -123,6 +124,7 @@ def main():
         help="ceil = fc x that peak (fixed over the scan)",
     )
     ap.add_argument("--bq", type=int, default=1)
+    ap.add_argument("--S", type=int, default=100, help="V's resolution (1 / S)")
     ap.add_argument("--Mq", type=int, default=1)
     ap.add_argument("--kc", action="store_true")
     ap.add_argument(
@@ -156,7 +158,7 @@ def main():
     ceil = float(round(a.fc * pk))
     a.qB = int(round(ref["pkB"] / (2 * a.tq))) if a.tq > 0 else 0
     print(
-        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} kc {int(a.kc)} sink {int(a.sink)} tq {a.tq:g} (qB {a.qB:.4g}): ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
+        f"bank r {r} w {a.wF}:{a.wG} bq {a.bq} Mq {a.Mq} S {a.S} kc {int(a.kc)} sink {int(a.sink)} tq {a.tq:g} (qB {a.qB:.4g}): ceil {ceil:.0f} = {a.fc:g} x free y:y meeting peak at "
         f"ampf {a.aref:g}; {time.time() - t0:.0f}s",
         flush=True,
     )
