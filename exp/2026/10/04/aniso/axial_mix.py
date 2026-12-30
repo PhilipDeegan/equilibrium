@@ -3,6 +3,7 @@ neighbours. Axial Weyl tick: W_c(k) = W_x W_y W_z, W_a = exp(-i k_a' sigma_a), k
 = the square face), realised as a shift in the sigma_a eigenbasis (lossless, local, real form via J). Cycle = (X Xp)^p
 (C Cp)^q, Cp = parity image of C (B S_c(-k) B) with the reversed product order. Rel spread = (max - min) of the upper
 frequency over k directions / kinetic part."""
+
 import numpy as np
 
 from equilibrium.substrate import walk as W
@@ -14,20 +15,31 @@ hs, As = W.transitions(+1)
 
 def S(k):
     Wk = np.einsum("h,hij->ij", np.exp(1j * (np.asarray(k) / np.sqrt(3)) @ hs.T), As)
-    return np.block([[n * Wk, 1j * m * np.eye(2)], [1j * m * np.eye(2), n * Wk.conj().T]])
+    return np.block(
+        [[n * Wk, 1j * m * np.eye(2)], [1j * m * np.eye(2), n * Wk.conj().T]]
+    )
 
 
 def R(axis):
-    c = {"x": [[1, 0, 0], [0, 0, -1], [0, 1, 0]], "y": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], "z": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]}
+    c = {
+        "x": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "y": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+        "z": [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    }
     return np.array(c[axis], float)
 
 
 def om(U, ticks):
     return np.sort(np.abs(np.angle(np.linalg.eigvals(U))))[[0, -1]] / ticks
 
+
 I2, Z2 = np.eye(2), np.zeros((2, 2))
 B = np.block([[Z2, I2], [I2, Z2]])
-sig = [np.array([[0, 1], [1, 0]], complex), np.array([[0, -1j], [1j, 0]]), np.array([[1, 0], [0, -1]], complex)]
+sig = [
+    np.array([[0, 1], [1, 0]], complex),
+    np.array([[0, -1j], [1j, 0]]),
+    np.array([[1, 0], [0, -1]], complex),
+]
 
 
 def Wa(ka, a):
@@ -68,7 +80,11 @@ o0 = np.arcsin(m)
 def measure(f, ticks, kk):
     w = np.array([om(f(kk * d), ticks) for d in dirs])
     kin = w[:, 1].mean() - o0
-    two = max(np.abs(om(f(kk * (R(a) @ d)), ticks) - om(f(kk * d), ticks)).max() for d in dirs[:80] for a in "xyz")
+    two = max(
+        np.abs(om(f(kk * (R(a) @ d)), ticks) - om(f(kk * d), ticks)).max()
+        for d in dirs[:80]
+        for a in "xyz"
+    )
     return kin, np.ptp(w[:, 1]) / kin, two / kin
 
 
@@ -80,6 +96,7 @@ def cycle(p, q, **kw):
         for _ in range(q):
             U = Cp(k, **kw) @ C(k, **kw) @ U
         return U
+
     return f, 2 * (p + q)
 
 
@@ -88,4 +105,6 @@ if __name__ == "__main__":
     for name, (f, t) in {"XXp": cycle(1, 0), "CCp": cycle(0, 1)}.items():
         for kk in [0.1, 0.2, 0.3, 0.5]:
             kin, sp, two = measure(f, t, kk)
-            print(f"  {name:4s} |k| {kk}: kinetic {kin:.3e} (/k^2 {kin / kk**2:.4f}) rel spread {sp:.2e} 90-deg {two:.1e}")
+            print(
+                f"  {name:4s} |k| {kk}: kinetic {kin:.3e} (/k^2 {kin / kk**2:.4f}) rel spread {sp:.2e} 90-deg {two:.1e}"
+            )

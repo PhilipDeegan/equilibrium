@@ -102,7 +102,9 @@ def add_toroidal(lat, r_sph, centre=None, amplitude=1.0):
     valid = nb >= 0
     safe_nb = np.where(valid, nb, 0)
     mid = 0.5 * (pos[:, None, :] + pos[safe_nb])
-    env_mid = _toroidal_envelope(mid.reshape(-1, 3), r_sph, centre).reshape(pos.shape[0], 14)
+    env_mid = _toroidal_envelope(mid.reshape(-1, 3), r_sph, centre).reshape(
+        pos.shape[0], 14
+    )
     tang_mid = _phihat(mid.reshape(-1, 3), centre).reshape(pos.shape[0], 14, 3)
     diff = pos[safe_nb] - pos[:, None, :]
     dlen = np.linalg.norm(diff, axis=-1, keepdims=True)
@@ -147,7 +149,9 @@ def run(label, gate):
     u_rms0 = float(np.sqrt(np.mean(lat.u**2)))
     circ0 = _phi_circulation(lat, np.zeros(3), CIRC_R_HOP)
     H0 = float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2))
-    print(f"N={lat.N}  dt={dt:.4e}  u_rms0={u_rms0:.4e}  circ0={circ0:+.4e}  H0={H0:.4e}")
+    print(
+        f"N={lat.N}  dt={dt:.4e}  u_rms0={u_rms0:.4e}  circ0={circ0:+.4e}  H0={H0:.4e}"
+    )
 
     history = []
     for step in range(N_STEPS + 1):
@@ -177,13 +181,24 @@ def run(label, gate):
 def main():
     print(f"M0 (derived, scale={R_SPH}) = {M0:.6f}")
     hist_free = run("plain step() only (reproduce drift baseline)", None)
-    hist_v1 = run("step() + step_cross(gate='v1') (2026-09-02 baseline, for comparison)", "v1")
-    hist_barrier = run(f"step() + step_cross(gate='barrier', m0={M0:.4f}) (theory-consistent gate)", "barrier")
+    hist_v1 = run(
+        "step() + step_cross(gate='v1') (2026-09-02 baseline, for comparison)", "v1"
+    )
+    hist_barrier = run(
+        f"step() + step_cross(gate='barrier', m0={M0:.4f}) (theory-consistent gate)",
+        "barrier",
+    )
 
     print("\n=== summary ===")
-    for label, hist in (("plain step()", hist_free), ("v1", hist_v1), ("barrier", hist_barrier)):
+    for label, hist in (
+        ("plain step()", hist_free),
+        ("v1", hist_v1),
+        ("barrier", hist_barrier),
+    ):
         swings = [h[3] for h in hist]
-        print(f"{label:12s}  swing min={min(swings):+.4f} max={max(swings):+.4f} final={swings[-1]:+.4f}")
+        print(
+            f"{label:12s}  swing min={min(swings):+.4f} max={max(swings):+.4f} final={swings[-1]:+.4f}"
+        )
 
 
 if __name__ == "__main__":

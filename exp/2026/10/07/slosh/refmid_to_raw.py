@@ -1,6 +1,7 @@
 """10-06 shell logs (spacing/shell_profile.py --ref_mid) -> raw (rho0 1) cum D and cum e within dt_max, and the
 grand-potential form Et = E + (g / 2) D (e + (g/2)(1 - rho): zero to 2nd order for a uniform floor). Raw from rel:
 D = D_rel + N (1 - rho_ref), E = E_rel + N e_ref, N = cells (own) up to dt_max."""
+
 import argparse
 import re
 
@@ -37,6 +38,13 @@ for P, r in sorted(rows.items()):
     a = np.array([[t, *v] for t, v in sorted(r.items())])
     print(f"P {P}: t " + " ".join(f"{int(v):5d}" for v in a[:, 0]))
     for j, lbl in [(1, "D raw"), (2, "E raw"), (3, "Et   ")]:
-        print(f"  {lbl} " + " ".join(f"{v / 1e3:5.1f}" if j == 1 else f"{v:5.0f}" for v in a[:, j])
-              + f"   mean {a[:, j].mean():.4g} sd {a[:, j].std():.3g}"
-              + (f"  corr(D,E) {np.corrcoef(a[:, 1], a[:, 2])[0, 1]:+.2f}" if j == 2 else ""))
+        print(
+            f"  {lbl} "
+            + " ".join(f"{v / 1e3:5.1f}" if j == 1 else f"{v:5.0f}" for v in a[:, j])
+            + f"   mean {a[:, j].mean():.4g} sd {a[:, j].std():.3g}"
+            + (
+                f"  corr(D,E) {np.corrcoef(a[:, 1], a[:, 2])[0, 1]:+.2f}"
+                if j == 2
+                else ""
+            )
+        )

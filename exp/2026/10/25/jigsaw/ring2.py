@@ -25,7 +25,9 @@ p.add_argument("--R", type=float, default=10.0)
 p.add_argument("--a", type=float, default=4.0)
 p.add_argument("--q", type=float, default=4)
 p.add_argument("--sense", type=float, default=1.0)
-p.add_argument("--depth", type=float, default=0.5, help="max contraction at t 0 (sets kappa)")
+p.add_argument(
+    "--depth", type=float, default=0.5, help="max contraction at t 0 (sets kappa)"
+)
 p.add_argument("--dmax", type=float, default=0.6)
 p.add_argument("--cD", type=float, default=1.0, help="carrier speed / content speed")
 p.add_argument("--tpre", type=float, default=60.0)
@@ -36,10 +38,24 @@ p.add_argument("--ramp", type=float, default=0.0, help="smooth on / off over thi
 p.add_argument("--T", type=float, default=300.0)
 p.add_argument("--dt", type=float, default=0.1)
 p.add_argument("--scf", type=int, default=4, help="self-consistent preseed iterations")
-p.add_argument("--A", type=float, default=1.0, help="seed amplitude (body energy ~ A^2)")
-p.add_argument("--kfix", type=float, default=0.0, help="fixed kappa (no depth normalisation): depth then follows the body")
-p.add_argument("--src", choices=["flux", "energy", "local", "mix"], default="flux", help="P source: |throughput| or local energy density (diagnostic)")
-p.add_argument("--freeze", action="store_true", help="P frozen after preseed (fixed well)")
+p.add_argument(
+    "--A", type=float, default=1.0, help="seed amplitude (body energy ~ A^2)"
+)
+p.add_argument(
+    "--kfix",
+    type=float,
+    default=0.0,
+    help="fixed kappa (no depth normalisation): depth then follows the body",
+)
+p.add_argument(
+    "--src",
+    choices=["flux", "energy", "local", "mix"],
+    default="flux",
+    help="P source: |throughput| or local energy density (diagnostic)",
+)
+p.add_argument(
+    "--freeze", action="store_true", help="P frozen after preseed (fixed well)"
+)
 p.add_argument("--every", type=int, default=2)
 args = p.parse_args()
 
@@ -172,8 +188,12 @@ w0 = 2.0 * q / args.R
 for j, o in enumerate(OFF):
     b.ph[j] = -W_HEX * (_sh(GB * np.sin(q * psB), o) - GA * np.sin(q * psA)) / w0
 for d in AX:
-    b.sqA[d] = -W_SQ * (np.roll(GA * np.sin(q * psA), -1, axis=d) - GA * np.sin(q * psA)) / w0
-    b.sqB[d] = -W_SQ * (np.roll(GB * np.sin(q * psB), -1, axis=d) - GB * np.sin(q * psB)) / w0
+    b.sqA[d] = (
+        -W_SQ * (np.roll(GA * np.sin(q * psA), -1, axis=d) - GA * np.sin(q * psA)) / w0
+    )
+    b.sqB[d] = (
+        -W_SQ * (np.roll(GB * np.sin(q * psB), -1, axis=d) - GB * np.sin(q * psB)) / w0
+    )
 gc = (1 - args.depth) / (1 + args.depth)
 omega = 2.0 * gc * q / args.R * args.sense
 QA, QB = args.A * GA * np.sin(q * psA), args.A * GB * np.sin(q * psB)
@@ -194,10 +214,20 @@ for it in range(args.scf):
         p_step(FA0, FB0, args.dt, damp=0.3)
     kappa = args.kfix if args.kfix > 0 else args.depth / max(PA.max(), PB.max())
     set_medium()
-    print(f"  scf {it}: F max {max(FA0.max(), FB0.max()):.3e}  kappa {kappa:.3e}", flush=True)
+    print(
+        f"  scf {it}: F max {max(FA0.max(), FB0.max()):.3e}  kappa {kappa:.3e}",
+        flush=True,
+    )
 seed_phi()
-prof = [(r, PA[(np.abs(np.sqrt(sum(xx**2 for xx in xA)) - r) < 0.5)].mean() / PA.max()) for r in (0, 5, 10, 15, 20, 25)]
-print(f"preseed: kappa {kappa:.3e}  P(r)/Pmax " + " ".join(f"{r}:{v:.2f}" for r, v in prof), flush=True)
+prof = [
+    (r, PA[(np.abs(np.sqrt(sum(xx**2 for xx in xA)) - r) < 0.5)].mean() / PA.max())
+    for r in (0, 5, 10, 15, 20, 25)
+]
+print(
+    f"preseed: kappa {kappa:.3e}  P(r)/Pmax "
+    + " ".join(f"{r}:{v:.2f}" for r, v in prof),
+    flush=True,
+)
 
 E0 = b.energy()
 cw = np.zeros(3)
@@ -206,7 +236,10 @@ cw = np.zeros(3)
 def centroid(cen):
     m = sum((xx - cc) ** 2 for xx, cc in zip(xA, cen)) < (2 * args.R) ** 2
     w = b.uA**2 * m
-    return np.array([(xx * w).sum() / w.sum() for xx in xA]), (b.uA**2 + 0)[m].sum() / (b.uA**2).sum()
+    return (
+        np.array([(xx * w).sum() / w.sum() for xx in xA]),
+        (b.uA**2 + 0)[m].sum() / (b.uA**2).sum(),
+    )
 
 
 def lopsided(cen):
@@ -219,8 +252,11 @@ def lopsided(cen):
 
 
 nst = int(args.T / args.dt)
-print(f"n {n} R {args.R} a {args.a} q {q} sense {args.sense} depth {args.depth} cD {args.cD} grad {args.grad} "
-      f"[{args.ton}, {args.toff}] T {args.T}", flush=True)
+print(
+    f"n {n} R {args.R} a {args.a} q {q} sense {args.sense} depth {args.depth} cD {args.cD} grad {args.grad} "
+    f"[{args.ton}, {args.toff}] T {args.T}",
+    flush=True,
+)
 t0 = time.time()
 for i in range(1, nst + 1):
     t = i * args.dt
@@ -253,5 +289,8 @@ for i in range(1, nst + 1):
         cm = cm / (cm.sum() + 1e-300)
         reg = f"P3-6 {cm[3]:.2f} {cm[4]:.2f} {cm[5]:.2f} {cm[6]:.2f}  tube {eu[tube].sum() / tot:.3f} inner {eu[inner].sum() / tot:.3f} polar/out {eu[polar].sum() / tot:.3f} far {eu[rr >= 2 * args.R].sum() / tot:.3f}  d_ring {kappa * PA[ring_core].mean():.3f} d_r20 {kappa * PA[np.abs(rr - 2 * args.R) < 1].mean():.3f}"
         el = time.time() - t0
-        print(f"  t {t:6.0f}  E/E0 {b.energy() / E0:.4f}  near {near:.3f}  cen {cw[0]:+6.2f} {cw[1]:+6.2f} {cw[2]:+6.2f}  "
-              f"lop {lop:.3f}  {reg}  Pmax*k {kappa * max(PA.max(), PB.max()):.3f}  (ETA {el / i * (nst - i) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {t:6.0f}  E/E0 {b.energy() / E0:.4f}  near {near:.3f}  cen {cw[0]:+6.2f} {cw[1]:+6.2f} {cw[2]:+6.2f}  "
+            f"lop {lop:.3f}  {reg}  Pmax*k {kappa * max(PA.max(), PB.max()):.3f}  (ETA {el / i * (nst - i) / 60:.1f} min)",
+            flush=True,
+        )

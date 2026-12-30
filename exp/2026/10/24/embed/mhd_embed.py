@@ -2,6 +2,7 @@
 dst_embed.py: box side P / sqrt3, body a, ambient frac * amp (0, sin kx, cos kx), orientations aligned / opposed /
 tilt45. Scorecard on the deviation d = B - B_amb0: Ebody, share inside r < a about the content centroid, overlap with
 the seed body, ambient exchange <B, amb0> / |amb0|^2 - 1, fine share, centroid, EV."""
+
 import argparse
 
 import numpy as np
@@ -28,7 +29,10 @@ na2 = max(np.sum(amb**2), 1e-300)
 m = S.MHD(box, np.zeros_like(body), body + amb, nu=args.eta, eta=args.eta)
 kfine = box.k2 > (np.pi / box.dx / 2) ** 2
 wgt = np.where(box.k[2] > 0, 2.0, 1.0)
-print(f"MHD n {args.n} a {args.a} orient {args.orient} frac {args.frac} eta {args.eta}", flush=True)
+print(
+    f"MHD n {args.n} a {args.a} orient {args.orient} frac {args.frac} eta {args.eta}",
+    flush=True,
+)
 hist = []
 times = np.arange(0, args.T + 1e-9, args.every)
 for tn in times:
@@ -48,8 +52,13 @@ for tn in times:
     fine = np.sum(wgt * kfine * dh) / np.sum(wgt * dh)
     EV = S.energy(box, m.v)
     hist.append((m.t, Ed, inside, ov, cx, fine, EV, *cen))
-    print(f"  t {m.t:6.1f}  Ebody/Ebody0 {Ed / hist[0][1]:.4f}  inside {inside:.4f}  overlap {ov:.4f}  amb_exch {cx:+.4e}"
-          f"  fine {fine:.2e}  EV/Ebody0 {EV / hist[0][1]:.3e}  cen {cen[0]:+.2f} {cen[1]:+.2f} {cen[2]:+.2f}", flush=True)
+    print(
+        f"  t {m.t:6.1f}  Ebody/Ebody0 {Ed / hist[0][1]:.4f}  inside {inside:.4f}  overlap {ov:.4f}  amb_exch {cx:+.4e}"
+        f"  fine {fine:.2e}  EV/Ebody0 {EV / hist[0][1]:.3e}  cen {cen[0]:+.2f} {cen[1]:+.2f} {cen[2]:+.2f}",
+        flush=True,
+    )
 h = hist[-1]
-print(f"RESULT mhd {args.orient} frac {args.frac}  Ebody {h[1] / hist[0][1]:.4f}  inside {hist[0][2]:.3f}->{h[2]:.3f}  overlap {h[3]:.4f}"
-      f"  amb_exch {h[4]:+.3e}  fine {h[5]:.1e}  cen {h[7]:+.2f} {h[8]:+.2f} {h[9]:+.2f}")
+print(
+    f"RESULT mhd {args.orient} frac {args.frac}  Ebody {h[1] / hist[0][1]:.4f}  inside {hist[0][2]:.3f}->{h[2]:.3f}  overlap {h[3]:.4f}"
+    f"  amb_exch {h[4]:+.3e}  fine {h[5]:.1e}  cen {h[7]:+.2f} {h[8]:+.2f} {h[9]:+.2f}"
+)

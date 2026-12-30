@@ -66,9 +66,13 @@ def midplane_current(lat):
     valid = nb >= 0
     safe_nb = np.where(valid, nb, 0)
     nbr_x = pos[safe_nb, 0]
-    crossing = valid & near[:, None] & (
-        ((pos[:, 0, None].repeat(14, axis=1) < 0) & (nbr_x > 0))
-        | ((pos[:, 0, None].repeat(14, axis=1) > 0) & (nbr_x < 0))
+    crossing = (
+        valid
+        & near[:, None]
+        & (
+            ((pos[:, 0, None].repeat(14, axis=1) < 0) & (nbr_x > 0))
+            | ((pos[:, 0, None].repeat(14, axis=1) > 0) & (nbr_x < 0))
+        )
     )
     sign = np.where(pos[:, 0, None].repeat(14, axis=1) < 0, 1.0, -1.0)
     W = np.where(np.arange(14) < 8, 3.0, 1.0)
@@ -79,7 +83,9 @@ def run():
     lat = DampedLattice(radius_cells=R, sponge_fraction=0.15, damp_max=0.003)
     ia, ib = build(lat)
     dt = lat.stable_dt()
-    print(f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True)
+    print(
+        f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True
+    )
 
     for step in range(N_STEPS + 1):
         if step % REPORT == 0:
@@ -90,8 +96,16 @@ def run():
 
     np.savez(
         DATA_OUT,
-        pos=lat.pos, phi=lat.phi, u=lat.u, lam=lat.lam,
-        ia=ia, ib=ib, R=R, SEP=SEP, U0=U0, n_steps=N_STEPS,
+        pos=lat.pos,
+        phi=lat.phi,
+        u=lat.u,
+        lam=lat.lam,
+        ia=ia,
+        ib=ib,
+        R=R,
+        SEP=SEP,
+        U0=U0,
+        n_steps=N_STEPS,
     )
     print(f"state saved -> {DATA_OUT}", flush=True)
     return lat, ia, ib
@@ -118,22 +132,32 @@ def analyze(lat, ia, ib):
 
     print(f"\ncells with finite B: {int(have.sum())}/{len(have)}")
     print(f"settled-region cells: {int(settled.sum())}")
-    print(f"classical target: B = 0 EXACTLY everywhere (two spherically-"
-          f"symmetric point current sources -- pseudovector/reflection "
-          f"symmetry argument, see module docstring)")
+    print(
+        f"classical target: B = 0 EXACTLY everywhere (two spherically-"
+        f"symmetric point current sources -- pseudovector/reflection "
+        f"symmetry argument, see module docstring)"
+    )
     print(f"\n|B| (raw, uncalibrated) over settled region:")
-    print(f"  rms={np.sqrt(np.mean(Bmag[settled]**2)):.6e}  "
-          f"max={Bmag[settled].max():.6e}  mean={Bmag[settled].mean():.6e}")
-    print(f"\n|B| (calibrated, /{hop_sq_factor:.4f}) over settled region -- "
-          f"directly comparable to the classical zero target:")
-    print(f"  rms={np.sqrt(np.mean(Bmag_cal[settled]**2)):.6e}  "
-          f"max={Bmag_cal[settled].max():.6e}  mean={Bmag_cal[settled].mean():.6e}")
+    print(
+        f"  rms={np.sqrt(np.mean(Bmag[settled]**2)):.6e}  "
+        f"max={Bmag[settled].max():.6e}  mean={Bmag[settled].mean():.6e}"
+    )
+    print(
+        f"\n|B| (calibrated, /{hop_sq_factor:.4f}) over settled region -- "
+        f"directly comparable to the classical zero target:"
+    )
+    print(
+        f"  rms={np.sqrt(np.mean(Bmag_cal[settled]**2)):.6e}  "
+        f"max={Bmag_cal[settled].max():.6e}  mean={Bmag_cal[settled].mean():.6e}"
+    )
 
     # compare against the scale of the u/phi field itself in the same region,
     # so "how wrong from classical" has a meaningful reference scale
     u_rms = float(np.sqrt(np.mean(lat.u[settled] ** 2)))
     phi_rms = float(np.sqrt(np.mean(lat.phi[settled] ** 2)))
-    print(f"\nreference scales in the same region: u_rms={u_rms:.6e}  phi_rms={phi_rms:.6e}")
+    print(
+        f"\nreference scales in the same region: u_rms={u_rms:.6e}  phi_rms={phi_rms:.6e}"
+    )
 
     # azimuthal structure check around the source-source (x) axis: does B
     # show a coherent circulating (curl-like) pattern, or is it patternless?
@@ -143,9 +167,11 @@ def analyze(lat, ia, ib):
     b_azimuthal = (-B[:, 1] * z + B[:, 2] * y) / np.where(rho > 0, rho, 1.0)
     b_radial_perp = (B[:, 1] * y + B[:, 2] * z) / np.where(rho > 0, rho, 1.0)
     print(f"\naround the source-source (x) axis:")
-    print(f"  B_azimuthal rms={np.sqrt(np.mean(b_azimuthal[az_valid]**2)):.6e}  "
-          f"B_radial(perp) rms={np.sqrt(np.mean(b_radial_perp[az_valid]**2)):.6e}  "
-          f"B_x rms={np.sqrt(np.mean(B[az_valid,0]**2)):.6e}")
+    print(
+        f"  B_azimuthal rms={np.sqrt(np.mean(b_azimuthal[az_valid]**2)):.6e}  "
+        f"B_radial(perp) rms={np.sqrt(np.mean(b_radial_perp[az_valid]**2)):.6e}  "
+        f"B_x rms={np.sqrt(np.mean(B[az_valid,0]**2)):.6e}"
+    )
 
     return B, Bmag_cal, settled
 

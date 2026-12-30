@@ -69,7 +69,9 @@ from tst.substrate.adaptive import compute_dt
 from tst.substrate.adaptive.adaptive_flux_tube import init_electron_dipole_ic_vecpot
 
 R_DOMAIN = 30.0
-SPH_FRAC = 0.15  # scale = R_DOMAIN * SPH_FRAC = 4.5 -- clear of the ~3-cell BCC diamond regime
+SPH_FRAC = (
+    0.15  # scale = R_DOMAIN * SPH_FRAC = 4.5 -- clear of the ~3-cell BCC diamond regime
+)
 SPONGE_FRACTION = 0.15
 DAMP_MAX = 0.003
 N_THREADS = 8
@@ -108,7 +110,11 @@ def field_energy_parts(cl, mask_bump, mask_struct):
     u_a = np.array(cl.leaf_u)  # (N,)
     e = u_a**2 + 0.5 * np.sum(phi_a**2, axis=0)  # (N,)
     e_bump = float(e[mask_bump].sum())
-    struct_phi_rms = float(np.sqrt(np.mean(phi_a[:, mask_struct] ** 2))) if mask_struct.any() else float("nan")
+    struct_phi_rms = (
+        float(np.sqrt(np.mean(phi_a[:, mask_struct] ** 2)))
+        if mask_struct.any()
+        else float("nan")
+    )
     return float(e.sum()), e_bump, struct_phi_rms
 
 
@@ -128,7 +134,21 @@ def _advance_one(alat, cl, dt, cross_scale, lam_rate, lam_alpha):
     return np.array(cl.leaf_phi), np.array(cl.leaf_u), np.array(cl.leaf_lam)
 
 
-def run_pair(label, alat, cl, phi_clean, u_clean, lam_clean, bump, mask_bump, mask_struct, dt, cross_scale, lam_rate, lam_alpha):
+def run_pair(
+    label,
+    alat,
+    cl,
+    phi_clean,
+    u_clean,
+    lam_clean,
+    bump,
+    mask_bump,
+    mask_struct,
+    dt,
+    cross_scale,
+    lam_rate,
+    lam_alpha,
+):
     """Advance TWO worlds (with-bump, reference-no-bump) under identical
     operators, diffing their fields at each report step to isolate the
     bump's own energy from the dipole's own (much larger) static field --
@@ -143,24 +163,40 @@ def run_pair(label, alat, cl, phi_clean, u_clean, lam_clean, bump, mask_bump, ma
         if step % REPORT_EVERY == 0:
             du = u_A - u_B
             dphi = phi_A - phi_B
-            de = du**2 + 0.5 * np.sum(dphi**2, axis=0)  # excess (bump-induced) energy density
+            de = du**2 + 0.5 * np.sum(
+                dphi**2, axis=0
+            )  # excess (bump-induced) energy density
             e_bump = float(de[mask_bump].sum())
-            struct_rms = float(np.sqrt(np.mean(dphi[:, mask_struct] ** 2))) if mask_struct.any() else float("nan")
+            struct_rms = (
+                float(np.sqrt(np.mean(dphi[:, mask_struct] ** 2)))
+                if mask_struct.any()
+                else float("nan")
+            )
             times.append(step * dt)
             ebump_hist.append(e_bump)
             struct_hist.append(struct_rms)
         if step < N_STEPS:
             _load(cl, phi_A, u_A, lam_A)
-            phi_A, u_A, lam_A = _advance_one(alat, cl, dt, cross_scale, lam_rate, lam_alpha)
+            phi_A, u_A, lam_A = _advance_one(
+                alat, cl, dt, cross_scale, lam_rate, lam_alpha
+            )
             _load(cl, phi_B, u_B, lam_B)
-            phi_B, u_B, lam_B = _advance_one(alat, cl, dt, cross_scale, lam_rate, lam_alpha)
+            phi_B, u_B, lam_B = _advance_one(
+                alat, cl, dt, cross_scale, lam_rate, lam_alpha
+            )
 
     times = np.array(times)
     ebump_hist = np.array(ebump_hist)
     struct_hist = np.array(struct_hist)
 
-    retained_frac = ebump_hist[-1] / ebump_hist[0] if ebump_hist[0] > 0 else float("nan")
-    struct_growth = (struct_hist[-1] - struct_hist[0]) / struct_hist[0] if struct_hist[0] > 0 else float("nan")
+    retained_frac = (
+        ebump_hist[-1] / ebump_hist[0] if ebump_hist[0] > 0 else float("nan")
+    )
+    struct_growth = (
+        (struct_hist[-1] - struct_hist[0]) / struct_hist[0]
+        if struct_hist[0] > 0
+        else float("nan")
+    )
 
     print(
         f"[{label:>18s}] E_bump0={ebump_hist[0]:.4e} E_bump_final={ebump_hist[-1]:.4e} "
@@ -195,18 +231,28 @@ def main():
         clean_rtol=1e-8,
     )
     dt = compute_dt(cl)
-    print(f"N={cl.n_leaves}  R_domain={R_DOMAIN}  scale={scale:.2f}  r_axis={r_axis:.3f}  dt={dt:.4e}", flush=True)
+    print(
+        f"N={cl.n_leaves}  R_domain={R_DOMAIN}  scale={scale:.2f}  r_axis={r_axis:.3f}  dt={dt:.4e}",
+        flush=True,
+    )
 
     pos = np.array(cl.leaf_pos)
     r_cell = np.linalg.norm((pos - centre) / scale, axis=1)
     mask_struct_full = r_cell <= 1.0
-    print(f"dipole-envelope cells: {int(mask_struct_full.sum())}/{cl.n_leaves}", flush=True)
+    print(
+        f"dipole-envelope cells: {int(mask_struct_full.sum())}/{cl.n_leaves}",
+        flush=True,
+    )
 
     bump_center = np.array([r_axis, 0.0, 0.0])
     bump_w = BUMP_WIDTH_FRAC * scale
     r_bump = np.linalg.norm(pos - bump_center, axis=1)
-    mask_bump = r_bump <= 3.0 * bump_w  # fixed window tracking the bump's initial footprint
-    mask_struct = mask_struct_full & ~mask_bump  # dipole envelope, excluding the bump's own footprint
+    mask_bump = (
+        r_bump <= 3.0 * bump_w
+    )  # fixed window tracking the bump's initial footprint
+    mask_struct = (
+        mask_struct_full & ~mask_bump
+    )  # dipole envelope, excluding the bump's own footprint
     print(
         f"bump window cells: {int(mask_bump.sum())}  struct-excl-bump cells: {int(mask_struct.sum())}",
         flush=True,
@@ -226,8 +272,15 @@ def main():
 
     # rebuild clean IC (sanity run above already stepped it) and perturb
     init_electron_dipole_ic_vecpot(
-        cl, R_sph=1.0, scale=scale, B0=1.0, lam_target=0.0, u_bg=0.0,
-        amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+        cl,
+        R_sph=1.0,
+        scale=scale,
+        B0=1.0,
+        lam_target=0.0,
+        u_bg=0.0,
+        amplitude=1.0,
+        div_clean=True,
+        clean_rtol=1e-8,
     )
     phi_clean = np.array(cl.leaf_phi)  # (14, N)
     u_clean = np.array(cl.leaf_u)
@@ -235,26 +288,75 @@ def main():
 
     bump = EPS_U * np.exp(-0.5 * (r_bump / bump_w) ** 2)
     e_bump0 = float((bump**2)[mask_bump].sum())
-    print(f"bump-only excess energy at t=0 (eps_u={EPS_U}, w={bump_w:.2f}): E_bump={e_bump0:.4e}", flush=True)
+    print(
+        f"bump-only excess energy at t=0 (eps_u={EPS_U}, w={bump_w:.2f}): E_bump={e_bump0:.4e}",
+        flush=True,
+    )
 
-    print(f"\n=== regime sweep (paired with-bump vs. reference), {N_STEPS} steps each ===", flush=True)
+    print(
+        f"\n=== regime sweep (paired with-bump vs. reference), {N_STEPS} steps each ===",
+        flush=True,
+    )
     results = []
     results.append(
-        run_pair("linear (control)", alat, cl, phi_clean, u_clean, lam_clean, bump, mask_bump, mask_struct, dt, 0.0, 0.0, 0.0)
+        run_pair(
+            "linear (control)",
+            alat,
+            cl,
+            phi_clean,
+            u_clean,
+            lam_clean,
+            bump,
+            mask_bump,
+            mask_struct,
+            dt,
+            0.0,
+            0.0,
+            0.0,
+        )
     )
     results.append(
-        run_pair("step_cross only", alat, cl, phi_clean, u_clean, lam_clean, bump, mask_bump, mask_struct, dt, CROSS_SCALE, 0.0, 0.0)
+        run_pair(
+            "step_cross only",
+            alat,
+            cl,
+            phi_clean,
+            u_clean,
+            lam_clean,
+            bump,
+            mask_bump,
+            mask_struct,
+            dt,
+            CROSS_SCALE,
+            0.0,
+            0.0,
+        )
     )
     for alpha in LAM_ALPHAS:
         results.append(
             run_pair(
-                f"lam_relax a={alpha}", alat, cl, phi_clean, u_clean, lam_clean, bump, mask_bump, mask_struct, dt, 0.0, LAM_RATE, alpha
+                f"lam_relax a={alpha}",
+                alat,
+                cl,
+                phi_clean,
+                u_clean,
+                lam_clean,
+                bump,
+                mask_bump,
+                mask_struct,
+                dt,
+                0.0,
+                LAM_RATE,
+                alpha,
             )
         )
 
     print("\n=== summary ===", flush=True)
     lin_retained = results[0]["retained_frac"]
-    print(f"linear control: E_bump retained fraction = {lin_retained:.4f}  (baseline free-dispersion rate)", flush=True)
+    print(
+        f"linear control: E_bump retained fraction = {lin_retained:.4f}  (baseline free-dispersion rate)",
+        flush=True,
+    )
     for r in results[1:]:
         more_retained = r["retained_frac"] > lin_retained * 1.1
         print(
@@ -265,7 +367,13 @@ def main():
 
     out = {"times": results[0]["times"]}
     for r in results:
-        key = r["label"].replace(" ", "_").replace("=", "").replace("(", "").replace(")", "")
+        key = (
+            r["label"]
+            .replace(" ", "_")
+            .replace("=", "")
+            .replace("(", "")
+            .replace(")", "")
+        )
         out[f"Ebump_{key}"] = r["E_bump"]
         out[f"structdphi_{key}"] = r["struct_dphi_rms"]
     np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/results_bump.npz", **out)

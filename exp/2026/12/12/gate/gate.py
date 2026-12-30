@@ -18,10 +18,16 @@ class Gate:
         self.n, self.T, self.floor, self.J = n, T, floor, J
         self.Toff = T if Toff is None else Toff
         self.on = [np.zeros((n, n, n), bool), np.zeros((n, n, n), bool)]
-        self.s = [np.full((n, n, n), floor, np.int64), np.full((n, n, n), floor, np.int64)]
+        self.s = [
+            np.full((n, n, n), floor, np.int64),
+            np.full((n, n, n), floor, np.int64),
+        ]
         self.p = [np.zeros((n, n, n), np.int64), np.zeros((n, n, n), np.int64)]
         self.ground = [np.zeros((n, n, n), bool), np.zeros((n, n, n), bool)]
-        self.dirs = [[(1, o) for o in HEX_E] + [(0, o) for o in SQ], [(0, o) for o in HEX_O] + [(1, o) for o in SQ]]
+        self.dirs = [
+            [(1, o) for o in HEX_E] + [(0, o) for o in SQ],
+            [(0, o) for o in HEX_O] + [(1, o) for o in SQ],
+        ]
 
     def pos(self):
         g = np.indices((self.n,) * 3).transpose(1, 2, 3, 0).astype(float)
@@ -36,7 +42,10 @@ class Gate:
             rank = (np.arange(14)[:, None, None, None] - self.p[k][None]) % 14
             key = np.where(d == best[None], rank, 99)
             ch = key.argmin(0)
-            send = np.where(self.on[k], best >= self.Toff, best >= self.T) & ~self.ground[k]
+            send = (
+                np.where(self.on[k], best >= self.Toff, best >= self.T)
+                & ~self.ground[k]
+            )
             self.on[k] = send
             moves.append((k, ch, send))
         sent = 0

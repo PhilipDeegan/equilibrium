@@ -21,7 +21,10 @@ class Lattice:
                 self.enb[j].append(i)
         rng = np.random.default_rng(seed)
         rows = np.repeat(np.arange(self.m), 8)
-        g = csr_matrix((1.0 + rng.random(rows.size), (rows, self.onb.ravel())), shape=(self.m, self.m))
+        g = csr_matrix(
+            (1.0 + rng.random(rows.size), (rows, self.onb.ravel())),
+            shape=(self.m, self.m),
+        )
         r, c = min_weight_full_bipartite_matching(g)
         self.ref = np.empty(self.m, dtype=int)
         self.ref[r] = c
@@ -45,7 +48,12 @@ class Lattice:
             e = self.ev[i]
             for a, b, c in itertools.product(range(8), repeat=3):
                 d = HEX[a] - HEX[b] + HEX[c]
-                if a == b or b == c or not any((d == h).all() for h in HEX) or (d == HEX[a]).all():
+                if (
+                    a == b
+                    or b == c
+                    or not any((d == h).all() for h in HEX)
+                    or (d == HEX[a]).all()
+                ):
                     continue
                 o1 = self.oidx(e + HEX[a])
                 e2 = self.eidx(e + HEX[a] - HEX[b])
@@ -160,7 +168,10 @@ class State:
                 new = (o1, o2)
             else:
                 continue
-            gain = sum(int(o == lat.ref[e]) - int(self.pe[e] == lat.ref[e]) for e, o in ((e1, new[0]), (e2, new[1])))
+            gain = sum(
+                int(o == lat.ref[e]) - int(self.pe[e] == lat.ref[e])
+                for e, o in ((e1, new[0]), (e2, new[1]))
+            )
             if gain <= 0:
                 continue
             self.pe[e1], self.pe[e2] = new
@@ -200,7 +211,10 @@ def main():
     ap.add_argument("--rule", default="rotor")
     args = ap.parse_args()
     lat = Lattice(args.n, args.seed)
-    print(f"n={args.n}: {lat.m} even + {lat.m} odd cells, {len(lat.plaq)} 4-cell loops", flush=True)
+    print(
+        f"n={args.n}: {lat.m} even + {lat.m} odd cells, {len(lat.plaq)} 4-cell loops",
+        flush=True,
+    )
     d = HEX[6]
     c0 = np.full(3, args.n - args.n % 2)
     for side in map(int, args.blocks.split(",")):
@@ -211,7 +225,11 @@ def main():
         while not forced:
             shift += 2
             block = [p + shift for p in block]
-            forced = [(int(lat.eidx(p)), int(lat.oidx(p + d))) for p in block if lat.ref[lat.eidx(p)] != lat.oidx(p + d)]
+            forced = [
+                (int(lat.eidx(p)), int(lat.oidx(p + d)))
+                for p in block
+                if lat.ref[lat.eidx(p)] != lat.oidx(p + d)
+            ]
         res = {}
         for order in ("fifo", "lifo"):
             st = State(lat, order, args.rule)
@@ -220,13 +238,23 @@ def main():
                 touched |= st.walk(st.force(e, o))
             before = st.changed()
             st.relax(touched | {e for e, _ in forced})
-            res[order] = (before, st.changed(), st.monomers(), st.slides, st.flips, st.pe.copy())
+            res[order] = (
+                before,
+                st.changed(),
+                st.monomers(),
+                st.slides,
+                st.flips,
+                st.pe.copy(),
+            )
         same = (res["fifo"][5] == res["lifo"][5]).all()
         opt = optimum(lat, forced)
         for order in ("fifo", "lifo"):
             b, a, mo, sl, fl, _ = res[order]
-            print(f"block {side}^3 forced {len(forced)} [{order}]: slides {sl}, pairs changed after walk {b}, "
-                  f"after relax {a} ({fl} flips), monomers left {mo}; global optimum {opt}", flush=True)
+            print(
+                f"block {side}^3 forced {len(forced)} [{order}]: slides {sl}, pairs changed after walk {b}, "
+                f"after relax {a} ({fl} flips), monomers left {mo}; global optimum {opt}",
+                flush=True,
+            )
         print(f"  fifo and lifo final states identical: {same}", flush=True)
 
 

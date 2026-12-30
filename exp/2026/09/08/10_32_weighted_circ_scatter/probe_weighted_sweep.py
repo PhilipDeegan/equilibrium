@@ -104,7 +104,11 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb):
         vals_dense = circ_D_weighted(lat.phi, triples, lat.N)
         psi_new = psi_dense - dt * vals_dense
         extra = scatter_DT_weighted(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * c2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * c2 * extra,
+            psi_new,
+        )
 
         if step % LOG_EVERY == 0 or step == N_STEPS - 1:
             B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
@@ -112,12 +116,20 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb):
             Bmag2 = np.sum(B[valid_rows] ** 2, axis=1)
             pos_v = lat.pos[valid_rows]
             Bsum = float(np.sum(Bmag2))
-            B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+            B_centroid_z = (
+                float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum)
+                if Bsum > 0
+                else float("nan")
+            )
             B_rms = float(np.sqrt(np.mean(Bmag2))) if Bmag2.size else float("nan")
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             t_phys = (step + 1) * dt
             gap = B_centroid_z - u_centroid_z
@@ -139,14 +151,24 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb):
 
 def main():
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     v_phase = p["wavelength"] / p["T"]
     dt = lat.stable_dt()
     valid = lat.nb >= 0
     safe_nb = np.where(valid, lat.nb, 0)
     triples = triangle_triples(lat.nb)
 
-    print(f"base (u,phi) wave: wavelength={p['wavelength']:.3f} v_phase={v_phase:.4f} dt={dt:.6f}", flush=True)
+    print(
+        f"base (u,phi) wave: wavelength={p['wavelength']:.3f} v_phase={v_phase:.4f} dt={dt:.6f}",
+        flush=True,
+    )
     print(f"sweeping c2 over {C2_VALUES}, {N_STEPS} steps each\n", flush=True)
 
     results = {}
@@ -154,7 +176,9 @@ def main():
         t0 = time.time()
         trace, blew_up = run(c2, f"c2={c2:g}", lat, triples, dt, valid, safe_nb)
         results[c2] = (trace, blew_up)
-        np.save(f"exp/2026/09/08/10_32_weighted_circ_scatter/trace_c2_{c2:g}.npy", trace)
+        np.save(
+            f"exp/2026/09/08/10_32_weighted_circ_scatter/trace_c2_{c2:g}.npy", trace
+        )
         print(f"  ({time.time()-t0:.1f}s)\n", flush=True)
 
     print("=== summary ===", flush=True)
@@ -166,7 +190,11 @@ def main():
             continue
         t, gap = trace[:, 0], trace[:, 4]
         n_early = min(6, len(t))
-        slope_early = float(np.polyfit(t[:n_early], gap[:n_early], 1)[0]) if n_early >= 2 else float("nan")
+        slope_early = (
+            float(np.polyfit(t[:n_early], gap[:n_early], 1)[0])
+            if n_early >= 2
+            else float("nan")
+        )
         slope_full = float(np.polyfit(t, gap, 1)[0]) if len(t) >= 2 else float("nan")
         print(
             f"c2={c2:8.3g}: blew_up={blew_up!s:5s} gap0={gap[0]:+7.3f} "

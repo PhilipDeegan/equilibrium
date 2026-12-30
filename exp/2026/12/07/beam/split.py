@@ -26,4 +26,7 @@ for label, B_on in (("rotating E with its B", True), ("same rotating E, B = 0", 
     fwd, bwd = (abs(coef) ** 2).sum(axis=1)
     rot = []
     v0 = site_vec(E, n)
-    print(f"{label}: travelling +x {fwd / (fwd + bwd):.3f}, -x {bwd / (fwd + bwd):.3f}", flush=True)
+    print(
+        f"{label}: travelling +x {fwd / (fwd + bwd):.3f}, -x {bwd / (fwd + bwd):.3f}",
+        flush=True,
+    )

@@ -9,9 +9,18 @@ from gate import HEX_E, HEX_O, SQ, roll, unroll
 class Swap:
     def __init__(self, n, ties="none", floor=1):
         self.n, self.ties, self.floor = n, ties, floor
-        self.s = [np.full((n, n, n), floor, np.int64), np.full((n, n, n), floor, np.int64)]
-        self.dirs = [[(1, o) for o in HEX_E] + [(0, o) for o in SQ], [(0, o) for o in HEX_O] + [(1, o) for o in SQ]]
-        self.back = [[self.dirs[t].index((k, tuple(-x for x in o))) for t, o in self.dirs[k]] for k in (0, 1)]
+        self.s = [
+            np.full((n, n, n), floor, np.int64),
+            np.full((n, n, n), floor, np.int64),
+        ]
+        self.dirs = [
+            [(1, o) for o in HEX_E] + [(0, o) for o in SQ],
+            [(0, o) for o in HEX_O] + [(1, o) for o in SQ],
+        ]
+        self.back = [
+            [self.dirs[t].index((k, tuple(-x for x in o))) for t, o in self.dirs[k]]
+            for k in (0, 1)
+        ]
 
     def step(self):
         d, pref = [], []
@@ -20,7 +29,9 @@ class Swap:
             dk = self.s[k][None] - nb
             a = np.abs(dk)
             if self.ties == "context":
-                nsum = [sum(roll(self.s[u], q) for u, q in self.dirs[t]) for t in (0, 1)]
+                nsum = [
+                    sum(roll(self.s[u], q) for u, q in self.dirs[t]) for t in (0, 1)
+                ]
                 ctx = np.stack([roll(nsum[t], o) for t, o in self.dirs[k]])
                 a = a * 1000000 + np.where(dk > 0, -ctx, ctx) + 500000
                 a = np.where(np.abs(dk) >= 1, a, 0)
@@ -52,7 +63,9 @@ class Swap:
 def report(w, label):
     e = w.s[0].astype(float) - w.floor
     o = w.s[1].astype(float) - w.floor
-    vals, cnts = np.unique(np.concatenate([w.s[0].ravel(), w.s[1].ravel()]), return_counts=True)
+    vals, cnts = np.unique(
+        np.concatenate([w.s[0].ravel(), w.s[1].ravel()]), return_counts=True
+    )
     top = ", ".join(f"{v}:{c}" for v, c in zip(vals[:6], cnts[:6]))
     return f"{label} sublattice means ev {e.mean():.3f} od {o.mean():.3f}, levels {top}{' ...' if len(vals) > 6 else ''}"
 
@@ -79,7 +92,7 @@ def start(w, kind, E, rng):
         w.s[0].ravel()[idx] += 1
     elif kind == "half":
         flat = np.arange(n**3).reshape(n, n, n)[: n // 2].ravel()
-        idx = rng.permutation(flat)[:E // 2]
+        idx = rng.permutation(flat)[: E // 2]
         w.s[0].ravel()[idx] += 1
         w.s[1].ravel()[idx] += 1
         w.s[0].ravel()[rng.permutation(flat)[: E - 2 * (E // 2)]] += 1
@@ -98,7 +111,10 @@ def main():
     start(w, a.start, a.E, rng)
     T0 = w.total()
     t0 = time.time()
-    print(f"swap n {a.n}, energy {a.E} above floor ({a.E / (2 * a.n**3):.3f} per site), start {a.start}, ties {a.ties}", flush=True)
+    print(
+        f"swap n {a.n}, energy {a.E} above floor ({a.E / (2 * a.n**3):.3f} per site), start {a.start}, ties {a.ties}",
+        flush=True,
+    )
     print("  " + report(w, "t 0:"))
     hist, snaps = [], {}
     for s in range(1, a.steps + 1):
@@ -107,11 +123,16 @@ def main():
         if s in (a.steps - 2, a.steps - 1, a.steps):
             snaps[s] = [x.copy() for x in w.s]
         if s % (a.steps // 5) == 0:
-            print(f"  t {s}: swapping pairs {p} (mean last {a.steps // 5}: {np.mean(hist[-(a.steps // 5):]):.1f}), {report(w, '')} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {s}: swapping pairs {p} (mean last {a.steps // 5}: {np.mean(hist[-(a.steps // 5):]):.1f}), {report(w, '')} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
     A, B, C = snaps[a.steps - 2], snaps[a.steps - 1], snaps[a.steps]
     ch1 = sum(int((A[k] != B[k]).sum()) for k in (0, 1))
     per2 = sum(int((A[k] == C[k]).all()) for k in (0, 1)) == 2
-    print(f"  end: conserved {w.total() == T0}; sites changing per step {ch1}; state repeats with period 2: {per2}")
+    print(
+        f"  end: conserved {w.total() == T0}; sites changing per step {ch1}; state repeats with period 2: {per2}"
+    )
 
 
 if __name__ == "__main__":

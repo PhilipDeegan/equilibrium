@@ -28,15 +28,25 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
-from equilibrium.substrate.walk import CppWalk, cpp_sphere, healing_g, solid_angle, sponge_factor
+from equilibrium.substrate.walk import (
+    CppWalk,
+    cpp_sphere,
+    healing_g,
+    solid_angle,
+    sponge_factor,
+)
 
 here = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument("--m", type=float, default=0.5)
 p.add_argument("--xi", type=float, default=3.9)
 p.add_argument("--rho0", type=float, default=1.0)
-p.add_argument("--p", type=int, default=7, help="poloidal turns in total (torus knot (p, Qt))")
-p.add_argument("--Qt", type=int, default=2, help="toroidal circuits before the strand closes")
+p.add_argument(
+    "--p", type=int, default=7, help="poloidal turns in total (torus knot (p, Qt))"
+)
+p.add_argument(
+    "--Qt", type=int, default=2, help="toroidal circuits before the strand closes"
+)
 p.add_argument("--S", type=int, default=1, help="parallel strands")
 p.add_argument("--q", type=int, default=1)
 p.add_argument("--a", type=float, default=10.0)
@@ -48,22 +58,56 @@ p.add_argument("--n_plot", type=int, default=4)
 p.add_argument("--damp", type=float, default=0.05)
 p.add_argument("--seg_per_turn", type=int, default=96)
 p.add_argument("--z0", type=float, default=0.0)
-p.add_argument("--theta0", type=float, default=0.0, help="rotate the seed strand about z by this many degrees")
-p.add_argument("--walk_xi", action="store_true", help="xi = true core width (walk dispersion n/(6m)), not the c^2 = 1/3 label")
+p.add_argument(
+    "--theta0",
+    type=float,
+    default=0.0,
+    help="rotate the seed strand about z by this many degrees",
+)
+p.add_argument(
+    "--walk_xi",
+    action="store_true",
+    help="xi = true core width (walk dispersion n/(6m)), not the c^2 = 1/3 label",
+)
 p.add_argument("--sponge", type=float, default=0.25)
 p.add_argument("--threads", type=int, default=8)
-p.add_argument("--recentre", type=int, default=0, help="every this many ticks shift the state by whole lattice vectors along z so zc ~ 0 (0 = off)")
-p.add_argument("--parity", action="store_true", help="alternate with the parity-image tick (walk.py parity; aniso/status.md)")
-p.add_argument("--axis", default="z", choices=["z", "111"], help="torus axis along the lattice z (4-fold) or [111] (3-fold)")
+p.add_argument(
+    "--recentre",
+    type=int,
+    default=0,
+    help="every this many ticks shift the state by whole lattice vectors along z so zc ~ 0 (0 = off)",
+)
+p.add_argument(
+    "--parity",
+    action="store_true",
+    help="alternate with the parity-image tick (walk.py parity; aniso/status.md)",
+)
+p.add_argument(
+    "--axis",
+    default="z",
+    choices=["z", "111"],
+    help="torus axis along the lattice z (4-fold) or [111] (3-fold)",
+)
 p.add_argument("--tag", default="")
-p.add_argument("--resume", default="", help="state_t*.npz to continue from (its t, z_shift); seed skipped")
+p.add_argument(
+    "--resume",
+    default="",
+    help="state_t*.npz to continue from (its t, z_shift); seed skipped",
+)
 p.add_argument("--snap_root", default=str(Path(__file__).resolve().parent / "state"))
-p.add_argument("--probe_every", type=int, default=40, help="in-run coil / axis-ring probes every this many ticks (0 = off)")
+p.add_argument(
+    "--probe_every",
+    type=int,
+    default=40,
+    help="in-run coil / axis-ring probes every this many ticks (0 = off)",
+)
 args = p.parse_args()
 c2 = 1.0 / 3.0
 xi = args.xi
 g = healing_g(args.m, xi, args.rho0, walk=args.walk_xi)
-assert np.gcd(args.p, args.Qt) == 1, "p, Qt must be coprime (one closed strand); use --S for parallel strands"
+assert (
+    np.gcd(args.p, args.Qt) == 1
+), "p, Qt must be coprime (one closed strand); use --S for parallel strands"
 IOTA = args.p / args.Qt
 name = f"knot_p{args.p}_Q{args.Qt}_S{args.S}_q{args.q}_a{args.a:g}_r{args.r0:g}_xi{xi:g}_m{args.m:g}_R{args.R:g}_z{args.z0:g}{'_wxi' if args.walk_xi else ''}{'_rc' if args.recentre else ''}{f'_th{args.theta0:g}' if args.theta0 else ''}{'_par' if args.parity else ''}{'' if args.axis == 'z' else '_ax' + args.axis}{args.tag}"
 
@@ -79,7 +123,9 @@ else:  # torus frame (e1, e2, n) in lattice coordinates; recentre by the body ve
     n_ = np.ones(3) / np.sqrt(3)
     e1 = np.array([1.0, -1.0, 0.0]) / np.sqrt(2)
     ROT, STEP = np.stack([e1, np.cross(n_, e1), n_], 1), 1.0
-posT = pos @ ROT  # torus frame: every diagnostic works here; the walk stays on the lattice
+posT = (
+    pos @ ROT
+)  # torus frame: every diagnostic works here; the walk stays on the lattice
 x, y, z = posT.T
 rho_c = np.hypot(x, y)
 th_c = np.arctan2(y, x)
@@ -92,7 +138,9 @@ def strand(j):
     tp = IOTA * s + 2 * np.pi * j / args.S
     rr = args.r0 + args.a * np.cos(tp)
     s0 = s + np.radians(args.theta0)
-    return np.stack([rr * np.cos(s0), rr * np.sin(s0), args.z0 + args.a * np.sin(tp)], 1)
+    return np.stack(
+        [rr * np.cos(s0), rr * np.sin(s0), args.z0 + args.a * np.sin(tp)], 1
+    )
 
 
 strands = [strand(j) for j in range(args.S)]  # torus frame
@@ -120,7 +168,9 @@ rm = args.a + 3 * xi
 def probes(rc, zc):
     """centre circle and meridional circle (y = 0, x > 0) of the torus centred at (rho, z) = (rc, zc)."""
     pc = tree.query(np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1))[1]
-    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[1]
+    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[
+        1
+    ]
     return pc, pm
 
 
@@ -129,10 +179,13 @@ snap_dir.mkdir(parents=True, exist_ok=True)
 np.save(snap_dir / "pos.npy", posT)
 
 
-print(f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
-      f"iota {IOTA:.3f}, perpendicular strand spacing "
-      f"{2 * np.pi * args.r0 * args.a / (args.S * np.hypot(args.Qt * args.r0, args.p * args.a)):.1f} cells; expect centre-circle "
-      f"winding {args.p * args.S}, meridional {args.Qt * args.S}", flush=True)
+print(
+    f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
+    f"iota {IOTA:.3f}, perpendicular strand spacing "
+    f"{2 * np.pi * args.r0 * args.a / (args.S * np.hypot(args.Qt * args.r0, args.p * args.a)):.1f} cells; expect centre-circle "
+    f"winding {args.p * args.S}, meridional {args.Qt * args.S}",
+    flush=True,
+)
 
 
 def amp():
@@ -145,7 +198,8 @@ def winding(a_, idx):
 
 def recentre(zc):
     """shift the state down by n whole lattice vectors along z (n = round(zc / A_C)): cell j takes the state of the
-    cell at pos_j + n A_C z^; cells with no such source take the background. Exact on the lattice."""
+    cell at pos_j + n A_C z^; cells with no such source take the background. Exact on the lattice.
+    """
     global z_shift
     nz = int(round(zc / STEP))
     if nz == 0:
@@ -182,7 +236,11 @@ def state(rho_, a_):
     return [n, np.sum(wt * dm) / wt.sum(), hel, wc, wm, rc, zc, Dn, Dc, z_shift]
 
 
-OFFS = [(0.0, 0.0)] + [(r * np.cos(t), r * np.sin(t)) for r in (2.0, 4.0) for t in np.arange(7) * 2 * np.pi / 7]
+OFFS = [(0.0, 0.0)] + [
+    (r * np.cos(t), r * np.sin(t))
+    for r in (2.0, 4.0)
+    for t in np.arange(7) * 2 * np.pi / 7
+]
 KS = sorted({2, 3, 4, 6, 8, args.p})
 
 
@@ -195,42 +253,78 @@ def probe(rho_, a_):
     core = (rho_ < 0.25 * args.rho0) & inner
     cc = core & (rho_c > 0.5 * args.r0)
     ca = core & (rho_c <= 0.5 * args.r0)
-    out = {"t": w.t, "z_shift": z_shift, "n_coil": int(cc.sum()), "n_axis": int(ca.sum())}
+    out = {
+        "t": w.t,
+        "z_shift": z_shift,
+        "n_coil": int(cc.sum()),
+        "n_axis": int(ca.sum()),
+    }
     if cc.sum():
         wt = (args.rho0 - rho_)[cc]
         rc, zc = np.sum(wt * rho_c[cc]) / wt.sum(), np.sum(wt * z[cc]) / wt.sum()
         wn, mr = [], np.inf
         for dr, dz in OFFS:
-            idx = tree.query(np.stack([(rc + dr) * np.cos(ps), (rc + dr) * np.sin(ps), zc + dz + 0 * ps], 1))[1]
+            idx = tree.query(
+                np.stack(
+                    [(rc + dr) * np.cos(ps), (rc + dr) * np.sin(ps), zc + dz + 0 * ps],
+                    1,
+                )
+            )[1]
             wn.append(int(round(winding(a_, idx))))
             mr = min(mr, rho_[idx].min())
         dR, dZ = rho_c[cc] - rc, z[cc] - zc
         C = np.cov(np.stack([dR, dZ]), aweights=wt)
         ev, evec = np.linalg.eigh(C)
-        out.update(rc=rc, zc=zc, wind=np.array(wn), wind_min_rho=mr, aspect=np.sqrt(ev[1] / max(ev[0], 1e-12)),
-                   tilt=np.degrees(np.arctan2(evec[1, 1], evec[0, 1])) % 180, rad=np.sqrt(np.trace(C)))
+        out.update(
+            rc=rc,
+            zc=zc,
+            wind=np.array(wn),
+            wind_min_rho=mr,
+            aspect=np.sqrt(ev[1] / max(ev[0], 1e-12)),
+            tilt=np.degrees(np.arctan2(evec[1, 1], evec[0, 1])) % 180,
+            rad=np.sqrt(np.trace(C)),
+        )
         th = th_c[cc]
         for k in KS:
             e = np.exp(-1j * k * th)
-            fz, fr = 2 * np.sum(wt * dZ * e) / wt.sum(), 2 * np.sum(wt * dR * e) / wt.sum()
+            fz, fr = (
+                2 * np.sum(wt * dZ * e) / wt.sum(),
+                2 * np.sum(wt * dR * e) / wt.sum(),
+            )
             out[f"z{k}"], out[f"r{k}"] = fz, fr
-        off = np.nonzero((rho_ < 0.6) & inner & (np.hypot(rho_c - rc, z - zc) >= args.a + 4 * xi))[0]
+        off = np.nonzero(
+            (rho_ < 0.6) & inner & (np.hypot(rho_c - rc, z - zc) >= args.a + 4 * xi)
+        )[0]
         pcs = []
         if len(off):
             po = cKDTree(pos[off]).query_pairs(1.0 + 1e-6, output_type="ndarray")
-            nc, lab = connected_components(coo_matrix((np.ones(len(po)), (po[:, 0], po[:, 1])),
-                                                      shape=(len(off), len(off))), directed=False)
+            nc, lab = connected_components(
+                coo_matrix(
+                    (np.ones(len(po)), (po[:, 0], po[:, 1])), shape=(len(off), len(off))
+                ),
+                directed=False,
+            )
             for c in range(nc):
                 idx = off[lab == c]
                 if len(idx) >= 10:
-                    pcs.append((len(idx), rho_[idx].min(), np.sum(args.rho0 - rho_[idx]), rho_c[idx].mean(),
-                                np.degrees(np.arctan2(y[idx].mean(), x[idx].mean())), z[idx].mean() - zc))
+                    pcs.append(
+                        (
+                            len(idx),
+                            rho_[idx].min(),
+                            np.sum(args.rho0 - rho_[idx]),
+                            rho_c[idx].mean(),
+                            np.degrees(np.arctan2(y[idx].mean(), x[idx].mean())),
+                            z[idx].mean() - zc,
+                        )
+                    )
         out["pieces"] = np.array(sorted(pcs, key=lambda c_: -c_[2]))
     if ca.sum() >= 20:
         wt = (args.rho0 - rho_)[ca]
         ra = np.sum(wt * rho_c[ca]) / wt.sum()
         za = np.sum(wt * z[ca]) / wt.sum()
-        idx = tree.query(np.stack([ra + 4 * np.cos(ps), 0 * ps, za + 4 * np.sin(ps)], 1))[1]
+        idx = tree.query(
+            np.stack([ra + 4 * np.cos(ps), 0 * ps, za + 4 * np.sin(ps)], 1)
+        )[1]
         out.update(ra=ra, za=za, wind_axis=winding(a_, idx))
     return out
 
@@ -239,15 +333,22 @@ def probe_line(o):
     s_ = f"P t {o['t']}: coil {o['n_coil']}"
     if "rc" in o:
         u = np.unique(o["wind"])
-        s_ += (f" c ({o['rc']:.1f},{o['zc']:+.1f}) wind {'/'.join(str(v) for v in u)} minrho {o['wind_min_rho']:.2f}"
-               f" asp {o['aspect']:.2f} tilt {o['tilt']:.0f} rad {o['rad']:.2f} |"
-               + "".join(f" k{k} z {abs(o[f'z{k}']):.2f}@{np.degrees(np.angle(o[f'z{k}'])) / k:+.1f}"
-                         f" r {abs(o[f'r{k}']):.2f}@{np.degrees(np.angle(o[f'r{k}'])) / k:+.1f}" for k in KS))
+        s_ += (
+            f" c ({o['rc']:.1f},{o['zc']:+.1f}) wind {'/'.join(str(v) for v in u)} minrho {o['wind_min_rho']:.2f}"
+            f" asp {o['aspect']:.2f} tilt {o['tilt']:.0f} rad {o['rad']:.2f} |"
+            + "".join(
+                f" k{k} z {abs(o[f'z{k}']):.2f}@{np.degrees(np.angle(o[f'z{k}'])) / k:+.1f}"
+                f" r {abs(o[f'r{k}']):.2f}@{np.degrees(np.angle(o[f'r{k}'])) / k:+.1f}"
+                for k in KS
+            )
+        )
     s_ += f" | axis {o['n_axis']}"
     pc_ = o.get("pieces", np.zeros((0, 6)))
     if len(pc_):
         s_ += f" | pieces {len(pc_)} D {pc_[:, 2].sum():.0f}: " + " ".join(
-            f"[{int(c_[0])} {c_[1]:.2f} r{c_[3]:.0f} th{c_[4]:+.0f} z{c_[5]:+.0f}]" for c_ in pc_[:4])
+            f"[{int(c_[0])} {c_[1]:.2f} r{c_[3]:.0f} th{c_[4]:+.0f} z{c_[5]:+.0f}]"
+            for c_ in pc_[:4]
+        )
     if "ra" in o:
         s_ += f" r {o['ra']:.1f} z {o['za']:+.1f} wind {o['wind_axis']:+.2f}"
     return s_
@@ -264,28 +365,54 @@ def plot(tag, rc=None, zc=0.0):
     G1, G2 = np.meshgrid(gg, gg)
     fig, ax = plt.subplots(1, 3, figsize=(19, 6))
     zp = z[np.argmin(np.abs(z - zc))]
-    m_ = (np.abs(z - zp) < (0.05 if args.axis == 'z' else 0.5)) & (np.abs(x) < lim + 2) & (np.abs(y) < lim + 2)
-    im = ax[0].imshow(griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"), origin="lower",
-                      extent=(-lim, lim, -lim, lim), cmap="viridis")
+    m_ = (
+        (np.abs(z - zp) < (0.05 if args.axis == "z" else 0.5))
+        & (np.abs(x) < lim + 2)
+        & (np.abs(y) < lim + 2)
+    )
+    im = ax[0].imshow(
+        griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"),
+        origin="lower",
+        extent=(-lim, lim, -lim, lim),
+        cmap="viridis",
+    )
     ax[0].set_title(f"density, xy lattice plane z = {zp:+.2f} (nearest zc)")
     fig.colorbar(im, ax=ax[0], shrink=0.8)
     core = (rho_ < 0.25 * args.rho0) & inner
-    sc = ax[1].scatter(x[core], y[core], c=z[core] - zc, s=1, cmap="coolwarm", vmin=-args.a - xi,
-                    vmax=args.a + xi)
+    sc = ax[1].scatter(
+        x[core],
+        y[core],
+        c=z[core] - zc,
+        s=1,
+        cmap="coolwarm",
+        vmin=-args.a - xi,
+        vmax=args.a + xi,
+    )
     for P in strands:
         ax[1].plot(*P[:, :2].T, "k-", lw=0.3, alpha=0.4)
-    ax[1].add_patch(plt.Circle((0, 0), r_inner, fill=False, ls='--', color='k', lw=0.6))
+    ax[1].add_patch(plt.Circle((0, 0), r_inner, fill=False, ls="--", color="k", lw=0.6))
     ax[1].set_xlim(-lim, lim)
     ax[1].set_ylim(-lim, lim)
     ax[1].set_aspect("equal")
-    ax[1].set_title(f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand")
+    ax[1].set_title(
+        f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand"
+    )
     fig.colorbar(sc, ax=ax[1], shrink=0.8)
     lim2 = args.a + 4 * xi
-    m2 = (np.abs(y) < (0.3 if args.axis == 'z' else 0.6)) & (x > 0) & (np.abs(x - rc) < lim2 + 2) & (np.abs(z - zc) < lim2 + 2)
+    m2 = (
+        (np.abs(y) < (0.3 if args.axis == "z" else 0.6))
+        & (x > 0)
+        & (np.abs(x - rc) < lim2 + 2)
+        & (np.abs(z - zc) < lim2 + 2)
+    )
     g2 = np.linspace(-lim2, lim2, 201)
     H1, H2 = np.meshgrid(rc + g2, zc + g2)
-    im = ax[2].imshow(griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"), origin="lower",
-                      extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2), cmap="viridis")
+    im = ax[2].imshow(
+        griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"),
+        origin="lower",
+        extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2),
+        cmap="viridis",
+    )
     ax[2].set_title("density, meridional plane y = 0, centred on (rc, zc)")
     fig.colorbar(im, ax=ax[2], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}  (frame shifted by {z_shift:+.1f} in z)")
@@ -308,12 +435,18 @@ for t in range(t_start, args.T + 1, args.every):
             prb.append(probe(rho_, a_))
             el = time.time() - t0
             eta = (args.T - t) * el / max(t - t_start, 1)
-            print(probe_line(prb[-1]) + f" | wall {el:.0f}s ETA {eta / 60:.0f} min", flush=True)
+            print(
+                probe_line(prb[-1]) + f" | wall {el:.0f}s ETA {eta / 60:.0f} min",
+                flush=True,
+            )
         del rho_, a_
         if t % (plot_every // 2) < args.every:
-            print(f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
-                  f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f}), "
-                  f"D_near {st[7]:.0f} D_core {st[8]:.0f}, frame shift {st[9]:+.1f}", flush=True)
+            print(
+                f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
+                f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f}), "
+                f"D_near {st[7]:.0f} D_core {st[8]:.0f}, frame shift {st[9]:+.1f}",
+                flush=True,
+            )
         if t % plot_every < args.every and (t > t_start or not args.resume):
             Ls, Rs = w.state()
             np.savez(snap_dir / f"state_t{t:05d}.npz", t=t, L=Ls, R=Rs, z_shift=z_shift)
@@ -321,7 +454,12 @@ for t in range(t_start, args.T + 1, args.every):
             plot(f"t{t:05d}", st[5], st[6])
             if prb:
                 np.savez(probe_path, probes=np.array(prb, dtype=object))
-    if args.recentre and t > t_start and t % args.recentre < args.every and np.isfinite(st[6]):
+    if (
+        args.recentre
+        and t > t_start
+        and t % args.recentre < args.every
+        and np.isfinite(st[6])
+    ):
         recentre(st[6])
     if t < args.T:
         w.step(args.every)
@@ -329,4 +467,10 @@ rec = np.array(rec, float)
 print(f"  {args.T} ticks in {time.time() - t0:.0f}s", flush=True)
 if prb:
     np.savez(probe_path, probes=np.array(prb, dtype=object))
-np.savez(run_dir / (f"rec_from{t_start}.npz" if t_start else "rec.npz"), rec=rec, args=str(vars(args)), xi=xi, g=g)
+np.savez(
+    run_dir / (f"rec_from{t_start}.npz" if t_start else "rec.npz"),
+    rec=rec,
+    args=str(vars(args)),
+    xi=xi,
+    g=g,
+)

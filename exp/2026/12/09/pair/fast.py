@@ -103,10 +103,42 @@ def accelerate2(m):
     def rhs(A, E, p1, p2):
         CTF = CTc @ (Cc @ A)
         dE = np.empty(nb)
-        _bonds(ev, od, A, p1, p2, m.q, m.q2, m.kappa, m.kappa2, CTF, dE, buf["ph1"], buf["ph2"])
+        _bonds(
+            ev,
+            od,
+            A,
+            p1,
+            p2,
+            m.q,
+            m.q2,
+            m.kappa,
+            m.kappa2,
+            CTF,
+            dE,
+            buf["ph1"],
+            buf["ph2"],
+        )
         d1 = np.empty_like(p1)
         d2 = np.empty_like(p2)
-        _sites(sb, ssgn, ev, od, p1, p2, buf["ph1"], buf["ph2"], m.kappa, m.kappa2, m.g, m.g2, m.g12, m.n0, m.n2, d1, d2)
+        _sites(
+            sb,
+            ssgn,
+            ev,
+            od,
+            p1,
+            p2,
+            buf["ph1"],
+            buf["ph2"],
+            m.kappa,
+            m.kappa2,
+            m.g,
+            m.g2,
+            m.g12,
+            m.n0,
+            m.n2,
+            d1,
+            d2,
+        )
         return E.copy(), dE, d1, d2
 
     def step(A, E, p1, p2, dt):

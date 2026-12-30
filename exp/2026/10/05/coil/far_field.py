@@ -6,6 +6,7 @@ plain circular loop (Omega = solid angle, exact for any distance), radius rl and
 Reported per shell: fitted loop (rl, zl), rms residual (rad) of the phase about the fitted loop field, rms of the loop
 field itself, and the residual of the best plain loop with rl fixed to the core-weighted ring radius rc.
 """
+
 import argparse
 from pathlib import Path
 
@@ -18,7 +19,9 @@ p = argparse.ArgumentParser()
 p.add_argument("--dir", required=True)
 p.add_argument("--t", type=int, action="append", required=True)
 p.add_argument("--m", type=float, default=0.8)
-p.add_argument("--shells", default="0.75,0.85,0.95", help="shell radii as fractions of r_inner")
+p.add_argument(
+    "--shells", default="0.75,0.85,0.95", help="shell radii as fractions of r_inner"
+)
 p.add_argument("--r_inner", type=float, required=True)
 p.add_argument("--q", type=int, default=1)
 args = p.parse_args()
@@ -38,11 +41,19 @@ def loop_omega(X, rl, zl, n=256):
     out = np.zeros(len(X))
     for i in range(0, len(X), 4000):
         x_ = X[i : i + 4000]
-        a, b, c = C[None, None] - x_[:, None], A[None] - x_[:, None], B[None] - x_[:, None]
+        a, b, c = (
+            C[None, None] - x_[:, None],
+            A[None] - x_[:, None],
+            B[None] - x_[:, None],
+        )
         la, lb, lc = (np.linalg.norm(u, axis=2) for u in (a, b, c))
         num = np.einsum("nmk,nmk->nm", a, np.cross(b, c))
-        den = (la * lb * lc + np.einsum("nmk,nmk->nm", a, b) * lc + np.einsum("nmk,nmk->nm", a, c) * lb
-               + np.einsum("nmk,nmk->nm", b, c) * la)
+        den = (
+            la * lb * lc
+            + np.einsum("nmk,nmk->nm", a, b) * lc
+            + np.einsum("nmk,nmk->nm", a, c) * lb
+            + np.einsum("nmk,nmk->nm", b, c) * la
+        )
         out[i : i + 4000] = 2 * np.arctan2(num, den).sum(1)
     return out
 
@@ -58,7 +69,10 @@ for t in args.t:
     wt = (1 - rho)[core]
     rc = np.sum(wt * np.hypot(*pos[core, :2].T)) / wt.sum()
     zc = np.sum(wt * pos[core, 2]) / wt.sum()
-    print(f"{d.name} t {t}: core-weighted ring radius rc {rc:.1f}, zc {zc:+.1f}, core cells {core.sum()}", flush=True)
+    print(
+        f"{d.name} t {t}: core-weighted ring radius rc {rc:.1f}, zc {zc:+.1f}, core cells {core.sum()}",
+        flush=True,
+    )
     for f in (float(s) for s in args.shells.split(",")):
         Rs = f * args.r_inner
         sh = np.abs(np.linalg.norm(pos - [0, 0, zc], axis=1) - Rs) < 0.6
@@ -71,11 +85,19 @@ for t in args.t:
             return np.angle(as_ * np.exp(-1j * (q * loop_omega(X, rl, zl) / 2 + ph)))
 
         ph_init = np.angle(as_.mean())
-        fits = {q: least_squares(resid, [rc, zc, ph_init], args=(q,), x_scale=[10, 10, 1]) for q in (args.q, -args.q)}
+        fits = {
+            q: least_squares(resid, [rc, zc, ph_init], args=(q,), x_scale=[10, 10, 1])
+            for q in (args.q, -args.q)
+        }
         qbest = min(fits, key=lambda q: np.mean(fits[q].fun ** 2))
         best = fits[qbest]
-        fx = least_squares(lambda pr: resid(pr, qbest, rl_fix=rc), [zc, ph_init], x_scale=[10, 1])
+        fx = least_squares(
+            lambda pr: resid(pr, qbest, rl_fix=rc), [zc, ph_init], x_scale=[10, 1]
+        )
         ph0 = np.angle(as_ * np.exp(-1j * best.x[2]))
-        print(f"  shell R {Rs:.1f} ({ok.sum()} cells): fitted loop q {qbest:+d} rl {best.x[0]:.1f} zl {best.x[1]:+.1f}; "
-              f"rms phase {np.sqrt(np.mean(ph0**2)):.3f}, rms residual {np.sqrt(np.mean(best.fun**2)):.3f}; "
-              f"rl = rc fixed: residual {np.sqrt(np.mean(fx.fun**2)):.3f}", flush=True)
+        print(
+            f"  shell R {Rs:.1f} ({ok.sum()} cells): fitted loop q {qbest:+d} rl {best.x[0]:.1f} zl {best.x[1]:+.1f}; "
+            f"rms phase {np.sqrt(np.mean(ph0**2)):.3f}, rms residual {np.sqrt(np.mean(best.fun**2)):.3f}; "
+            f"rl = rc fixed: residual {np.sqrt(np.mean(fx.fun**2)):.3f}",
+            flush=True,
+        )

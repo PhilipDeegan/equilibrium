@@ -63,7 +63,9 @@ E0 = b.energy()
 def shells():
     e = np.zeros(nsh)
     for f in [b.uA, b.uB, *b.ph, *b.sqA, *b.sqB]:
-        e += np.bincount(shell.ravel(), (np.abs(np.fft.fftn(f)) ** 2).ravel(), minlength=nsh)
+        e += np.bincount(
+            shell.ravel(), (np.abs(np.fft.fftn(f)) ** 2).ravel(), minlength=nsh
+        )
     return e / n**3 * 0.5
 
 
@@ -85,12 +87,16 @@ for i in range(nsteps + 1):
         rec_t.append(i * args.dt)
         rec_sh.append(e)
         rec_E.append(b.energy())
-        hi = e[int(np.ceil(args.k0)) + 1:].sum() / e.sum()
+        hi = e[int(np.ceil(args.k0)) + 1 :].sum() / e.sum()
         el = time.time() - t0
         eta = el / max(i, 1) * (nsteps - i)
-        print(f"t {i * args.dt:7.1f}  E/E0-1 {b.energy() / E0 - 1:+.2e}  share k>{args.k0 + 1:.0f}: {hi:.2e}  "
-              f"shells0-{args.nshell}: " + " ".join(f"{x:.3f}" for x in e[: args.nshell] / e.sum()) +
-              f"  eta {eta:.0f}s", flush=True)
+        print(
+            f"t {i * args.dt:7.1f}  E/E0-1 {b.energy() / E0 - 1:+.2e}  share k>{args.k0 + 1:.0f}: {hi:.2e}  "
+            f"shells0-{args.nshell}: "
+            + " ".join(f"{x:.3f}" for x in e[: args.nshell] / e.sum())
+            + f"  eta {eta:.0f}s",
+            flush=True,
+        )
     if i < nsteps:
         b.step(args.dt)
 
@@ -105,15 +111,34 @@ om = 2 * np.pi * np.fft.rfftfreq(nw, args.dt)
 Pe, Pl = spec(early), spec(late)
 ce, cl = np.cumsum(Pe), np.cumsum(Pl)
 q = lambda c, f: om[np.searchsorted(c, f)]  # noqa: E731
-print("omega quantiles (10/50/90/99 %):  early " + " ".join(f"{q(ce, f):.3f}" for f in (.1, .5, .9, .99)) +
-      "   late " + " ".join(f"{q(cl, f):.3f}" for f in (.1, .5, .9, .99)))
-print(f"spectrum L1 distance early vs late: {np.abs(Pe - Pl).sum():.3f} (0 = same, 2 = disjoint)")
+print(
+    "omega quantiles (10/50/90/99 %):  early "
+    + " ".join(f"{q(ce, f):.3f}" for f in (0.1, 0.5, 0.9, 0.99))
+    + "   late "
+    + " ".join(f"{q(cl, f):.3f}" for f in (0.1, 0.5, 0.9, 0.99))
+)
+print(
+    f"spectrum L1 distance early vs late: {np.abs(Pe - Pl).sum():.3f} (0 = same, 2 = disjoint)"
+)
 mode_count = np.bincount(shell.ravel(), minlength=nsh)
 eq = mode_count / mode_count.sum()
 fin = rec_sh[-1] / rec_sh[-1].sum()
-print("final shell share vs equipartition (mode count share) for shells 0-%d:" % args.nshell)
+print(
+    "final shell share vs equipartition (mode count share) for shells 0-%d:"
+    % args.nshell
+)
 print("  final " + " ".join(f"{x:.3f}" for x in fin[: args.nshell]))
 print("  equip " + " ".join(f"{x:.3f}" for x in eq[: args.nshell]))
 if args.out:
-    np.savez(args.out, t=rec_t, sh=rec_sh, E=rec_E, om=om, Pe=Pe, Pl=Pl, mode_count=mode_count, args=str(vars(args)))
+    np.savez(
+        args.out,
+        t=rec_t,
+        sh=rec_sh,
+        E=rec_E,
+        om=om,
+        Pe=Pe,
+        Pl=Pl,
+        mode_count=mode_count,
+        args=str(vars(args)),
+    )
 print(f"done {time.time() - t0:.0f}s")

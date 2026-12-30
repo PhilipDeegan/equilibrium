@@ -1,5 +1,6 @@
 """Density vs distance d to the vortex core line (cells with rho < rho_core; periodic box via tiling the core set)
 for a springbox state; saves (d, <rho>) for --profile seeding in spring_box.py."""
+
 import argparse
 from pathlib import Path
 
@@ -20,9 +21,16 @@ pos = np.load(d_ / "pos.npy")
 side = args.P / np.sqrt(3)
 for t in args.t:
     ck = np.load(d_ / f"state_t{t:05d}.npz")
-    rho = np.sum(ck["L"]**2, 1) + np.sum(ck["R"]**2, 1)
+    rho = np.sum(ck["L"] ** 2, 1) + np.sum(ck["R"] ** 2, 1)
     core = pos[rho < args.rho_core]
-    tiles = np.concatenate([core + np.array([a, b, c]) * side for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)])
+    tiles = np.concatenate(
+        [
+            core + np.array([a, b, c]) * side
+            for a in (-1, 0, 1)
+            for b in (-1, 0, 1)
+            for c in (-1, 0, 1)
+        ]
+    )
     d = cKDTree(tiles).query(pos)[0]
     bins = np.arange(0, args.d_max + args.dr, args.dr)
     k = np.digitize(d, bins) - 1
@@ -34,6 +42,8 @@ for t in args.t:
     print(f"t {t}: core cells {len(core)}, min rho {rho.min():.4f}")
     for j in range(0, len(dc), 2):
         if n[j]:
-            print(f"  d {dc[j]:5.2f}  <rho> {prof[j]:.4f}  seed-form d^2/(d^2+xi^2) {dc[j]**2 / (dc[j]**2 + 3.9**2):.4f}  n {n[j]}")
+            print(
+                f"  d {dc[j]:5.2f}  <rho> {prof[j]:.4f}  seed-form d^2/(d^2+xi^2) {dc[j]**2 / (dc[j]**2 + 3.9**2):.4f}  n {n[j]}"
+            )
     if args.save:
         np.savez(args.save, d=dc[n > 0], rho=prof[n > 0])

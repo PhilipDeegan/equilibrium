@@ -11,6 +11,7 @@ Situations (the reference ladder, exp/2026/10/24 in `now`):
 Seeds: taylor_spheromak(box, a, smooth) = the Taylor field (curl B = lam B, lam a = 4.4934) inside a, zero outside,
 smoothed by exp(-k^2 smooth) (the DST seeds' curl-curl smoothing on a div-free field), 2/3 truncated (no Nyquist
 modes, which a real field cannot keep div-free), div-free projected."""
+
 import numpy as np
 import scipy.fft as sfft
 from scipy.special import spherical_jn
@@ -43,7 +44,13 @@ class Box:
 
     def curl_h(self, fh):
         k = self.k
-        return 1j * np.stack([k[1] * fh[2] - k[2] * fh[1], k[2] * fh[0] - k[0] * fh[2], k[0] * fh[1] - k[1] * fh[0]])
+        return 1j * np.stack(
+            [
+                k[1] * fh[2] - k[2] * fh[1],
+                k[2] * fh[0] - k[0] * fh[2],
+                k[0] * fh[1] - k[1] * fh[0],
+            ]
+        )
 
     def project_h(self, fh):
         return fh - self.k * (np.sum(self.k * fh, 0) / self.k2_safe)[None]
@@ -58,10 +65,14 @@ class Box:
     def shells(self, density, edges):
         """sum of density * dV in r bins [edges[i], edges[i+1]), plus beyond the last edge."""
         idx = np.searchsorted(edges, self.r.ravel(), side="right")
-        return np.bincount(idx, weights=density.ravel() * self.dV, minlength=len(edges) + 1)
+        return np.bincount(
+            idx, weights=density.ravel() * self.dV, minlength=len(edges) + 1
+        )
 
 
-def taylor_spheromak(box, a, smooth=0.0, amp=1.0, axis=2, center=(0.0, 0.0, 0.0), hel=1, R=None):
+def taylor_spheromak(
+    box, a, smooth=0.0, amp=1.0, axis=2, center=(0.0, 0.0, 0.0), hel=1, R=None
+):
     """hel = -1: mirror spheromak (toroidal winding flipped, helicity negated, curl B = -lam B).
     R (3x3 rotation): body frame -> box frame, overrides axis (body axis = R[:, 2])."""
     lam = LAM_A / a
@@ -81,14 +92,23 @@ def taylor_spheromak(box, a, smooth=0.0, amp=1.0, axis=2, center=(0.0, 0.0, 0.0)
     kr = lam * r
     j1, j1p = spherical_jn(1, kr), spherical_jn(1, kr, derivative=True)
     Br, Bt, Bp = 2 * j1 / kr * ct, -(j1 / kr + j1p) * st, hel * j1 * st
-    B = np.stack([Br * st * cp + Bt * ct * cp - Bp * sp, Br * st * sp + Bt * ct * sp + Bp * cp, Br * ct - Bt * st])
+    B = np.stack(
+        [
+            Br * st * cp + Bt * ct * cp - Bp * sp,
+            Br * st * sp + Bt * ct * sp + Bp * cp,
+            Br * ct - Bt * st,
+        ]
+    )
     B = np.where(rr < a, B, 0.0)
-    B = np.einsum("ij,j...->i...", R, B) if R is not None else np.roll(B, axis - 2, axis=0)
+    B = (
+        np.einsum("ij,j...->i...", R, B)
+        if R is not None
+        else np.roll(B, axis - 2, axis=0)
+    )
     Bh = box.project_h(box.fft(B) * (np.exp(-box.k2 * smooth) * box.dealias)[None])
     Bh[:, 0, 0, 0] = 0.0
     B = box.ifft(Bh)
     return amp * B / np.sqrt(np.sum(B**2, 0)).max()
-
 
 
 def rot_x(theta):
@@ -108,7 +128,9 @@ def spheromak_pair(box, a, sep, smooth=0.0, amp=1.0, hel2=1, axis=2):
     """Two spheromaks on a common axis, centres +-sep/2 along it, the second with helicity sign hel2 (amp per body)."""
     c = np.zeros(3)
     c[axis] = sep / 2
-    return (taylor_spheromak(box, a, smooth, amp, axis, c, 1) + taylor_spheromak(box, a, smooth, amp, axis, -c, hel2))
+    return taylor_spheromak(box, a, smooth, amp, axis, c, 1) + taylor_spheromak(
+        box, a, smooth, amp, axis, -c, hel2
+    )
 
 
 def energy(box, f):
@@ -166,7 +188,10 @@ class MHD:
         b = self.box
         v, B = b.ifft(vh), b.ifft(Bh)
         w, J = b.ifft(b.curl_h(vh)), b.ifft(b.curl_h(Bh))
-        fv = b.project_h(b.fft(np.cross(v, w, axis=0) + np.cross(J, B, axis=0))) * b.dealias
+        fv = (
+            b.project_h(b.fft(np.cross(v, w, axis=0) + np.cross(J, B, axis=0)))
+            * b.dealias
+        )
         fB = b.curl_h(b.fft(np.cross(v, B, axis=0))) * b.dealias
         return fv, fB
 
@@ -196,7 +221,8 @@ class VlasovPoisson1D:
     """Electron Vlasov-Poisson on a neutralising ion background, periodic x in [0, Lx), v in [-vmax, vmax), units
     omega_p = lambda_D = 1: f_t + v f_x - E f_v = 0, E_x = 1 - int f dv. Strang splitting, each advection an exact
     Fourier shift (x periodic; v periodic on a domain wide enough that f ~ 0 at the edges). Landau damping reference
-    (rung 6, the collisionless offload: wave content -> resonant particles near v = omega / k, filamentation in v)."""
+    (rung 6, the collisionless offload: wave content -> resonant particles near v = omega / k, filamentation in v).
+    """
 
     def __init__(self, nx, nv, Lx, vmax, f0):
         self.nx, self.nv, self.Lx = nx, nv, float(Lx)
@@ -211,15 +237,29 @@ class VlasovPoisson1D:
     def efield(self):
         rho = 1.0 - self.f.sum(1) * self.dv
         rh = np.fft.fft(rho)
-        Eh = np.where(self.kx == 0, 0.0, rh / (1j * np.where(self.kx == 0, 1.0, self.kx)))
+        Eh = np.where(
+            self.kx == 0, 0.0, rh / (1j * np.where(self.kx == 0, 1.0, self.kx))
+        )
         return np.real(np.fft.ifft(Eh))
 
     def _shift_x(self, dt):
-        self.f = np.real(np.fft.ifft(np.fft.fft(self.f, axis=0) * np.exp(-1j * self.kx[:, None] * self.v[None, :] * dt), axis=0))
+        self.f = np.real(
+            np.fft.ifft(
+                np.fft.fft(self.f, axis=0)
+                * np.exp(-1j * self.kx[:, None] * self.v[None, :] * dt),
+                axis=0,
+            )
+        )
 
     def _shift_v(self, dt):
         a = -self.efield()
-        self.f = np.real(np.fft.ifft(np.fft.fft(self.f, axis=1) * np.exp(-1j * self.kv[None, :] * a[:, None] * dt), axis=1))
+        self.f = np.real(
+            np.fft.ifft(
+                np.fft.fft(self.f, axis=1)
+                * np.exp(-1j * self.kv[None, :] * a[:, None] * dt),
+                axis=1,
+            )
+        )
 
     def step(self, dt):
         self._shift_x(dt / 2)
@@ -235,4 +275,8 @@ class VlasovPoisson1D:
 
 
 def landau_f0(k, alpha):
-    return lambda x, v: (1 + alpha * np.cos(k * x)) * np.exp(-0.5 * v**2) / np.sqrt(2 * np.pi)
+    return (
+        lambda x, v: (1 + alpha * np.cos(k * x))
+        * np.exp(-0.5 * v**2)
+        / np.sqrt(2 * np.pi)
+    )

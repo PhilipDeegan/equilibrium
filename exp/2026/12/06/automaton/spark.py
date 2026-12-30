@@ -13,8 +13,14 @@ COL = np.array((1, 1, 1))
 class Gap:
     def __init__(self, nxy, nz, g, seed):
         self.nxy, self.nz = nxy, nz
-        ev = np.array([(x, y, z) for x in range(0, 2 * nxy, 2) for y in range(0, 2 * nxy, 2)
-                       for z in range(0, 2 * nz, 2)])
+        ev = np.array(
+            [
+                (x, y, z)
+                for x in range(0, 2 * nxy, 2)
+                for y in range(0, 2 * nxy, 2)
+                for z in range(0, 2 * nz, 2)
+            ]
+        )
         self.ev = ev
         self.m = len(ev)
         z0 = nz // 2 - g // 2
@@ -34,7 +40,9 @@ class Gap:
             cols.append(j)
             w.append(wt)
         self.rows, self.cols = np.concatenate(rows), np.concatenate(cols)
-        g0 = csr_matrix((np.concatenate(w), (self.rows, self.cols)), shape=(self.m, self.m))
+        g0 = csr_matrix(
+            (np.concatenate(w), (self.rows, self.cols)), shape=(self.m, self.m)
+        )
         r, c = min_weight_full_bipartite_matching(g0)
         self.bg = np.empty(self.m, dtype=int)
         self.bg[r] = c
@@ -43,7 +51,10 @@ class Gap:
 
     def oidx(self, q):
         q = q - 1
-        return ((q[..., 0] % (2 * self.nxy)) // 2 * self.nxy + (q[..., 1] % (2 * self.nxy)) // 2) * self.nz + q[..., 2] // 2
+        return (
+            (q[..., 0] % (2 * self.nxy)) // 2 * self.nxy
+            + (q[..., 1] % (2 * self.nxy)) // 2
+        ) * self.nz + q[..., 2] // 2
 
     def opos(self, j):
         a, b, c = np.unravel_index(j, (self.nxy, self.nxy, self.nz))
@@ -112,8 +123,12 @@ def main():
                 rem_e, rem_o = charges(gp, args.k, pol)
                 holes, gch, ch = gp.solve(rem_e, rem_o, P)
                 out.append(f"P{P:g}:{holes}/{gch}")
-            print(f"gap {g} cells, k {args.k}, {pol}, holes/gap-pairs changed: " + " ".join(out) + f"  {time.time() - t0:.0f}s",
-                  flush=True)
+            print(
+                f"gap {g} cells, k {args.k}, {pol}, holes/gap-pairs changed: "
+                + " ".join(out)
+                + f"  {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

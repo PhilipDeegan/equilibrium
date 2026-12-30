@@ -26,20 +26,29 @@ def real(Mc):
     for i in range(n):
         for j in range(n):
             z = Mc[i, j]
-            R[2 * i : 2 * i + 2, 2 * j : 2 * j + 2] = [[z.real, -z.imag], [z.imag, z.real]]
+            R[2 * i : 2 * i + 2, 2 * j : 2 * j + 2] = [
+                [z.real, -z.imag],
+                [z.imag, z.real],
+            ]
     return R
 
 
 J4 = real(1j * np.eye(2))
 A_REAL = np.array([real(A) for A in AS])
 # lattice face index k (0..7) of each walk hop h (D_HAT[k] = h / sqrt3)
-K_OF_H = np.array([int(np.argmin(np.linalg.norm(C.D_HAT[:8] * np.sqrt(3) - h, axis=1))) for h in HS])
-K_OF_MINUS_H = np.array([int(np.argmin(np.linalg.norm(C.D_HAT[:8] * np.sqrt(3) + h, axis=1))) for h in HS])
+K_OF_H = np.array(
+    [int(np.argmin(np.linalg.norm(C.D_HAT[:8] * np.sqrt(3) - h, axis=1))) for h in HS]
+)
+K_OF_MINUS_H = np.array(
+    [int(np.argmin(np.linalg.norm(C.D_HAT[:8] * np.sqrt(3) + h, axis=1))) for h in HS]
+)
 
 
 def to_real(psi_c):
     """(N, 2) complex -> (N, 4) real (a1, b1, a2, b2)."""
-    return np.stack([psi_c[:, 0].real, psi_c[:, 0].imag, psi_c[:, 1].real, psi_c[:, 1].imag], -1)
+    return np.stack(
+        [psi_c[:, 0].real, psi_c[:, 0].imag, psi_c[:, 1].real, psi_c[:, 1].imag], -1
+    )
 
 
 class DiracWalk:
@@ -67,7 +76,11 @@ class DiracWalk:
     def step(self, n_steps=1):
         for _ in range(n_steps):
             Lh = self._hop(self.L, K_OF_H, A_REAL)
-            Rh = self._hop(self.R, K_OF_MINUS_H, A_REAL.transpose(0, 2, 1)) if self.m or self.R.any() else 0.0 * self.R
+            Rh = (
+                self._hop(self.R, K_OF_MINUS_H, A_REAL.transpose(0, 2, 1))
+                if self.m or self.R.any()
+                else 0.0 * self.R
+            )
             L1 = self.n * Lh + self.m * self.R @ J4.T
             R1 = self.m * self.L @ J4.T + self.n * Rh
             self.L, self.R = L1 * self.f, R1 * self.f

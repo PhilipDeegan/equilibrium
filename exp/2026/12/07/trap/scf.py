@@ -44,7 +44,9 @@ def main():
     Kf = np.exp(-(KX**2 + KY**2 + KZ**2) * (a.R / 2) ** 2)
     GtG = (G.T @ G).tocsr()
     CtC = (CT @ C).tocsr()
-    smooth = lambda x: np.fft.ifftn(np.fft.fftn(x.reshape(n, n, n)) * Kf).real.reshape(-1)
+    smooth = lambda x: np.fft.ifftn(np.fft.fftn(x.reshape(n, n, n)) * Kf).real.reshape(
+        -1
+    )
     rhobar = lambda E: smooth((E.reshape(N, 8) ** 2).sum(1))
 
     def factor(E, kap):
@@ -73,12 +75,16 @@ def main():
     tp = np.tile(torus, 24)
 
     def ring_frac(E, B):
-        return (0.5 * (E.reshape(N, 8) ** 2).sum(1)[torus].sum() + 0.5 * (B[tp] ** 2).sum()) / (0.5 * (E @ E + B @ B))
+        return (
+            0.5 * (E.reshape(N, 8) ** 2).sum(1)[torus].sum() + 0.5 * (B[tp] ** 2).sum()
+        ) / (0.5 * (E @ E + B @ B))
 
-    print(f"SCF by ringdown: l {a.l}, ring radius {rad:.1f}, w {a.w}, saturable well m {a.m}, k rhobar_peak = {a.sat}, "
-          f"R {a.R}, box {n}^3, sponge {sponge}. Each iteration: freeze the well made by the current state, evolve the "
-          f"LINEAR wave in it for T {a.T} (leaky parts leave into the sponge), rescale what remains, rebuild the well.",
-          flush=True)
+    print(
+        f"SCF by ringdown: l {a.l}, ring radius {rad:.1f}, w {a.w}, saturable well m {a.m}, k rhobar_peak = {a.sat}, "
+        f"R {a.R}, box {n}^3, sponge {sponge}. Each iteration: freeze the well made by the current state, evolve the "
+        f"LINEAR wave in it for T {a.T} (leaky parts leave into the sponge), rescale what remains, rebuild the well.",
+        flush=True,
+    )
     for it in range(a.iters):
         fac = factor(E, kap)
         U = 0.5 * (E @ E + B @ B)
@@ -89,18 +95,26 @@ def main():
             E *= db
             B *= dpl
         U1 = 0.5 * (E @ E + B @ B)
-        print(f"  iter {it}: in the frozen well, energy kept over T {a.T}: {U1 / U:.4f} (lifetime ~ "
-              f"{-a.T / np.log(max(U1 / U, 1e-300)):.0f}); on ring {ring_frac(E, B):.3f}; min c^2 factor {fac.min():.2f}; "
-              f"{time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  iter {it}: in the frozen well, energy kept over T {a.T}: {U1 / U:.4f} (lifetime ~ "
+            f"{-a.T / np.log(max(U1 / U, 1e-300)):.0f}); on ring {ring_frac(E, B):.3f}; min c^2 factor {fac.min():.2f}; "
+            f"{time.time() - t0:.0f}s",
+            flush=True,
+        )
         s = np.sqrt(U0 / U1)
         E *= s
         B *= s
-    print("  free nonlinear evolution of the SCF state (well recomputed every step):", flush=True)
+    print(
+        "  free nonlinear evolution of the SCF state (well recomputed every step):",
+        flush=True,
+    )
     U = 0.5 * (E @ E + B @ B)
     for st in range(int(a.tend / a.dt) + 1):
         if st % int(25 / a.dt) == 0:
-            print(f"    t {st * a.dt:5.0f}: energy kept {0.5 * (E @ E + B @ B) / U:.4f}, on ring {ring_frac(E, B):.3f}",
-                  flush=True)
+            print(
+                f"    t {st * a.dt:5.0f}: energy kept {0.5 * (E @ E + B @ B) / U:.4f}, on ring {ring_frac(E, B):.3f}",
+                flush=True,
+            )
         fac = factor(E, kap)
         B -= 0.5 * a.dt * (C @ (E * fac))
         E += a.dt * (CT @ B)
@@ -112,10 +126,19 @@ def main():
     rr = np.linalg.norm(pos, axis=1)
     rc = np.hypot(pos[:, 0], pos[:, 1])
     edges = [0, 4, 8, 12, 16, 20, 24, 28, 32, 40]
-    print("  final energy by distance from centre: " + " ".join(
-        f"{lo}-{hi}:{e[(rr >= lo) & (rr < hi)].sum() / e.sum():.3f}" for lo, hi in zip(edges[:-1], edges[1:])), flush=True)
-    print(f"  |z| < 4: {e[np.abs(pos[:, 2]) < 4].sum() / e.sum():.3f}; rms |z| {np.sqrt((e * pos[:, 2] ** 2).sum() / e.sum()):.1f}; "
-          f"rms cylinder radius {np.sqrt((e * rc ** 2).sum() / e.sum()):.1f} (ring {rad:.1f})", flush=True)
+    print(
+        "  final energy by distance from centre: "
+        + " ".join(
+            f"{lo}-{hi}:{e[(rr >= lo) & (rr < hi)].sum() / e.sum():.3f}"
+            for lo, hi in zip(edges[:-1], edges[1:])
+        ),
+        flush=True,
+    )
+    print(
+        f"  |z| < 4: {e[np.abs(pos[:, 2]) < 4].sum() / e.sum():.3f}; rms |z| {np.sqrt((e * pos[:, 2] ** 2).sum() / e.sum()):.1f}; "
+        f"rms cylinder radius {np.sqrt((e * rc ** 2).sum() / e.sum()):.1f} (ring {rad:.1f})",
+        flush=True,
+    )
     np.savez_compressed(f"scf_state_l{a.l}_n{n}.npz", E=E, B=B)
     print(f"  done {time.time() - t0:.0f}s", flush=True)
 

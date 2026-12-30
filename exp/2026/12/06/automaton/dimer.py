@@ -4,7 +4,22 @@ import numpy as np
 
 HEX = [(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)]
 SQ = [(2, 0, 0), (-2, 0, 0), (0, 2, 0), (0, -2, 0), (0, 0, 2), (0, 0, -2)]
-OPP_ORDER = [HEX[0], HEX[7], SQ[0], SQ[1], HEX[1], HEX[6], SQ[2], SQ[3], HEX[2], HEX[5], SQ[4], SQ[5], HEX[3], HEX[4]]
+OPP_ORDER = [
+    HEX[0],
+    HEX[7],
+    SQ[0],
+    SQ[1],
+    HEX[1],
+    HEX[6],
+    SQ[2],
+    SQ[3],
+    HEX[2],
+    HEX[5],
+    SQ[4],
+    SQ[5],
+    HEX[3],
+    HEX[4],
+]
 
 
 class Box:
@@ -12,13 +27,27 @@ class Box:
         self.n = n
         self.dirs = [d for d in OPP_ORDER if graph == "full" or d in HEX]
         self.size = 2 * n
-        pts = [(x, y, z) for x in range(self.size) for y in range(self.size) for z in range(self.size)
-               if x % 2 == y % 2 == z % 2]
+        pts = [
+            (x, y, z)
+            for x in range(self.size)
+            for y in range(self.size)
+            for z in range(self.size)
+            if x % 2 == y % 2 == z % 2
+        ]
         self.pts = np.array(pts)
         self.index = {p: i for i, p in enumerate(pts)}
         s = self.size
-        self.nb = np.array([[self.index[((p[0] + d[0]) % s, (p[1] + d[1]) % s, (p[2] + d[2]) % s)]
-                             for d in self.dirs] for p in pts])
+        self.nb = np.array(
+            [
+                [
+                    self.index[
+                        ((p[0] + d[0]) % s, (p[1] + d[1]) % s, (p[2] + d[2]) % s)
+                    ]
+                    for d in self.dirs
+                ]
+                for p in pts
+            ]
+        )
         self.face_of = [{int(j): k for k, j in enumerate(row)} for row in self.nb]
 
     def wrap_disp(self, a, b):
@@ -50,7 +79,9 @@ def run(box, rule, steps):
     for t in range(steps):
         key = (tuple(mono), tuple(last), hash(partner.tobytes()))
         if key in seen:
-            return dict(end="cycle", t=t, period=t - seen[key], maxd=maxd, visited=len(visited))
+            return dict(
+                end="cycle", t=t, period=t - seen[key], maxd=maxd, visited=len(visited)
+            )
         seen[key] = t
         w = t % 2
         c = mono[w]
@@ -69,7 +100,9 @@ def run(box, rule, steps):
                 mono[w] = cnew
                 last[w] = box.face_of[cnew][int(bcell)]
                 visited.add(cnew)
-                maxd = max(maxd, float(np.linalg.norm(box.wrap_disp(start[w], cnew))) / 2)
+                maxd = max(
+                    maxd, float(np.linalg.norm(box.wrap_disp(start[w], cnew))) / 2
+                )
                 break
     return dict(end="running", t=steps, maxd=maxd, visited=len(visited))
 
@@ -83,7 +116,10 @@ def main():
         box = Box(args.n, graph)
         for rule in ("fixed", "after-arrival"):
             r = run(box, rule, args.steps)
-            print(f"graph {graph:4s} rule {rule:13s} cells {len(box.pts)}: {r}", flush=True)
+            print(
+                f"graph {graph:4s} rule {rule:13s} cells {len(box.pts)}: {r}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

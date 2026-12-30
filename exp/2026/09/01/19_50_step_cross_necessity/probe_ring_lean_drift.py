@@ -234,25 +234,39 @@ def run_one(args, amplitude, label, *, seed_u=False, lam_grad=0.0):
     print(f"centroid[0]  = {centroid_h[0]}")
     print(f"centroid[-1] = {centroid_h[-1]}")
     print(f"net displacement       = {disp}  |disp|={disp_mag:.4e}")
-    print(f"intra-run osc std      = {osc_amp}  |osc|={osc_mag:.4e}  "
-          f"(disp/osc = {disp_mag / max(osc_mag, 1e-300):.3f})")
-    print(f"H_core[0]/H_core[-1]   = {H_core_h[0]:.4e} / {H_core_h[-1]:.4e}  "
-          f"(fraction retained = {H_core_h[-1] / max(H_core_h[0], 1e-300):.4f})")
+    print(
+        f"intra-run osc std      = {osc_amp}  |osc|={osc_mag:.4e}  "
+        f"(disp/osc = {disp_mag / max(osc_mag, 1e-300):.3f})"
+    )
+    print(
+        f"H_core[0]/H_core[-1]   = {H_core_h[0]:.4e} / {H_core_h[-1]:.4e}  "
+        f"(fraction retained = {H_core_h[-1] / max(H_core_h[0], 1e-300):.4f})"
+    )
     print(f"mean S_core (period-avg lean vector) = {S_mean}  |mean|={S_mean_mag:.4e}")
-    print(f"std  S_core (checkpoint-to-checkpoint noise)  = {S_std}  |std|={S_std_mag:.4e}")
-    print(f"mean/std ratio (S/N of the lean signal itself) = "
-          f"{S_mean_mag / max(S_std_mag, 1e-300):.3f}")
+    print(
+        f"std  S_core (checkpoint-to-checkpoint noise)  = {S_std}  |std|={S_std_mag:.4e}"
+    )
+    print(
+        f"mean/std ratio (S/N of the lean signal itself) = "
+        f"{S_mean_mag / max(S_std_mag, 1e-300):.3f}"
+    )
     if disp_mag > 0 and S_mean_mag > 0:
         cos_sim = float(np.dot(disp, S_mean) / (disp_mag * S_mean_mag))
-        print(f"cos_sim(net displacement, mean S_core) = {cos_sim:+.3f}  "
-              f"(does the lean vector predict the drift direction?)")
+        print(
+            f"cos_sim(net displacement, mean S_core) = {cos_sim:+.3f}  "
+            f"(does the lean vector predict the drift direction?)"
+        )
 
     return dict(disp=disp, S_mean=S_mean, osc_mag=osc_mag, S_std_mag=S_std_mag)
 
 
 def run_config(args, label, *, seed_u, lam_grad):
-    pos_res = run_one(args, args.amplitude, f"{label} W=+1", seed_u=seed_u, lam_grad=lam_grad)
-    neg_res = run_one(args, -args.amplitude, f"{label} W=-1", seed_u=seed_u, lam_grad=lam_grad)
+    pos_res = run_one(
+        args, args.amplitude, f"{label} W=+1", seed_u=seed_u, lam_grad=lam_grad
+    )
+    neg_res = run_one(
+        args, -args.amplitude, f"{label} W=-1", seed_u=seed_u, lam_grad=lam_grad
+    )
 
     disp_cos = float(
         np.dot(pos_res["disp"], neg_res["disp"])
@@ -260,7 +274,10 @@ def run_config(args, label, *, seed_u, lam_grad):
     )
     S_cos = float(
         np.dot(pos_res["S_mean"], neg_res["S_mean"])
-        / max(np.linalg.norm(pos_res["S_mean"]) * np.linalg.norm(neg_res["S_mean"]), 1e-300)
+        / max(
+            np.linalg.norm(pos_res["S_mean"]) * np.linalg.norm(neg_res["S_mean"]),
+            1e-300,
+        )
     )
     print(
         f"\n=== {label}: sign-flip check (mathematically guaranteed +1/+1 "
@@ -290,7 +307,10 @@ def main():
         ("baseline (phi_only, lam=0)", dict(seed_u=False, lam_grad=0.0)),
         (f"lam_grad={args.lam_grad} only", dict(seed_u=False, lam_grad=args.lam_grad)),
         ("seed_u only", dict(seed_u=True, lam_grad=0.0)),
-        (f"seed_u + lam_grad={args.lam_grad}", dict(seed_u=True, lam_grad=args.lam_grad)),
+        (
+            f"seed_u + lam_grad={args.lam_grad}",
+            dict(seed_u=True, lam_grad=args.lam_grad),
+        ),
     ]
     results = [run_config(args, label, **kw) for label, kw in configs]
 

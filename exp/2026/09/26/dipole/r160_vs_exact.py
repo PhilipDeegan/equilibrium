@@ -11,6 +11,7 @@ instantaneous shell flux num/exact; equatorial azimuth dependence (lattice
 anisotropy); pointwise error ratio h=0.25 / h=0.125 at the common t_end on
 the shared (2x BCC) sites.
 """
+
 import argparse
 from pathlib import Path
 
@@ -18,7 +19,9 @@ import numpy as np
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 p = argparse.ArgumentParser()
 p.add_argument("--snaps", default="7562,8823,10083,11344,12604")
@@ -59,15 +62,35 @@ def exact_Au(x, t):
     a = F * I0 * np.sin(ps) / (4 * np.pi * c2 * r)
     A = np.zeros_like(x)
     A[:, 2] = a
-    u = F * I0 * (x[:, 2] / r) / (4 * np.pi * w) * (k * np.sin(ps) / r - np.cos(ps) / r**2)
+    u = (
+        F
+        * I0
+        * (x[:, 2] / r)
+        / (4 * np.pi * w)
+        * (k * np.sin(ps) / r - np.cos(ps) / r**2)
+    )
     return A, u
 
 
 def exact_EB(x, t, d=1e-4):
     At = (exact_Au(x, t + d)[0] - exact_Au(x, t - d)[0]) / (2 * d)
-    gu = np.stack([(exact_Au(x + d * e, t)[1] - exact_Au(x - d * e, t)[1]) / (2 * d) for e in np.eye(3)], 1)
-    g = np.stack([(exact_Au(x + d * e, t)[0] - exact_Au(x - d * e, t)[0]) / (2 * d) for e in np.eye(3)], 1)
-    B = np.stack([g[:, 1, 2] - g[:, 2, 1], g[:, 2, 0] - g[:, 0, 2], g[:, 0, 1] - g[:, 1, 0]], 1)
+    gu = np.stack(
+        [
+            (exact_Au(x + d * e, t)[1] - exact_Au(x - d * e, t)[1]) / (2 * d)
+            for e in np.eye(3)
+        ],
+        1,
+    )
+    g = np.stack(
+        [
+            (exact_Au(x + d * e, t)[0] - exact_Au(x - d * e, t)[0]) / (2 * d)
+            for e in np.eye(3)
+        ],
+        1,
+    )
+    B = np.stack(
+        [g[:, 1, 2] - g[:, 2, 1], g[:, 2, 0] - g[:, 0, 2], g[:, 0, 1] - g[:, 1, 0]], 1
+    )
     return -At - gu, B
 
 
@@ -100,7 +123,10 @@ snap_dir = Path("/bk/dst/2026/09/26/dipole_R160_h0.125")
 h = 0.125
 lat = lattice(h, snap_dir)
 sets = shell_sets(lat, h)
-print(f"N={lat.N}  F^2={F**2:.4f}  shells {r_shells}  cells {[len(q) for q in sets]}", flush=True)
+print(
+    f"N={lat.N}  F^2={F**2:.4f}  shells {r_shells}  cells {[len(q) for q in sets]}",
+    flush=True,
+)
 
 n_az = 16
 eq_num = np.zeros((len(r_shells), n_az, 2))
@@ -114,8 +140,12 @@ for sn in [int(v) for v in args.snaps.split(",")]:
     dt = t / sn
     u, phi, e = d["u"], d["phi"], d["e"]
     pr, er = (lambda j: phi[:, j].T), (lambda j: e[:, j].T)
-    print(f"\nstep {sn}  t={t:.4f}  (t-r/c at r=9.5: {t - 9.5 / c:.3f}, ramp ends {per:.3f})")
-    print(" r     err/amp: A        B        u        E     (P_num-P_exact)/(F^2 P_th)  P_exact/(F^2 P_th)")
+    print(
+        f"\nstep {sn}  t={t:.4f}  (t-r/c at r=9.5: {t - 9.5 / c:.3f}, ramp ends {per:.3f})"
+    )
+    print(
+        " r     err/amp: A        B        u        E     (P_num-P_exact)/(F^2 P_th)  P_exact/(F^2 P_th)"
+    )
     for a, idx in enumerate(sets):
         x = lat.pos[idx]
         An, Bn, un, En = fields(lat, idx, u, pr, er)
@@ -129,13 +159,30 @@ for sn in [int(v) for v in args.snaps.split(",")]:
         # shell average of S_r times 4 pi r^2 (cells are uniform in volume)
         Pn = float((Sn * rr**2).mean() * 4 * np.pi)
         Pe = float((Se * rr**2).mean() * 4 * np.pi)
-        row = dict(step=sn, t=t, r=r_shells[a], eA=rel(An, Ae, q90[0]), eB=rel(Bn, Be, q90[1]),
-                   eu=rel(un, ue, q90[2]), eE=rel(En, Ee, q90[3]), Pn=Pn / P_th, Pe=Pe / P_th)
+        row = dict(
+            step=sn,
+            t=t,
+            r=r_shells[a],
+            eA=rel(An, Ae, q90[0]),
+            eB=rel(Bn, Be, q90[1]),
+            eu=rel(un, ue, q90[2]),
+            eE=rel(En, Ee, q90[3]),
+            Pn=Pn / P_th,
+            Pe=Pe / P_th,
+        )
         report.append(row)
-        print(f"{r_shells[a]:4.1f}  {row['eA']:.4f}  {row['eB']:.4f}  {row['eu']:.4f}  {row['eE']:.4f}"
-              f"        {(Pn - Pe) / (F**2 * P_th):+.4f}              {Pe / (F**2 * P_th):+.4f}")
+        print(
+            f"{r_shells[a]:4.1f}  {row['eA']:.4f}  {row['eB']:.4f}  {row['eu']:.4f}  {row['eE']:.4f}"
+            f"        {(Pn - Pe) / (F**2 * P_th):+.4f}              {Pe / (F**2 * P_th):+.4f}"
+        )
         eqm = np.abs(x[:, 2] / rr) < 0.1
-        ia = np.clip(((np.arctan2(x[eqm, 1], x[eqm, 0]) + np.pi) / (2 * np.pi) * n_az).astype(int), 0, n_az - 1)
+        ia = np.clip(
+            ((np.arctan2(x[eqm, 1], x[eqm, 0]) + np.pi) / (2 * np.pi) * n_az).astype(
+                int
+            ),
+            0,
+            n_az - 1,
+        )
         for q, (vn, ve, v90) in enumerate(((En, Ee, q90[3]), (Bn, Be, q90[1]))):
             np.add.at(eq_num[a, :, q], ia, ((vn[eqm] - ve[eqm]) ** 2).sum(1))
             np.add.at(eq_th[a, :, q], ia, 0.5 * (ve[eqm] ** 2 + v90[eqm] ** 2).sum(1))
@@ -146,7 +193,10 @@ print("\nequatorial (|cos th|<0.1) error/amplitude per azimuth bin, all snapshot
 for a, Rs in enumerate(r_shells):
     for q, name in enumerate("EB"):
         rat = np.sqrt(eq_num[a, :, q] / eq_th[a, :, q])
-        print(f"r={Rs:4.1f} {name}: min {rat.min():.4f} max {rat.max():.4f}  " + " ".join(f"{v:.3f}" for v in rat))
+        print(
+            f"r={Rs:4.1f} {name}: min {rat.min():.4f} max {rat.max():.4f}  "
+            + " ".join(f"{v:.3f}" for v in rat)
+        )
 
 sn, t, u, phi, e = last
 d2 = np.load(here.parent.parent / "25/dipole/dipole_h0.25_R20_cpp.npz")
@@ -163,8 +213,12 @@ r2 = np.linalg.norm(pos2, axis=1)
 sel2 = np.nonzero((r2 > 2.5) & (r2 < 10.0))[0]
 K2 = key(pos2[sel2])
 base = np.int64(4 * R / 0.125 + 8)
-h1 = ((K1[:, 0] + base) * (2 * base) + (K1[:, 1] + base)) * (2 * base) + (K1[:, 2] + base)
-h2 = ((K2[:, 0] + base) * (2 * base) + (K2[:, 1] + base)) * (2 * base) + (K2[:, 2] + base)
+h1 = ((K1[:, 0] + base) * (2 * base) + (K1[:, 1] + base)) * (2 * base) + (
+    K1[:, 2] + base
+)
+h2 = ((K2[:, 0] + base) * (2 * base) + (K2[:, 1] + base)) * (2 * base) + (
+    K2[:, 2] + base
+)
 common, i1, i2 = np.intersect1d(h1, h2, return_indices=True)
 i1, i2 = sel1[i1], sel2[i2]
 print(f"shared sites in 2.5<r<10: {len(common)}  (h=0.25 sites there: {len(sel2)})")
@@ -172,14 +226,19 @@ u2, phi2, e2 = d2["u"], d2["phi"].T, d2["e"].T
 x = lat.pos[i1]
 rr = np.linalg.norm(x, axis=1)
 out = {}
-for tag, L, I, uu, pp, ee, dth in (("h0.125", lat, i1, u, phi, e, dt), ("h0.25", lat2, i2, u2, phi2, e2, t / np.ceil(t / C.stable_dt(lat2)))):
+for tag, L, I, uu, pp, ee, dth in (
+    ("h0.125", lat, i1, u, phi, e, dt),
+    ("h0.25", lat2, i2, u2, phi2, e2, t / np.ceil(t / C.stable_dt(lat2))),
+):
     pr, er = (lambda j, pp=pp: pp[:, j].T), (lambda j, ee=ee: ee[:, j].T)
     An, Bn, un, En = fields(L, I, uu, pr, er)
     Ae, _ = exact_Au(x, t + dth / 2)
     _, ue = exact_Au(x, t)
     Ee, _ = exact_EB(x, t)
     _, Be = exact_EB(x, t + dth / 2)
-    out[tag] = dict(A=An - Ae, B=Bn - Be, u=un - ue, E=En - Ee, nA=Ae, nB=Be, nu=ue, nE=Ee)
+    out[tag] = dict(
+        A=An - Ae, B=Bn - Be, u=un - ue, E=En - Ee, nA=Ae, nB=Be, nu=ue, nE=Ee
+    )
 rb = np.array([2.5, 4, 5.5, 7, 8.5, 10])
 print(" r-bin       " + "  ".join(f"{q}: e(0.25)/e(0.125)" for q in "ABuE"))
 for lo, hi in zip(rb[:-1], rb[1:]):
@@ -190,5 +249,11 @@ for lo, hi in zip(rb[:-1], rb[1:]):
         e2_ = np.sqrt((out["h0.25"][q][m] ** 2).sum())
         ratios.append(e2_ / e1)
     print(f"[{lo:4.1f},{hi:4.1f})   " + "   ".join(f"{v:14.2f}" for v in ratios))
-np.savez(here / "r160_vs_exact.npz", report=np.array([list(r_.values()) for r_ in report]),
-         report_keys=np.array(list(report[0].keys())), eq_num=eq_num, eq_th=eq_th, r_shells=r_shells)
+np.savez(
+    here / "r160_vs_exact.npz",
+    report=np.array([list(r_.values()) for r_ in report]),
+    report_keys=np.array(list(report[0].keys())),
+    eq_num=eq_num,
+    eq_th=eq_th,
+    r_shells=r_shells,
+)

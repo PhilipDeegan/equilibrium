@@ -92,23 +92,41 @@ def main():
     centre = pos[ring_js].mean(axis=0)
     r_ring = float(np.mean(np.linalg.norm(pos[ring_js, :2] - centre[:2], axis=1)))
     dt = compute_dt(cl)
-    print(f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}  dt={dt:.4e}", flush=True)
+    print(
+        f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}  dt={dt:.4e}",
+        flush=True,
+    )
 
     seed_constant_current(cl, ring_js, ring_faces, amplitude=AMPLITUDE)
     gamma_single = phi_ring_circulation(cl, ring_js, centre)
     H_single = energy_near(cl, centre, r_ring)
     ratio_single = gamma_single / H_single
-    print(f"single-ring baseline: Gamma={gamma_single:.4e}  H={H_single:.4e}  Gamma/H={ratio_single:.4e}\n", flush=True)
+    print(
+        f"single-ring baseline: Gamma={gamma_single:.4e}  H={H_single:.4e}  Gamma/H={ratio_single:.4e}\n",
+        flush=True,
+    )
 
     scale_guess = r_ring / 0.6106
-    print(f"{'eps':>6} {'Gamma':>10} {'H_near':>10} {'Gamma/H':>10} {'g_eff':>8} | {'rate(300 steps)':>16}", flush=True)
+    print(
+        f"{'eps':>6} {'Gamma':>10} {'H_near':>10} {'Gamma/H':>10} {'g_eff':>8} | {'rate(300 steps)':>16}",
+        flush=True,
+    )
     for eps in TOROIDAL_EPS:
         _, r_axis = init_electron_dipole_ic_vecpot(
-            cl, R_sph=1.0, scale=scale_guess, B0=1.0, lam_target=0.0, u_bg=0.0,
-            amplitude=AMPLITUDE, div_clean=True, clean_rtol=1e-8,
+            cl,
+            R_sph=1.0,
+            scale=scale_guess,
+            B0=1.0,
+            lam_target=0.0,
+            u_bg=0.0,
+            amplitude=AMPLITUDE,
+            div_clean=True,
+            clean_rtol=1e-8,
         )
         if eps > 0.0:
-            apply_toroidal_rotation(cl, centre=np.zeros(3), R_core=scale_guess, amplitude=eps, spin_axis="z")
+            apply_toroidal_rotation(
+                cl, centre=np.zeros(3), R_core=scale_guess, amplitude=eps, spin_axis="z"
+            )
 
         gamma = phi_ring_circulation(cl, ring_js, centre)
         H = energy_near(cl, centre, r_ring)
@@ -123,7 +141,10 @@ def main():
         H1 = energy_near(cl, centre, r_ring)
         rate = (H1 - H0) / H0 / (N_STEPS_RATE * dt) if H0 else float("nan")
 
-        print(f"{eps:6.2f} {gamma:10.4e} {H:10.4e} {gamma/H:10.4e} {g_eff:8.4f} | {rate:+16.4e}  ({time.time()-t0:.1f}s)", flush=True)
+        print(
+            f"{eps:6.2f} {gamma:10.4e} {H:10.4e} {gamma/H:10.4e} {g_eff:8.4f} | {rate:+16.4e}  ({time.time()-t0:.1f}s)",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

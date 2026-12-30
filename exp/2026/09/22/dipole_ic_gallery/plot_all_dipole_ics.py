@@ -101,10 +101,7 @@ def _loop_a_phi(rho, z, a):
     K = ellipk(k2)
     E = ellipe(k2)
     val = (
-        (1.0 / np.pi)
-        * np.sqrt(a / safe_rho)
-        / np.sqrt(k2)
-        * ((1.0 - k2 / 2.0) * K - E)
+        (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
     )
     return np.where(rho > 1e-6, val, 0.0)
 
@@ -178,13 +175,34 @@ def _seed_bare_loop(cl, pos, cell_size):
 
 
 PANELS = [
-    ("init_electron_dipole_ic\n(adaptive_flux_tube.py -- FLAGGED WRONG)", _seed_electron_dipole),
-    ("init_electron_dipole_ic_vecpot\n(adaptive_flux_tube.py -- vecpot fix, same topology)", _seed_electron_dipole_vecpot),
-    ("init_spheromak_ic\n(adaptive_flux_tube.py -- neutron/closed reference)", _seed_spheromak),
-    ("seed_dipole_ic\n(dipole_mode_ic.py -- CORRECTED production IC)", _seed_dipole_mode),
-    ("seed_curl_full_dipole_ic\n(curl_full_dipole_ic.py -- poloidal+toroidal)", _seed_curl_full_dipole),
-    ("seed_curl_full_pair\n(curl_full_spheromak_ic.py -- Hopf-linked filaments)", _seed_curl_full_pair),
-    ("bare current loop, A.dl seeding\n(ported from probe_curl_loop_dipole.py)", _seed_bare_loop),
+    (
+        "init_electron_dipole_ic\n(adaptive_flux_tube.py -- FLAGGED WRONG)",
+        _seed_electron_dipole,
+    ),
+    (
+        "init_electron_dipole_ic_vecpot\n(adaptive_flux_tube.py -- vecpot fix, same topology)",
+        _seed_electron_dipole_vecpot,
+    ),
+    (
+        "init_spheromak_ic\n(adaptive_flux_tube.py -- neutron/closed reference)",
+        _seed_spheromak,
+    ),
+    (
+        "seed_dipole_ic\n(dipole_mode_ic.py -- CORRECTED production IC)",
+        _seed_dipole_mode,
+    ),
+    (
+        "seed_curl_full_dipole_ic\n(curl_full_dipole_ic.py -- poloidal+toroidal)",
+        _seed_curl_full_dipole,
+    ),
+    (
+        "seed_curl_full_pair\n(curl_full_spheromak_ic.py -- Hopf-linked filaments)",
+        _seed_curl_full_pair,
+    ),
+    (
+        "bare current loop, A.dl seeding\n(ported from probe_curl_loop_dipole.py)",
+        _seed_bare_loop,
+    ),
 ]
 
 
@@ -214,7 +232,9 @@ def main():
             f"  e_sum={e.sum():.4e}",
             flush=True,
         )
-        sc = ax.scatter(x, z, c=e, s=3, cmap="inferno", vmin=0.0, vmax=max(e.max(), 1e-12))
+        sc = ax.scatter(
+            x, z, c=e, s=3, cmap="inferno", vmin=0.0, vmax=max(e.max(), 1e-12)
+        )
         ax.set_xlim(-PLOT_R, PLOT_R)
         ax.set_ylim(-PLOT_R, PLOT_R)
         ax.set_aspect("equal")

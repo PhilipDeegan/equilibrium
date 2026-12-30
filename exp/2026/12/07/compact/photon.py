@@ -19,9 +19,11 @@ ph = np.exp(1j * (2 * i.astype(float) @ (kc / 2)))
 Uc = (ph[:, None] * u[None, :]).ravel()
 Uc /= np.abs(Uc).max()
 P = 2 * np.pi / w
-print(f"compact field: bond angle A (period 2 pi), bond momentum E, plaquette flux F = C A; dA/dt = E, dE/dt = -C^T sin(F) "
-      f"(linear limit: today's photon). Photon lambda {n} along x, omega_lin {w:.4f}; flux amplitude ~ {np.abs(C @ Uc).max():.3f} x a",
-      flush=True)
+print(
+    f"compact field: bond angle A (period 2 pi), bond momentum E, plaquette flux F = C A; dA/dt = E, dE/dt = -C^T sin(F) "
+    f"(linear limit: today's photon). Photon lambda {n} along x, omega_lin {w:.4f}; flux amplitude ~ {np.abs(C @ Uc).max():.3f} x a",
+    flush=True,
+)
 for a in (0.1, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0):
     t0 = time.time()
     A = a * Uc.real.copy()
@@ -44,6 +46,9 @@ for a in (0.1, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0):
     Fmax = np.abs(C @ A).max()
     e_site = (E.reshape(-1, 8) ** 2).sum(1)
     peak = e_site.max() / e_site.mean()
-    print(f"  a {a:4.1f}: omega {wfit:.4f} ({wfit / w - 1:+.3f}), kept in mode after 50 periods {keep:.3f}, max |flux| "
-          f"{Fmax:.2f} (pi = 3.14), energy drift {(H1 - H0) / H0:+.1e}, E^2 peak/mean {peak:.1f}, gauss "
-          f"{np.abs(G.T @ E).max():.1e}; {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"  a {a:4.1f}: omega {wfit:.4f} ({wfit / w - 1:+.3f}), kept in mode after 50 periods {keep:.3f}, max |flux| "
+        f"{Fmax:.2f} (pi = 3.14), energy drift {(H1 - H0) / H0:+.1e}, E^2 peak/mean {peak:.1f}, gauss "
+        f"{np.abs(G.T @ E).max():.1e}; {time.time() - t0:.0f}s",
+        flush=True,
+    )

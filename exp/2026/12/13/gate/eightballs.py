@@ -24,8 +24,17 @@ def main():
     n = a.a if a.single else 2 * a.a
     c = n / 2
     N = n**3
-    P = [np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)]
-    cen = [np.array([c, c, c])] if a.single else [np.array([c + sx * a.a / 2, c + sy * a.a / 2, c + sz * a.a / 2]) for sx, sy, sz in itertools.product((-1, 1), repeat=3)]
+    P = [
+        np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)
+    ]
+    cen = (
+        [np.array([c, c, c])]
+        if a.single
+        else [
+            np.array([c + sx * a.a / 2, c + sy * a.a / 2, c + sz * a.a / 2])
+            for sx, sy, sz in itertools.product((-1, 1), repeat=3)
+        ]
+    )
     pc = np.array([c + a.a / 2] * 3) % n if a.single else np.array([c] * 3)
     rj = np.random.default_rng(a.seed + 50)
     cen = [q + rj.uniform(-a.jitter, a.jitter, 3) for q in cen]
@@ -43,12 +52,21 @@ def main():
     T0 = g.total()
     i = np.indices((n,) * 3).reshape(3, -1)
     A = np.concatenate([np.arange(N)] * 8)
-    B = np.concatenate([N + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3) for o in HEX_E])
+    B = np.concatenate(
+        [
+            N
+            + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3)
+            for o in HEX_E
+        ]
+    )
     Pf = np.concatenate([P[0].reshape(-1, 3), P[1].reshape(-1, 3)])
     dc = np.linalg.norm(((Pf - pc) + n / 2) % n - n / 2, axis=1)
     core = dc <= 3
-    print(f"{'single ball (periodic images)' if a.single else 'eight balls'}: swap --pool, spacing {a.a} (box {n}), E {a.E}, radius {a.R}{f" +- {a.rspread} (drawn), centres jittered +- {a.jitter}" if a.jitter or a.rspread else ""}, seed {a.seed}; cube centre {pc[0]} is {a.a * np.sqrt(3) / 2:.1f} from each ball centre, "
-          f"{a.a * np.sqrt(3) / 2 - a.R:.1f} from each surface", flush=True)
+    print(
+        f"{'single ball (periodic images)' if a.single else 'eight balls'}: swap --pool, spacing {a.a} (box {n}), E {a.E}, radius {a.R}{f" +- {a.rspread} (drawn), centres jittered +- {a.jitter}" if a.jitter or a.rspread else ""}, seed {a.seed}; cube centre {pc[0]} is {a.a * np.sqrt(3) / 2:.1f} from each ball centre, "
+        f"{a.a * np.sqrt(3) / 2 - a.R:.1f} from each surface",
+        flush=True,
+    )
     t0 = time.time()
     for t in range(0, a.steps + 1, a.every):
         m = np.concatenate([g.s[0].ravel(), g.s[1].ravel()]) == 1
@@ -66,13 +84,23 @@ def main():
             sizes.append(len(p))
         nn = []
         for u in range(len(cents)):
-            dmin = min((np.linalg.norm(((cents[u] - cents[v]) + n / 2) % n - n / 2) for v in range(len(cents)) if v != u), default=0)
+            dmin = min(
+                (
+                    np.linalg.norm(((cents[u] - cents[v]) + n / 2) % n - n / 2)
+                    for v in range(len(cents))
+                    if v != u
+                ),
+                default=0,
+            )
             nn.append(dmin)
         en = np.concatenate([(g.d[k] + (8 - g.alike(k)) / 2).ravel() for k in (0, 1)])
         st = np.concatenate([g.d[k].ravel() for k in (0, 1)])
-        print(f"  t {t:6d}: {len(cents)} bodies (>= 50 sites), sizes {min(sizes) if sizes else 0}-{max(sizes) if sizes else 0} (sum {sum(sizes)}), "
-              f"vapour {int(m.sum()) - sum(sizes)} | centroid shift {np.round(((cents[0] - cen[0]) + n / 2) % n - n / 2, 2) if a.single and cents else '-'} | nearest-neighbour {np.mean(nn) if nn else 0:.2f} (min {min(nn) if nn else 0:.2f}) | "
-              f"centre: energy {en[core].mean() - a.E:+.3f}, store {st[core].mean():.3f}, minority {m[core].mean():.4f} | conserved {g.total() == T0} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  t {t:6d}: {len(cents)} bodies (>= 50 sites), sizes {min(sizes) if sizes else 0}-{max(sizes) if sizes else 0} (sum {sum(sizes)}), "
+            f"vapour {int(m.sum()) - sum(sizes)} | centroid shift {np.round(((cents[0] - cen[0]) + n / 2) % n - n / 2, 2) if a.single and cents else '-'} | nearest-neighbour {np.mean(nn) if nn else 0:.2f} (min {min(nn) if nn else 0:.2f}) | "
+            f"centre: energy {en[core].mean() - a.E:+.3f}, store {st[core].mean():.3f}, minority {m[core].mean():.4f} | conserved {g.total() == T0} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
         if t < a.steps:
             for _ in range(a.every):
                 g.step()

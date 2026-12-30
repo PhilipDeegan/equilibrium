@@ -1,5 +1,7 @@
 """History of PHARE emhd_spheromak_p0 (hybrid, frozen-ish ions): W_B, force-free residual, max|Vi|,
-J-weighted centroid (drift), magnetic moment direction (tilt), plus meridional/equatorial cuts."""
+J-weighted centroid (drift), magnetic moment direction (tilt), plus meridional/equatorial cuts.
+"""
+
 import sys
 from pathlib import Path
 
@@ -31,12 +33,16 @@ def reader(name):
     def load(s):
         A = np.full((N, N, N, ncomp), np.nan)
         p = poff[s]
-        for b in boxes[boff[s]:boff[s] + nbox[s]]:
+        for b in boxes[boff[s] : boff[s] + nbox[s]]:
             lo, hi = b[0::2], b[1::2]
             sh = hi - lo + 2
             n = int(np.prod(sh))
-            blk = np.asarray(data[p:p + n]).reshape(sh[2], sh[1], sh[0], ncomp).transpose(2, 1, 0, 3)
-            A[lo[0]:lo[0] + sh[0], lo[1]:lo[1] + sh[1], lo[2]:lo[2] + sh[2]] = blk
+            blk = (
+                np.asarray(data[p : p + n])
+                .reshape(sh[2], sh[1], sh[0], ncomp)
+                .transpose(2, 1, 0, 3)
+            )
+            A[lo[0] : lo[0] + sh[0], lo[1] : lo[1] + sh[1], lo[2] : lo[2] + sh[2]] = blk
             p += n
         return A
 
@@ -50,7 +56,9 @@ steps = [last[t] for t in sorted(last)]
 vstep = {float(t): s for s, t in enumerate(tV)}
 print(f"{len(tB)} B steps, {len(steps)} unique times {min(last)}..{max(last)}")
 
-hist = {k: [] for k in ("t", "WB", "fxb", "vmax", "cx", "cy", "cz", "tilt", "mabs", "Jint")}
+hist = {
+    k: [] for k in ("t", "WB", "fxb", "vmax", "cx", "cy", "cz", "tilt", "mabs", "Jint")
+}
 cut_times = set(np.linspace(0, len(steps) - 1, 6).round().astype(int))
 cuts = []
 for i, s in enumerate(steps):
@@ -66,11 +74,23 @@ for i, s in enumerate(steps):
     w = J2 / J2.sum()
     c = np.array([(w * X).sum(), (w * Y).sum(), (w * Z).sum()])
     rx, ry, rz = X - c[0], Y - c[1], Z - c[2]
-    m = 0.5 * dV * np.array([(ry * jz - rz * jy).sum(), (rz * jx - rx * jz).sum(), (rx * jy - ry * jx).sum()])
+    m = (
+        0.5
+        * dV
+        * np.array(
+            [
+                (ry * jz - rz * jy).sum(),
+                (rz * jx - rx * jz).sum(),
+                (rx * jy - ry * jx).sum(),
+            ]
+        )
+    )
     hist["t"].append(t)
     hist["WB"].append(0.5 * B2.sum() * dV)
     hist["fxb"].append(np.sqrt((fx**2 + fy**2 + fz**2).sum() / (J2 * B2).sum()))
-    hist["cx"].append(c[0]); hist["cy"].append(c[1]); hist["cz"].append(c[2])
+    hist["cx"].append(c[0])
+    hist["cy"].append(c[1])
+    hist["cz"].append(c[2])
     hist["mabs"].append(np.linalg.norm(m))
     hist["tilt"].append(np.degrees(np.arccos(np.clip(m[2] / np.linalg.norm(m), -1, 1))))
     hist["Jint"].append(np.sqrt(J2.sum() * dV))
@@ -79,24 +99,41 @@ for i, s in enumerate(steps):
         V = loadV(vstep[t])
         vmax = float(np.nanmax(np.linalg.norm(V, axis=-1)))
     hist["vmax"].append(vmax)
-    print(f"t={t:6.2f} WB={hist['WB'][-1]:.5f} fxb={hist['fxb'][-1]:.4f} c=({c[0]:+.3f},{c[1]:+.3f},{c[2]:+.3f}) "
-          f"tilt={hist['tilt'][-1]:6.2f} |m|={hist['mabs'][-1]:.4f} vmax={vmax:.2e}", flush=True)
+    print(
+        f"t={t:6.2f} WB={hist['WB'][-1]:.5f} fxb={hist['fxb'][-1]:.4f} c=({c[0]:+.3f},{c[1]:+.3f},{c[2]:+.3f}) "
+        f"tilt={hist['tilt'][-1]:6.2f} |m|={hist['mabs'][-1]:.4f} vmax={vmax:.2e}",
+        flush=True,
+    )
     if i in cut_times:
-        cuts.append((t, by[:, N // 2, :].copy(), bz[:, N // 2, :].copy(), np.sqrt(B2[:, :, N // 2]),
-                     np.sqrt(J2[:, N // 2, :])))
+        cuts.append(
+            (
+                t,
+                by[:, N // 2, :].copy(),
+                bz[:, N // 2, :].copy(),
+                np.sqrt(B2[:, :, N // 2]),
+                np.sqrt(J2[:, N // 2, :]),
+            )
+        )
 
 np.savez(out / "history.npz", **{k: np.array(v) for k, v in hist.items()})
 H = {k: np.array(v) for k, v in hist.items()}
 fig, ax = plt.subplots(2, 3, figsize=(15, 8))
-ax[0, 0].plot(H["t"], H["WB"] / H["WB"][0]); ax[0, 0].set_title("W_B / W_B(0)")
-ax[0, 1].semilogy(H["t"], H["fxb"]); ax[0, 1].set_title("|JxB| / (|J||B|)  (rms-weighted)")
-ax[0, 2].semilogy(H["t"], H["vmax"]); ax[0, 2].set_title("max |Vi|")
+ax[0, 0].plot(H["t"], H["WB"] / H["WB"][0])
+ax[0, 0].set_title("W_B / W_B(0)")
+ax[0, 1].semilogy(H["t"], H["fxb"])
+ax[0, 1].set_title("|JxB| / (|J||B|)  (rms-weighted)")
+ax[0, 2].semilogy(H["t"], H["vmax"])
+ax[0, 2].set_title("max |Vi|")
 for k in ("cx", "cy", "cz"):
     ax[1, 0].plot(H["t"], H[k], label=k)
-ax[1, 0].legend(); ax[1, 0].set_title("|J|^2-weighted centroid (box centre 0)")
-ax[1, 1].plot(H["t"], H["tilt"]); ax[1, 1].set_title("moment angle from +z [deg]")
+ax[1, 0].legend()
+ax[1, 0].set_title("|J|^2-weighted centroid (box centre 0)")
+ax[1, 1].plot(H["t"], H["tilt"])
+ax[1, 1].set_title("moment angle from +z [deg]")
 ax[1, 2].plot(H["t"], H["mabs"] / H["mabs"][0], label="|m|")
-ax[1, 2].plot(H["t"], H["Jint"] / H["Jint"][0], label="||J||"); ax[1, 2].legend(); ax[1, 2].set_title("relative to t=0")
+ax[1, 2].plot(H["t"], H["Jint"] / H["Jint"][0], label="||J||")
+ax[1, 2].legend()
+ax[1, 2].set_title("relative to t=0")
 for a in ax.flat:
     a.set_xlabel("t")
 fig.suptitle(tag)
@@ -111,10 +148,18 @@ for j, (t, *fields) in enumerate(cuts):
     for k, v in enumerate(fields):
         a = ax[k, j]
         cm = "RdBu_r" if k < 2 else "viridis"
-        a.imshow(v.T, origin="lower", extent=ext, cmap=cm, vmin=-lims[k] if k < 2 else 0, vmax=lims[k])
+        a.imshow(
+            v.T,
+            origin="lower",
+            extent=ext,
+            cmap=cm,
+            vmin=-lims[k] if k < 2 else 0,
+            vmax=lims[k],
+        )
         a.add_patch(plt.Circle((0, 0), R, fill=False, ls=":", color="k"))
         a.set_title(f"{names[k]}  t={t:.1f}", fontsize=8)
-        a.set_xticks([]); a.set_yticks([])
+        a.set_xticks([])
+        a.set_yticks([])
 fig.tight_layout()
 fig.savefig(out / "cuts.png", dpi=80)
 print("wrote", out)

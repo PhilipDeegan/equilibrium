@@ -67,7 +67,10 @@ def main():
     E = {}
     for N in Ns:
         E[N] = energy(N, a.M, lo, hi)
-        print(f"  N {N:3d}: zero-point sum per unit area {E[N]:.10f}  ({time.time() - t0:.0f}s)", flush=True)
+        print(
+            f"  N {N:3d}: zero-point sum per unit area {E[N]:.10f}  ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     N = np.array(Ns, float)
     e = np.array([E[n] for n in Ns])
     best = None
@@ -79,8 +82,12 @@ def main():
             best = (r, dl, coef)
     r, dl, coef = best
     ref = -np.pi**2 * c / 720
-    print(f"walls {a.lo} | {a.hi}, in-plane grid {a.M}^2: E(N) = {coef[0]:.6f} N + {coef[1]:.6f} + C3/(N+{dl:.2f})^3 + C5/(N+..)^5")
-    print(f"  C3 = {coef[2]:+.6f}; ideal-conductor continuum -pi^2 c/720 = {ref:+.6f} (c = sqrt(3/2), unit floor per mode); ratio {coef[2] / ref:+.3f}; fit rms {np.sqrt(r / len(N)):.1e}")
+    print(
+        f"walls {a.lo} | {a.hi}, in-plane grid {a.M}^2: E(N) = {coef[0]:.6f} N + {coef[1]:.6f} + C3/(N+{dl:.2f})^3 + C5/(N+..)^5"
+    )
+    print(
+        f"  C3 = {coef[2]:+.6f}; ideal-conductor continuum -pi^2 c/720 = {ref:+.6f} (c = sqrt(3/2), unit floor per mode); ratio {coef[2] / ref:+.3f}; fit rms {np.sqrt(r / len(N)):.1e}"
+    )
 
 
 if __name__ == "__main__":

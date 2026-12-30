@@ -70,7 +70,9 @@ def main():
     build_poloidal(lat, R_SPH)
     add_toroidal(lat, R_SPH)
     drive, nz = drive_stats(lat)
-    print(f"drive: max={drive.max():.4f} median(nz)={np.median(nz):.4f} nnz={len(nz)}/{len(drive)}")
+    print(
+        f"drive: max={drive.max():.4f} median(nz)={np.median(nz):.4f} nnz={len(nz)}/{len(drive)}"
+    )
     for m0 in M0_VALUES:
         run(m0)
 

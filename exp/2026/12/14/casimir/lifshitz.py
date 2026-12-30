@@ -58,19 +58,31 @@ def energy(d, W, M, lo, hi, twist=None):
     C0, im, eps = structure(N, 0.0, 0.0, layer)
     Cx, _, _ = structure(N, np.pi / 2, 0.0, layer)
     Cy, _, _ = structure(N, 0.0, np.pi / 2, layer)
-    sx = np.rint(np.angle(np.where(np.abs(C0) > 0, Cx / np.where(C0 == 0, 1, C0), 1)) / (np.pi / 2)).astype(int)
-    sy = np.rint(np.angle(np.where(np.abs(C0) > 0, Cy / np.where(C0 == 0, 1, C0), 1)) / (np.pi / 2)).astype(int)
+    sx = np.rint(
+        np.angle(np.where(np.abs(C0) > 0, Cx / np.where(C0 == 0, 1, C0), 1))
+        / (np.pi / 2)
+    ).astype(int)
+    sy = np.rint(
+        np.angle(np.where(np.abs(C0) > 0, Cy / np.where(C0 == 0, 1, C0), 1))
+        / (np.pi / 2)
+    ).astype(int)
     s = 1 / np.sqrt(eps)
     B = C0.real * s[None, :]
     sq = np.sqrt(im)[:, None]
-    off = (0.5, 0.5) if twist is None else tuple(np.random.default_rng(twist).uniform(0, 1, 2))
+    off = (
+        (0.5, 0.5)
+        if twist is None
+        else tuple(np.random.default_rng(twist).uniform(0, 1, 2))
+    )
     kxs = 2 * np.pi * (np.arange(M) + off[0]) / M - np.pi
     kys = 2 * np.pi * (np.arange(M) + off[1]) / M - np.pi
     tot = 0.0
     for kx in kxs:
         for ky in kys:
             C = sq * B * np.exp(1j * (kx * sx + ky * sy))
-            tot += 0.5 * np.sqrt(np.maximum(np.linalg.eigvalsh(C.conj().T @ C), 0)).sum()
+            tot += (
+                0.5 * np.sqrt(np.maximum(np.linalg.eigvalsh(C.conj().T @ C), 0)).sum()
+            )
     return tot / M**2
 
 
@@ -78,7 +90,9 @@ def lifshitz_ratio(w1, w2):
     def rr(w, k, xi):
         kap = np.sqrt(k * k + xi * xi)
         km = np.sqrt(k * k + w.eps * w.mu * xi * xi)
-        return (w.eps * kap - km) / (w.eps * kap + km), (w.mu * kap - km) / (w.mu * kap + km)
+        return (w.eps * kap - km) / (w.eps * kap + km), (w.mu * kap - km) / (
+            w.mu * kap + km
+        )
 
     def f(k, xi):
         kap = np.sqrt(k * k + xi * xi)
@@ -103,19 +117,30 @@ def main():
     lo, hi = KINDS[a.lo], KINDS[a.hi]
     ds = [int(x) for x in a.ds.split(",")]
     eta = lifshitz_ratio(lo, hi)
-    print(f"walls {lo} | {hi}, wall thickness {a.W} cells, conductor beyond, in-plane grid {a.M}^2; continuum Lifshitz (constant eps, mu, "
-          f"half-spaces) / ideal conductors = {eta:+.4f}", flush=True)
+    print(
+        f"walls {lo} | {hi}, wall thickness {a.W} cells, conductor beyond, in-plane grid {a.M}^2; continuum Lifshitz (constant eps, mu, "
+        f"half-spaces) / ideal conductors = {eta:+.4f}",
+        flush=True,
+    )
     t0 = time.time()
     E = {}
     for d in ds:
         E[d] = energy(d, a.W, a.M, lo, hi, None if a.twist < 0 else a.twist)
-        print(f"  gap {d:3d}: zero-point sum per unit area {E[d]:.10f}  ({time.time() - t0:.0f}s)", flush=True)
+        print(
+            f"  gap {d:3d}: zero-point sum per unit area {E[d]:.10f}  ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     ref = np.pi**2 * np.sqrt(1.5) / 720
-    print("  local coefficient from second differences, / (pi^2 c/720) (ideal conductors -1, repulsion > 0):")
+    print(
+        "  local coefficient from second differences, / (pi^2 c/720) (ideal conductors -1, repulsion > 0):"
+    )
     for d in ds:
         if d - 1 in E and d + 1 in E:
             d2 = E[d + 1] - 2 * E[d] + E[d - 1]
-            print(f"    gap {d:3d}: {d2 * d**5 / 12 / ref:+.4f}   (Lifshitz {-eta:+.4f})", flush=True)
+            print(
+                f"    gap {d:3d}: {d2 * d**5 / 12 / ref:+.4f}   (Lifshitz {-eta:+.4f})",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

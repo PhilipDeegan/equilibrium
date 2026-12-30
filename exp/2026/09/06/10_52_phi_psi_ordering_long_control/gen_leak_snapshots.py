@@ -55,7 +55,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -110,8 +110,14 @@ def main():
     phi_mag0 = per_cell_phi_mag(lat.phi, valid)
     circd0 = per_cell_circ_density(vals0, triples, N)
     psid0 = per_cell_psi_density(psi, triples, N)
-    print(f"N={N} R={R} sph_frac={SPH_FRAC} dt={dt:.6f} c2={C2:.0e} snapshot_step={SNAPSHOT_STEP}", flush=True)
-    print(f"IC: max phi_mag={phi_mag0.max():.4f} max circ_density={circd0.max():.4f}", flush=True)
+    print(
+        f"N={N} R={R} sph_frac={SPH_FRAC} dt={dt:.6f} c2={C2:.0e} snapshot_step={SNAPSHOT_STEP}",
+        flush=True,
+    )
+    print(
+        f"IC: max phi_mag={phi_mag0.max():.4f} max circ_density={circd0.max():.4f}",
+        flush=True,
+    )
 
     t_start = time.time()
     for step in range(SNAPSHOT_STEP):
@@ -128,7 +134,10 @@ def main():
     phi_mag1 = per_cell_phi_mag(lat.phi, valid)
     circd1 = per_cell_circ_density(vals1, triples, N)
     psid1 = per_cell_psi_density(psi, triples, N)
-    print(f"snapshot @ t_phys={t_phys:.2f}: max phi_mag={phi_mag1.max():.4f} max circ_density={circd1.max():.4f} max psi_density={psid1.max():.4f}", flush=True)
+    print(
+        f"snapshot @ t_phys={t_phys:.2f}: max phi_mag={phi_mag1.max():.4f} max circ_density={circd1.max():.4f} max psi_density={psid1.max():.4f}",
+        flush=True,
+    )
 
     np.savez(
         f"{OUT_DIR}/leak_snapshots.npz",

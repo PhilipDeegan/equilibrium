@@ -33,7 +33,13 @@ def packet(n, i, lam, sig, circ):
             u = (uy + 1j * uz) / np.sqrt(2) if circ else uz
             Z[idx] += g[idx] * u
     c = n // 2
-    shift = np.exp(-1j * (np.stack(np.meshgrid(f, f, f, indexing="ij"), -1) @ np.array([c, c, c], float)))
+    shift = np.exp(
+        -1j
+        * (
+            np.stack(np.meshgrid(f, f, f, indexing="ij"), -1)
+            @ np.array([c, c, c], float)
+        )
+    )
     z = np.fft.ifftn(Z * shift[..., None], axes=(0, 1, 2))
     E = z.real.reshape(-1)
     return E / np.abs(E).max()
@@ -69,10 +75,13 @@ def main():
         rho = (E.reshape(N, 8) ** 2).sum(1).reshape(n, n, n)
         return np.fft.ifftn(np.fft.fftn(rho) * Kf).real.reshape(-1)
 
-    print(f"self-trapping: H = E^2/2 + B^2/2 - (kappa/4) sum rhobar^2, rhobar = E^2 smoothed (Gaussian sigma R/2, R "
-          f"{a.R}); dB/dt = -C (E (1 - kappa Phi)), dE/dt = C^T B. Standing packet lambda {a.lam}, envelope sigma "
-          f"{a.sig}, {'circular' if a.circ else 'linear'}, B = 0, box {n}^3; s = kappa Phi_peak(0); gauss "
-          f"|G^T E0| {np.abs(G.T @ E0).max():.1e}; setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"self-trapping: H = E^2/2 + B^2/2 - (kappa/4) sum rhobar^2, rhobar = E^2 smoothed (Gaussian sigma R/2, R "
+        f"{a.R}); dB/dt = -C (E (1 - kappa Phi)), dE/dt = C^T B. Standing packet lambda {a.lam}, envelope sigma "
+        f"{a.sig}, {'circular' if a.circ else 'linear'}, B = 0, box {n}^3; s = kappa Phi_peak(0); gauss "
+        f"|G^T E0| {np.abs(G.T @ E0).max():.1e}; setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     phi0 = phi(E0).max()
     for s in a.s:
         kap = s / phi0
@@ -82,9 +91,15 @@ def main():
         for st in range(int(a.tend / a.dt) + 1):
             if st % int(5 / a.dt) == 0:
                 p = phi(E)
-                e = 0.5 * (E.reshape(N, 8) ** 2).sum(1) + 0.5 * (B.reshape(24, N) ** 2).sum(0)
+                e = 0.5 * (E.reshape(N, 8) ** 2).sum(1) + 0.5 * (
+                    B.reshape(24, N) ** 2
+                ).sum(0)
                 frac = e[inner].sum() / e.sum()
-                Hs.append(0.5 * E @ E + 0.5 * B @ B - kap / 4 * np.sum(p * (E.reshape(N, 8) ** 2).sum(1)))
+                Hs.append(
+                    0.5 * E @ E
+                    + 0.5 * B @ B
+                    - kap / 4 * np.sum(p * (E.reshape(N, 8) ** 2).sum(1))
+                )
                 rows.append((st * a.dt, frac, kap * p.max()))
             fac = np.repeat(1 - kap * phi(E), 8)
             B -= 0.5 * a.dt * (C @ (E * fac))
@@ -92,8 +107,11 @@ def main():
             fac = np.repeat(1 - kap * phi(E), 8)
             B -= 0.5 * a.dt * (C @ (E * fac))
         line = " ".join(f"{fr:.2f}" for _, fr, _ in rows)
-        print(f"  s {s:4.2f}: energy (E+B) fraction within 2 sigma, every 5: {line} | max kappa Phi {max(r[2] for r in rows):.2f} "
-              f"| H drift {(Hs[-1] - Hs[0]) / abs(Hs[0]):+.1e} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  s {s:4.2f}: energy (E+B) fraction within 2 sigma, every 5: {line} | max kappa Phi {max(r[2] for r in rows):.2f} "
+            f"| H drift {(Hs[-1] - Hs[0]) / abs(Hs[0]):+.1e} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

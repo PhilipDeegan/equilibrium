@@ -152,10 +152,17 @@ def run(eta, label):
         tor = np.einsum("ij,ij->i", Phi_vec, tang)
         weight = tor**2
         wsum = float(np.sum(weight))
-        return float(np.sum(weight * lat.pos[:, AXIS]) / wsum) if wsum > 0 else float("nan")
+        return (
+            float(np.sum(weight * lat.pos[:, AXIS]) / wsum)
+            if wsum > 0
+            else float("nan")
+        )
 
     z0 = macro_centroid_z()
-    print(f"[{label}] N={lat.N} eta={eta:.3g} dt={dt:.6f} initial macro_centroid_z={z0:+.4f}", flush=True)
+    print(
+        f"[{label}] N={lat.N} eta={eta:.3g} dt={dt:.6f} initial macro_centroid_z={z0:+.4f}",
+        flush=True,
+    )
 
     t_start = time.time()
     trace = []
@@ -166,7 +173,11 @@ def run(eta, label):
         psi_new = psi_dense - dt * vals_dense
         psi_new = advect_psi_like_lam(psi_new, lat.u, valid, nb_idx, sigma, W, eta, dt)
         extra = scatter_DT_dense(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * C2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * C2 * extra,
+            psi_new,
+        )
 
         if step % LOG_EVERY == 0 or step == N_STEPS - 1:
             cz = macro_centroid_z()
@@ -188,7 +199,9 @@ def run(eta, label):
 def main():
     for eta, label in ((0.0, "eta=0_control"), (1.0, "eta=1_test")):
         trace = run(eta, label)
-        np.save(f"exp/2026/09/06/23_10_psi_advection_by_u_gradient/trace_{label}.npy", trace)
+        np.save(
+            f"exp/2026/09/06/23_10_psi_advection_by_u_gradient/trace_{label}.npy", trace
+        )
     print("done", flush=True)
 
 

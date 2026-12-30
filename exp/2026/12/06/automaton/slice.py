@@ -46,8 +46,11 @@ def main():
 
     ca2, cb2 = speed(xa) ** 2, speed(xb) ** 2
     g = args.eps * 2 * np.pi / nx
-    print(f"slab {nx} x {ny} x {nz} cells, periodic, hex:square weights 2:1; speed 1 - {args.eps} sin(2 pi x / {nx}): "
-          f"denser side x > 0; ray prediction at x=0: drift toward +x = g z^2 / 2, g = {g:.2e}", flush=True)
+    print(
+        f"slab {nx} x {ny} x {nz} cells, periodic, hex:square weights 2:1; speed 1 - {args.eps} sin(2 pi x / {nx}): "
+        f"denser side x > 0; ray prediction at x=0: drift toward +x = g z^2 / 2, g = {g:.2e}",
+        flush=True,
+    )
     steps = int(args.dist / args.dt)
 
     def ray(zend):
@@ -65,7 +68,7 @@ def main():
 
         def packet(x, z, shift):
             zz = z - shift
-            return np.exp(-(x / args.wx) ** 2 - (zz / args.wz) ** 2) * np.cos(k * zz)
+            return np.exp(-((x / args.wx) ** 2) - (zz / args.wz) ** 2) * np.cos(k * zz)
 
         PA, PB = packet(xa, za, -args.dt), packet(xb, zb, -args.dt)
         CA, CB = packet(xa, za, 0.0), packet(xb, zb, 0.0)
@@ -83,9 +86,14 @@ def main():
                 zc = (e @ z) / e.sum()
                 dz = s * args.dt
                 rows.append((zc, xc, ray(zc), zc / dz))
-        line = " ".join(f"travelled {d:.0f}: drift {x:.2f} (ray {p:.2f})" for d, x, p, _ in rows)
-        print(f"lambda {N:2d} cells: {line}; group speed {rows[-1][3]:.4f}; ratio drift/ray at end "
-              f"{rows[-1][1] / rows[-1][2]:.4f}  {time.time() - t0:.0f}s", flush=True)
+        line = " ".join(
+            f"travelled {d:.0f}: drift {x:.2f} (ray {p:.2f})" for d, x, p, _ in rows
+        )
+        print(
+            f"lambda {N:2d} cells: {line}; group speed {rows[-1][3]:.4f}; ratio drift/ray at end "
+            f"{rows[-1][1] / rows[-1][2]:.4f}  {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

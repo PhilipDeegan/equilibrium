@@ -15,9 +15,18 @@ def supercell(u, kf, i):
     return (np.exp(1j * (i @ kf))[:, None] * u[None, :]).ravel()
 
 
-print("prolongation per coarse Bloch k (exact for periodic boxes: any coarse state = sum over k): smoothest fine E with "
-      "R E = E_c and no fine charge; fine field decomposed into fine branches at the same physical k (all 27 aliases)")
-for lam, d in ((16, (1, 0, 0)), (8, (1, 0, 0)), (4, (1, 0, 0)), (8, (1, 1, 0)), (8, (1, 1, 1)), (2.5, (1, 0, 0))):
+print(
+    "prolongation per coarse Bloch k (exact for periodic boxes: any coarse state = sum over k): smoothest fine E with "
+    "R E = E_c and no fine charge; fine field decomposed into fine branches at the same physical k (all 27 aliases)"
+)
+for lam, d in (
+    (16, (1, 0, 0)),
+    (8, (1, 0, 0)),
+    (4, (1, 0, 0)),
+    (8, (1, 1, 0)),
+    (8, (1, 1, 1)),
+    (2.5, (1, 0, 0)),
+):
     dirv = np.array(d, float) / np.linalg.norm(d)
     kc = 2 * np.pi / lam * dirv
     w2c, Vc = modes(kc)
@@ -31,7 +40,10 @@ for lam, d in ((16, (1, 0, 0)), (8, (1, 0, 0)), (4, (1, 0, 0)), (8, (1, 1, 0)), 
         ph = sum(abs(np.vdot(s, pe)) ** 2 / np.vdot(s, s).real for s in fine_ph) / tot
         fl = sum(abs(np.vdot(s, pe)) ** 2 / np.vdot(s, s).real for s in fine_fl) / tot
         wf = np.vdot(pe, Cf.conj().T @ Cf @ pe).real / tot
-        print(f"  lambda {lam:4} coarse cells {d}: coarse {name:6} (omega^2 {w2c[b]:.4f} per coarse tick^2) -> fine: "
-              f"{ph:.6f} fine photon at same k, {fl:.2e} fine flat, rest {1 - ph - fl:.2e} (aliases); "
-              f"fine omega^2 {wf:.4f}/fine tick^2 = {9 * wf:.4f}/coarse; round trip {np.linalg.norm(R @ pe - ec):.1e}, "
-              f"charge {np.abs(Gf.conj().T @ pe).max():.1e}", flush=True)
+        print(
+            f"  lambda {lam:4} coarse cells {d}: coarse {name:6} (omega^2 {w2c[b]:.4f} per coarse tick^2) -> fine: "
+            f"{ph:.6f} fine photon at same k, {fl:.2e} fine flat, rest {1 - ph - fl:.2e} (aliases); "
+            f"fine omega^2 {wf:.4f}/fine tick^2 = {9 * wf:.4f}/coarse; round trip {np.linalg.norm(R @ pe - ec):.1e}, "
+            f"charge {np.abs(Gf.conj().T @ pe).max():.1e}",
+            flush=True,
+        )

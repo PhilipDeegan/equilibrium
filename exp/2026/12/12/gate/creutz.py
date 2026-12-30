@@ -76,13 +76,22 @@ def main():
     ap.add_argument("--steps", type=int, default=4000)
     a = ap.parse_args()
     rng = np.random.default_rng(11)
-    s = [(np.random.default_rng(11).random((a.n, a.n, a.n)) < a.q).astype(int) for _ in (0, 1)]
+    s = [
+        (np.random.default_rng(11).random((a.n, a.n, a.n)) < a.q).astype(int)
+        for _ in (0, 1)
+    ]
     target = Creutz(s, [np.zeros_like(s[0]), np.zeros_like(s[1])], a.cap).bonds()
     N = 2 * a.n**3
-    print(f"Creutz (switch if the cell's store, capacity {a.cap}, covers the cost) n {a.n}: total energy {target / N:.3f} per site "
-          f"(= random start q {a.q}, empty stores)")
+    print(
+        f"Creutz (switch if the cell's store, capacity {a.cap}, covers the cost) n {a.n}: total energy {target / N:.3f} per site "
+        f"(= random start q {a.q}, empty stores)"
+    )
     for kind in ("random", "ordered", "slab"):
-        g = Creutz(s, [np.zeros_like(s[0]), np.zeros_like(s[1])], a.cap) if kind == "random" else make(kind, a.n, target, a.cap, np.random.default_rng(11), a.q)
+        g = (
+            Creutz(s, [np.zeros_like(s[0]), np.zeros_like(s[1])], a.cap)
+            if kind == "random"
+            else make(kind, a.n, target, a.cap, np.random.default_rng(11), a.q)
+        )
         if g is None:
             print(f"  {kind}: cannot reach this energy")
             continue
@@ -91,9 +100,12 @@ def main():
         fl = [g.step() for _ in range(a.steps)]
         xi = np.mean([corr_length(x)[0] for x in g.s])
         m = np.mean([2 * x.mean() - 1 for x in g.s])
-        print(f"  {kind:7s}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f} per site, |m| {abs(m):.3f}, "
-              f"switches per site per tick {np.mean(fl[a.steps // 2:]) / a.n**3:.4f}, island length {xi:.1f}, conserved {g.total() == T0} "
-              f"| {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  {kind:7s}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f} per site, |m| {abs(m):.3f}, "
+            f"switches per site per tick {np.mean(fl[a.steps // 2:]) / a.n**3:.4f}, island length {xi:.1f}, conserved {g.total() == T0} "
+            f"| {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

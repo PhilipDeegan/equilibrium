@@ -1,4 +1,5 @@
 """equilibrium.reference.spectral: exact references reproduce their own invariants."""
+
 import unittest
 
 import numpy as np
@@ -9,8 +10,16 @@ from equilibrium.reference import spectral as S
 def abc(box, m=1, a=1.0, b=0.7, c=0.4):
     k = 2 * np.pi * m / box.side
     x, y, z = box.x
-    return np.stack([a * np.sin(k * z) + c * np.cos(k * y), b * np.sin(k * x) + a * np.cos(k * z),
-                     c * np.sin(k * y) + b * np.cos(k * x)]), k
+    return (
+        np.stack(
+            [
+                a * np.sin(k * z) + c * np.cos(k * y),
+                b * np.sin(k * x) + a * np.cos(k * z),
+                c * np.sin(k * y) + b * np.cos(k * x),
+            ]
+        ),
+        k,
+    )
 
 
 class TestSpectral(unittest.TestCase):
@@ -26,21 +35,33 @@ class TestSpectral(unittest.TestCase):
         m = S.MHD(box, np.zeros_like(B), B, nu=0.01, eta=0.05)
         for _ in range(10):
             m.step(0.1)
-        self.assertAlmostEqual(S.energy(box, m.B) / S.energy(box, B), np.exp(-2 * 0.05 * k**2 * 1.0), places=12)
+        self.assertAlmostEqual(
+            S.energy(box, m.B) / S.energy(box, B),
+            np.exp(-2 * 0.05 * k**2 * 1.0),
+            places=12,
+        )
         self.assertLess(np.abs(m.B - S.diffuse(box, B, 0.05, 1.0)).max(), 1e-12)
 
     def test_ideal_mhd_conserves_energy_and_helicity(self):
         box = S.Box(32, 2 * np.pi)
         B, _ = abc(box)
         x, y, z = box.x
-        v = 0.5 * np.stack([np.sin(y) * np.cos(2 * z), np.sin(z + 0.3) * np.cos(x), np.sin(2 * x) * np.cos(y)])
+        v = 0.5 * np.stack(
+            [
+                np.sin(y) * np.cos(2 * z),
+                np.sin(z + 0.3) * np.cos(x),
+                np.sin(2 * x) * np.cos(y),
+            ]
+        )
         m = S.MHD(box, v, B, nu=0.0, eta=0.0)
         E0, H0 = S.energy(box, m.v) + S.energy(box, m.B), S.helicity(box, m.B)
         for _ in range(20):
             m.step(0.01)
         self.assertLess(abs(S.energy(box, m.v) + S.energy(box, m.B) - E0) / E0, 1e-6)
         self.assertLess(abs(S.helicity(box, m.B) - H0) / abs(H0), 1e-6)
-        self.assertGreater(np.abs(m.v - box.ifft(box.project_h(box.fft(v)))).max(), 1e-3)
+        self.assertGreater(
+            np.abs(m.v - box.ifft(box.project_h(box.fft(v)))).max(), 1e-3
+        )
 
     def test_maxwell_vacuum_energy_and_held_static(self):
         box = S.Box(32, 40.0)
@@ -78,7 +99,11 @@ class TestSpectral(unittest.TestCase):
             ts.append(vp.t)
             ee.append(vp.field_energy())
         ts, ee = np.array(ts), np.array(ee)
-        pk = [i for i in range(1, len(ee) - 1) if ee[i] > ee[i - 1] and ee[i] > ee[i + 1] and 2 < ts[i] < 20]
+        pk = [
+            i
+            for i in range(1, len(ee) - 1)
+            if ee[i] > ee[i - 1] and ee[i] > ee[i + 1] and 2 < ts[i] < 20
+        ]
         gamma = np.polyfit(ts[pk], 0.5 * np.log(ee[pk]), 1)[0]
         omega = np.pi / np.mean(np.diff(ts[pk]))
         self.assertAlmostEqual(gamma, -0.1533, delta=0.003)

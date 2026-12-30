@@ -21,15 +21,26 @@ sys.path.insert(0, ".")
 from equilibrium import lattice as _lat
 from tst.substrate.adaptive.adaptive_flux_tube import find_toroidal_ring
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--state", type=str, required=True)
 parser.add_argument("--axis", default="z")
-parser.add_argument("--mode", type=str, default="octagon", choices=["square", "octagon"])
+parser.add_argument(
+    "--mode", type=str, default="octagon", choices=["square", "octagon"]
+)
 parser.add_argument("--hops", type=int, default=8)
 parser.add_argument("--r-min", type=float, default=30.0)
-parser.add_argument("--r-max", type=float, default=None, help="default: 0.95 * max radius present")
+parser.add_argument(
+    "--r-max", type=float, default=None, help="default: 0.95 * max radius present"
+)
 parser.add_argument("--n-bins", type=int, default=25)
-parser.add_argument("--out-prefix", type=str, default=None, help="default: <state stem>_farfield_profile")
+parser.add_argument(
+    "--out-prefix",
+    type=str,
+    default=None,
+    help="default: <state stem>_farfield_profile",
+)
 args = parser.parse_args()
 
 
@@ -68,7 +79,9 @@ def main():
     r_max_present = float(r_all.max())
     r_max = args.r_max if args.r_max is not None else 0.95 * r_max_present
 
-    ring_js, ring_faces = find_toroidal_ring(cl, axis=args.axis, mode=args.mode, hops=args.hops)
+    ring_js, ring_faces = find_toroidal_ring(
+        cl, axis=args.axis, mode=args.mode, hops=args.hops
+    )
     if ring_js is None:
         print("ERROR: no toroidal ring found")
         sys.exit(1)
@@ -85,13 +98,25 @@ def main():
         flush=True,
     )
 
-    r_mid, profile, counts = radial_phi_profile(pos, phi_rms, ring_centre, args.r_min, r_max, args.n_bins)
+    r_mid, profile, counts = radial_phi_profile(
+        pos, phi_rms, ring_centre, args.r_min, r_max, args.n_bins
+    )
     A, slope, n_pts = fit_power_law(r_mid, profile)
-    print(f"power-law fit over {n_pts} bins: A={A}  slope={slope}  (flat tail => slope~0; dipole 1/r^3 => slope~-3)")
+    print(
+        f"power-law fit over {n_pts} bins: A={A}  slope={slope}  (flat tail => slope~0; dipole 1/r^3 => slope~-3)"
+    )
     for r0, p, c in zip(r_mid, profile, counts):
         print(f"  r={r0:7.2f}  phi_rms={p:.4e}  n={c}")
 
-    np.savez(f"{out_prefix}.npz", r_mid=r_mid, profile=profile, counts=counts, A=A, slope=slope, ring_r=ring_r)
+    np.savez(
+        f"{out_prefix}.npz",
+        r_mid=r_mid,
+        profile=profile,
+        counts=counts,
+        A=A,
+        slope=slope,
+        ring_r=ring_r,
+    )
     print(f"saved {out_prefix}.npz")
 
     import matplotlib
@@ -101,10 +126,18 @@ def main():
 
     fig, ax = plt.subplots(figsize=(7, 6))
     mask = np.isfinite(profile) & (profile > 0)
-    ax.loglog(r_mid[mask], profile[mask], "o", color="tab:blue", label=f"slope={slope:.3f}" if slope is not None else "data")
+    ax.loglog(
+        r_mid[mask],
+        profile[mask],
+        "o",
+        color="tab:blue",
+        label=f"slope={slope:.3f}" if slope is not None else "data",
+    )
     if A is not None:
         rr = np.linspace(r_mid[mask].min(), r_mid[mask].max(), 50)
-        ax.loglog(rr, A * rr**slope, "--", color="tab:blue", alpha=0.6, label="power-law fit")
+        ax.loglog(
+            rr, A * rr**slope, "--", color="tab:blue", alpha=0.6, label="power-law fit"
+        )
     ax.set_xlabel("r (distance from ring centre, cells)")
     ax.set_ylabel("phi_rms(r)")
     ax.legend()

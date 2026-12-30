@@ -15,4 +15,6 @@ for y in (0.0, 1.0):
         Jl = abs(J @ q) / np.linalg.norm(q)
         Jt = np.linalg.norm(J - (J @ q) * q / (q @ q))
         sym = np.linalg.norm(a + a[MIR]) / np.linalg.norm(a)
-        print(f"  omega {om[i]:+.3f}  |V| {abs(V):.3f}  |stub| {abs(v[14]):.3f}  |J_long| {Jl:.3f}  |J_trans| {Jt:.3f}  |a + a_mirror|/|a| {sym:.3f}")
+        print(
+            f"  omega {om[i]:+.3f}  |V| {abs(V):.3f}  |stub| {abs(v[14]):.3f}  |J_long| {Jl:.3f}  |J_trans| {Jt:.3f}  |a + a_mirror|/|a| {sym:.3f}"
+        )

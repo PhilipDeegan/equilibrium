@@ -48,10 +48,14 @@ def two_body_lam(pos, t, omega_orbit):
     safe_r_sun = np.where(r_sun > 0, r_sun, 1.0)
     lam_sun = np.where(r_sun > R_SUN, LAM0_SUN * R_SUN / safe_r_sun, LAM0_SUN)
 
-    earth_pos = np.array([R_ORBIT * np.cos(omega_orbit * t), R_ORBIT * np.sin(omega_orbit * t), 0.0])
+    earth_pos = np.array(
+        [R_ORBIT * np.cos(omega_orbit * t), R_ORBIT * np.sin(omega_orbit * t), 0.0]
+    )
     r_earth = np.linalg.norm(pos - earth_pos[None, :], axis=1)
     safe_r_earth = np.where(r_earth > 0, r_earth, 1.0)
-    lam_earth = np.where(r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH)
+    lam_earth = np.where(
+        r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH
+    )
 
     return np.clip(lam_sun + lam_earth, 0.0, LAM_MAX)
 
@@ -62,7 +66,14 @@ def energy(lat):
 
 def run(omega_orbit, apply_correction, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=3.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=3.0,
+        z0=Z0_WAVE,
+    )
     dt = lat.stable_dt()
 
     lam_prev = two_body_lam(lat.pos, 0.0, omega_orbit)
@@ -104,9 +115,19 @@ def run(omega_orbit, apply_correction, label):
 
 def main():
     lat0 = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p0 = seed_traveling_wave(lat0, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=3.0, z0=Z0_WAVE)
+    p0 = seed_traveling_wave(
+        lat0,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=3.0,
+        z0=Z0_WAVE,
+    )
     omega_orbit = p0["omega"] / 30.0
-    print(f"N={lat0.N} omega_orbit={omega_orbit:.5f} orbit_period={2*np.pi/omega_orbit:.2f}", flush=True)
+    print(
+        f"N={lat0.N} omega_orbit={omega_orbit:.5f} orbit_period={2*np.pi/omega_orbit:.2f}",
+        flush=True,
+    )
 
     results = {}
     for sign, sname in ((+1, "plus"), (-1, "minus")):
@@ -114,14 +135,18 @@ def main():
             trace = run(sign * omega_orbit, corr, f"{sname}/{cname}")
             results[f"{sname}_{cname}"] = trace
 
-    np.savez("exp/2026/09/06/13_25_photon_rotating_background/dlamdt_traces.npz", **results)
+    np.savez(
+        "exp/2026/09/06/13_25_photon_rotating_background/dlamdt_traces.npz", **results
+    )
     print("saved dlamdt_traces.npz", flush=True)
 
     print("\n=== summary: final centroid_y, by omega sign, with/without correction ===")
     for cname in ("baseline", "corrected"):
         cy_p = results[f"plus_{cname}"][-1, 3]
         cy_m = results[f"minus_{cname}"][-1, 3]
-        print(f"{cname:>10}: cy(+omega)={cy_p:+.5f}  cy(-omega)={cy_m:+.5f}  sum(should be ~0 if antisymmetric)={cy_p+cy_m:+.6f}")
+        print(
+            f"{cname:>10}: cy(+omega)={cy_p:+.5f}  cy(-omega)={cy_m:+.5f}  sum(should be ~0 if antisymmetric)={cy_p+cy_m:+.6f}"
+        )
 
 
 if __name__ == "__main__":

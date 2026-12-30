@@ -131,6 +131,8 @@ for k in sorted(out):
     a, b = ref[k], out[k]
     same = np.array_equal(a, b)
     rel = np.abs(a - b).max() / max(np.abs(a).max(), 1e-300)
-    print(f"{k:28s} {'IDENTICAL' if same else 'DIFFERS'}  max_ulp={ulps(a, b):<6d} max_rel={rel:.3e}")
+    print(
+        f"{k:28s} {'IDENTICAL' if same else 'DIFFERS'}  max_ulp={ulps(a, b):<6d} max_rel={rel:.3e}"
+    )
     bad += not same
 sys.exit(1 if bad else 0)

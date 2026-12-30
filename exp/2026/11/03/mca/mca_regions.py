@@ -51,7 +51,9 @@ def extract(asm):
                 continue
             name, loop = m.group(2), loops[i]
             if loop:
-                members_order = members[loop] + [y for c in kids.get(loop, []) for y in members[c]]
+                members_order = members[loop] + [
+                    y for c in kids.get(loop, []) for y in members[c]
+                ]
                 for c in kids.get(loop, []):
                     regions[f"{name}.{c}"] = (c, len(members[c]), code(members[c]))
                 sel = members_order
@@ -64,7 +66,9 @@ def extract(asm):
                 for x in sel:
                     if "Loop Header" in x["head"]:
                         lp = loop_of(x)
-                        sub = members[lp] + [y for c in kids.get(lp, []) for y in members[c]]
+                        sub = members[lp] + [
+                            y for c in kids.get(lp, []) for y in members[c]
+                        ]
                         regions[f"{name}.{lp}"] = (lp, len(sub), code(sub))
             regions[name] = (loop, len(sel), code(sel))
     return regions

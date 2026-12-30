@@ -36,4 +36,6 @@ def thermal_state(nb, T, rng=None, u_bg=0.0):
 
 def energy(u, phi, nb, u_bg=0.0):
     """H = 1/2 sum (u - u_bg)^2 + 1/4 sum over stored interior copies of phi^2."""
-    return 0.5 * float(np.sum((u - u_bg) ** 2)) + 0.25 * float(np.sum(phi[nb >= 0] ** 2))
+    return 0.5 * float(np.sum((u - u_bg) ** 2)) + 0.25 * float(
+        np.sum(phi[nb >= 0] ** 2)
+    )

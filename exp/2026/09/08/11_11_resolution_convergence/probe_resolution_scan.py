@@ -78,7 +78,12 @@ def symplectic_step_baseline(lat, dt, valid, safe_nb):
 def run_case(n_cpw):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
     p = seed_traveling_wave(
-        lat, AXIS, amplitude=1.0, n_cells_per_wavelength=n_cpw, envelope_wavelengths=4.0, z0=Z0_WAVE
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=n_cpw,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
     )
     v_phase = p["wavelength"] / p["T"]
     dt = lat.stable_dt()
@@ -101,7 +106,11 @@ def run_case(n_cpw):
         vals_dense = circ_D_weighted(lat.phi, triples, lat.N)
         psi_new = psi_dense - dt * vals_dense
         extra = scatter_DT_weighted(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * C2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * C2 * extra,
+            psi_new,
+        )
 
         if step % LOG_EVERY == 0 or step == N_STEPS - 1:
             B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
@@ -109,12 +118,20 @@ def run_case(n_cpw):
             Bmag2 = np.sum(B[valid_rows] ** 2, axis=1)
             pos_v = lat.pos[valid_rows]
             Bsum = float(np.sum(Bmag2))
-            B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+            B_centroid_z = (
+                float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum)
+                if Bsum > 0
+                else float("nan")
+            )
             B_rms = float(np.sqrt(np.mean(Bmag2))) if Bmag2.size else float("nan")
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             t_phys = (step + 1) * dt
             gap = B_centroid_z - u_centroid_z
@@ -125,8 +142,14 @@ def run_case(n_cpw):
                 blew_up = True
                 break
     trace = np.array(trace)
-    np.save(f"exp/2026/09/08/11_11_resolution_convergence/trace_ncpw_{n_cpw}.npy", trace)
-    slope = float(np.polyfit(trace[:, 0], trace[:, 4], 1)[0]) if len(trace) >= 2 else float("nan")
+    np.save(
+        f"exp/2026/09/08/11_11_resolution_convergence/trace_ncpw_{n_cpw}.npy", trace
+    )
+    slope = (
+        float(np.polyfit(trace[:, 0], trace[:, 4], 1)[0])
+        if len(trace) >= 2
+        else float("nan")
+    )
     v_B = v_phase + slope
     frac_deficit = (v_phase - v_B) / v_phase
     print(
@@ -138,7 +161,10 @@ def run_case(n_cpw):
 
 
 def main():
-    print(f"fixed c2={C2}, {N_STEPS} steps, scanning n_cells_per_wavelength over {N_CELLS_PER_WAVELENGTH_VALUES}\n", flush=True)
+    print(
+        f"fixed c2={C2}, {N_STEPS} steps, scanning n_cells_per_wavelength over {N_CELLS_PER_WAVELENGTH_VALUES}\n",
+        flush=True,
+    )
     results = [run_case(n) for n in N_CELLS_PER_WAVELENGTH_VALUES]
     print("\n=== summary ===", flush=True)
     for n_cpw, v_phase, slope, v_B, frac_deficit, blew_up in results:

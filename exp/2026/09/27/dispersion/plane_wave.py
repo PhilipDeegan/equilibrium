@@ -8,6 +8,7 @@ F(t) = sum_i q_i exp(-i k n.x_i) for numerical and exact q on the same cells; ar
 -(omega_num - omega) t (the e^{-ikx} projection picks e^{+i omega t}), so dc/c = -slope / omega. u, E sit at t_i = i dt, phi (A, B) at t_i + dt/2.
 L mode also gets the exact step() (leapfrog, 14-face) prediction for u.
 """
+
 import argparse
 import json
 import time
@@ -17,7 +18,9 @@ import numpy as np
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 p = argparse.ArgumentParser()
 p.add_argument("--h", type=float, default=0.25)
@@ -58,7 +61,12 @@ def fp(xi):
 def fields(x, t):
     xi = x @ n - c * t
     if args.mode == "T":
-        return dict(A=f(xi)[:, None] * pol, E=(c * fp(xi))[:, None] * pol, B=fp(xi)[:, None] * nxp, u=0 * xi)
+        return dict(
+            A=f(xi)[:, None] * pol,
+            E=(c * fp(xi))[:, None] * pol,
+            B=fp(xi)[:, None] * nxp,
+            u=0 * xi,
+        )
     return dict(A=(f(xi) / c)[:, None] * n, E=0 * x, B=0 * x, u=f(xi))
 
 
@@ -73,7 +81,10 @@ xn = x @ n
 rho = np.linalg.norm(x - xn[:, None] * n, axis=1)
 idx = np.nonzero((rho < args.rho) & (np.abs(xn) < args.travel / 2 + 4 * args.s))[0]
 ph = np.exp(-1j * k * xn[idx])
-print(f"mode={args.mode} dir={args.dir} h={h} kh={k * h:.4f} N={lat.N} meas={len(idx)} dt={dt:.3e} steps={nst}", flush=True)
+print(
+    f"mode={args.mode} dir={args.dir} h={h} kh={k * h:.4f} N={lat.N} meas={len(idx)} dt={dt:.3e} steps={nst}",
+    flush=True,
+)
 
 lat.u = C.sample_u(lat, lambda y: fields(y, 0.0)["u"])
 lat.phi = C.sample_A(lat, lambda y: fields(y, 0.5 * dt)["A"])
@@ -102,10 +113,16 @@ def measure(i):
         qe = ex[key] if key == "u" else ex[key] @ comps[key]
         Fn, Fe = (q * ph).sum(), (qe * ph).sum()
         tt = t_ue if key in ("E", "u") else t_phi
-        out[key] = dict(phase=float(np.angle(Fn / Fe)), amp=float(abs(Fn) / abs(Fe)), tt=tt,
-                        resid=float(np.linalg.norm(q - qe) / np.linalg.norm(qe)))
+        out[key] = dict(
+            phase=float(np.angle(Fn / Fe)),
+            amp=float(abs(Fn) / abs(Fe)),
+            tt=tt,
+            resid=float(np.linalg.norm(q - qe) / np.linalg.norm(qe)),
+        )
     if args.mode == "L":
-        out["E_leak"] = float(np.sqrt((E_num**2).sum(1).mean()) / (k * np.sqrt((ex_ue["u"] ** 2).mean())))
+        out["E_leak"] = float(
+            np.sqrt((E_num**2).sum(1).mean()) / (k * np.sqrt((ex_ue["u"] ** 2).mean()))
+        )
     return out
 
 
@@ -116,19 +133,31 @@ for i in range(nst + 1):
     if i in meas_steps:
         r = measure(i)
         rows.append(r)
-        print(f"  step {i}/{nst} t={r['t']:.3f} " + " ".join(
-            f"{key}: ph={r[key]['phase']:+.5f} amp={r[key]['amp']:.5f} res={r[key]['resid']:.2e}"
-            for key in comps) + (f" E_leak={r['E_leak']:.2e}" if "E_leak" in r else "") + f" ({time.time() - t0:.0f}s)",
-            flush=True)
+        print(
+            f"  step {i}/{nst} t={r['t']:.3f} "
+            + " ".join(
+                f"{key}: ph={r[key]['phase']:+.5f} amp={r[key]['amp']:.5f} res={r[key]['resid']:.2e}"
+                for key in comps
+            )
+            + (f" E_leak={r['E_leak']:.2e}" if "E_leak" in r else "")
+            + f" ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     if i < nst:
         lat.step_ae(dt)
 
-res = dict(mode=args.mode, dir=args.dir, h=h, kh=k * h, lam=args.lam, N=lat.N, steps=nst, dt=dt)
+res = dict(
+    mode=args.mode, dir=args.dir, h=h, kh=k * h, lam=args.lam, N=lat.N, steps=nst, dt=dt
+)
 for key in comps:
     tt = np.array([r[key]["tt"] for r in rows])
     phs = np.unwrap([r[key]["phase"] for r in rows])
     slope = np.polyfit(tt, phs, 1)[0]
-    res[key] = dict(dc_c=float(-slope / om), amp_end=rows[-1][key]["amp"], resid_end=rows[-1][key]["resid"])
+    res[key] = dict(
+        dc_c=float(-slope / om),
+        amp_end=rows[-1][key]["amp"],
+        resid_end=rows[-1][key]["resid"],
+    )
 if args.mode == "L":
     D = C.D_HAT
     S = float(np.sum(C.W**2 * (1 - np.cos(h * k * (D @ n))))) / h**2

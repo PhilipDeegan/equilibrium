@@ -44,5 +44,9 @@ for smax in (0.0, 0.5):
         for lo, hi in ((3, 5), (5, 8), (8, 12), (12, 16), (16, 20)):
             prof.append(acc[(R >= lo) & (R < hi) & (cos < 0.3)].mean())
         sl = np.polyfit(np.log([4, 6.5, 10, 14, 18]), np.log(prof), 1)[0]
-        print(f"sponge {smax} t~{t_mark:.0f}: equatorial E^2 r 4..18 " + " ".join(f"{p:.2e}" for p in prof)
-              + f"  slope {sl:.2f}", flush=True)
+        print(
+            f"sponge {smax} t~{t_mark:.0f}: equatorial E^2 r 4..18 "
+            + " ".join(f"{p:.2e}" for p in prof)
+            + f"  slope {sl:.2f}",
+            flush=True,
+        )

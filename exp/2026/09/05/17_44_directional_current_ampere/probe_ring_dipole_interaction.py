@@ -98,8 +98,10 @@ def single_ring_self_energy():
 def static_scan():
     H_self = single_ring_self_energy()
     print(f"single-ring self-energy H_self={H_self:.6e} (each ring, both same)\n")
-    print(f"{'d':>6} {'H_same':>12} {'H_opp':>12} {'cross_same':>12} "
-          f"{'cross_opp':>12} {'sum_check':>12} {'d^3*cross_same':>16}")
+    print(
+        f"{'d':>6} {'H_same':>12} {'H_opp':>12} {'cross_same':>12} "
+        f"{'cross_opp':>12} {'sum_check':>12} {'d^3*cross_same':>16}"
+    )
     rows = []
     for d in SEPARATIONS:
         lat_s = SubstrateLattice(radius_cells=R)
@@ -118,12 +120,16 @@ def static_scan():
         sum_check = cross_same + cross_opp  # should be ~0 (bilinear form antisymmetry)
         d3_cross = d**3 * cross_same
         rows.append((d, H_same, H_opp, cross_same, cross_opp))
-        print(f"{d:6.1f} {H_same:12.4e} {H_opp:12.4e} {cross_same:12.4e} "
-              f"{cross_opp:12.4e} {sum_check:12.4e} {d3_cross:16.4e}")
+        print(
+            f"{d:6.1f} {H_same:12.4e} {H_opp:12.4e} {cross_same:12.4e} "
+            f"{cross_opp:12.4e} {sum_check:12.4e} {d3_cross:16.4e}"
+        )
 
-    print(f"\nclassical expectation: cross_same < 0 < cross_opp (same-sense "
-          f"attractive/lower-energy), |cross| falling off ~1/d^3 (d^3*cross "
-          f"roughly constant across separations if so).")
+    print(
+        f"\nclassical expectation: cross_same < 0 < cross_opp (same-sense "
+        f"attractive/lower-energy), |cross| falling off ~1/d^3 (d^3*cross "
+        f"roughly constant across separations if so)."
+    )
     return rows
 
 

@@ -58,7 +58,10 @@ def build_cluster():
             target=0.0, damp_max=DAMP_MAX, r_all=r_all, r_inner=r_inner
         )
     )
-    print(f"domain R={R_DOMAIN}  sponge from r={r_inner:.1f} to {r_all.max():.1f} ({SPONGE_CELLS} cells)", flush=True)
+    print(
+        f"domain R={R_DOMAIN}  sponge from r={r_inner:.1f} to {r_all.max():.1f} ({SPONGE_CELLS} cells)",
+        flush=True,
+    )
     return alat, cl
 
 
@@ -69,8 +72,15 @@ def run_config(alat, cl, name, r_from_center, mask_window, deficit, dt):
     else:
         lam_target = {"dipole_lam0": 0.0, "dipole_lam1": 1.0, "dipole_lam2": 2.0}[name]
         init_electron_dipole_ic_vecpot(
-            cl, R_sph=1.0, scale=ELECTRON_SCALE, B0=1.0, lam_target=lam_target, u_bg=0.0,
-            amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+            cl,
+            R_sph=1.0,
+            scale=ELECTRON_SCALE,
+            B0=1.0,
+            lam_target=lam_target,
+            u_bg=0.0,
+            amplitude=1.0,
+            div_clean=True,
+            clean_rtol=1e-8,
         )
         phi0 = np.array(cl.leaf_phi)
         lam0 = np.array(cl.leaf_lam)
@@ -108,7 +118,12 @@ def run_config(alat, cl, name, r_from_center, mask_window, deficit, dt):
         f"rel_change_over_window={rel_change_end:.4f}  ({time.time()-t0:.1f}s)",
         flush=True,
     )
-    return {"name": name, "times": times, "deficit": deficit_hist, "frac_rate": float(frac_rate)}
+    return {
+        "name": name,
+        "times": times,
+        "deficit": deficit_hist,
+        "frac_rate": float(frac_rate),
+    }
 
 
 def main():
@@ -126,10 +141,14 @@ def main():
         flush=True,
     )
 
-    print(f"\n=== short-window rate-of-change sweep, {N_STEPS} steps each ===", flush=True)
+    print(
+        f"\n=== short-window rate-of-change sweep, {N_STEPS} steps each ===", flush=True
+    )
     results = {}
     for name in CONFIGS:
-        results[name] = run_config(alat, cl, name, r_from_center, mask_window, deficit, dt)
+        results[name] = run_config(
+            alat, cl, name, r_from_center, mask_window, deficit, dt
+        )
 
     print("\n=== summary: fractional rate of change (per unit time) ===", flush=True)
     base = results["vacuum"]["frac_rate"]
@@ -137,13 +156,19 @@ def main():
     for name in CONFIGS[1:]:
         r = results[name]
         ratio = abs(r["frac_rate"] / base) if base else float("nan")
-        print(f"  {name:>12s}: frac_rate = {r['frac_rate']:+.4e}/t  ({ratio*100:.1f}% of vacuum's rate)", flush=True)
+        print(
+            f"  {name:>12s}: frac_rate = {r['frac_rate']:+.4e}/t  ({ratio*100:.1f}% of vacuum's rate)",
+            flush=True,
+        )
 
     out = {}
     for name, r in results.items():
         out[f"t_{name}"] = r["times"]
         out[f"deficit_{name}"] = r["deficit"]
-    np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/results_charge_test_v4.npz", **out)
+    np.savez(
+        "exp/2026/09/21/electron_dipole_perturb_restoring/results_charge_test_v4.npz",
+        **out,
+    )
     print("\nsaved results_charge_test_v4.npz", flush=True)
 
 

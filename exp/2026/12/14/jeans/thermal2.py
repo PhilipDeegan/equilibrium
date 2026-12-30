@@ -71,10 +71,15 @@ def main():
         return 0.5 * (E @ E + B @ B), S.sum(), 0.5 * (v * v + (rates * x) ** 2).sum()
 
     tot0 = sum(parts())
-    probes = np.where(cav & ~near)[0][rng.choice((cav & ~near).sum(), 256, replace=False)]
-    print(f"thermal JeansCube 3b (closed): cavity {L.astype(int).tolist()}, {K} wall elements, capacity {a.cap} (total {K * a.cap:.0f}), "
-          f"intake |E|^{a.p} x {a.gamma} x headroom, cycles at 1-{M} x own rate ({a.wlo}-{a.whi}), fire largest m with store >= h m w, "
-          f"neighbour exchange {a.kappa} above {a.theta} capacity ({len(pairs)} pairs); total energy {tot0:.0f}, walls hold {a.wallshare:.0%} at start", flush=True)
+    probes = np.where(cav & ~near)[0][
+        rng.choice((cav & ~near).sum(), 256, replace=False)
+    ]
+    print(
+        f"thermal JeansCube 3b (closed): cavity {L.astype(int).tolist()}, {K} wall elements, capacity {a.cap} (total {K * a.cap:.0f}), "
+        f"intake |E|^{a.p} x {a.gamma} x headroom, cycles at 1-{M} x own rate ({a.wlo}-{a.whi}), fire largest m with store >= h m w, "
+        f"neighbour exchange {a.kappa} above {a.theta} capacity ({len(pairs)} pairs); total energy {tot0:.0f}, walls hold {a.wallshare:.0%} at start",
+        flush=True,
+    )
     edges = np.array([0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5])
     rec = []
     for s in range(int(a.t / dt)):
@@ -112,14 +117,25 @@ def main():
         if (s + 1) % int(a.win / dt) == 0:
             X = np.array(rec)
             fr = np.fft.rfftfreq(len(X), d=dt) * 2 * np.pi
-            sp = (np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2).sum(1)
-            band = np.array([sp[(fr >= edges[k]) & (fr < edges[k + 1])].sum() for k in range(len(edges) - 1)])
+            sp = (
+                np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2
+            ).sum(1)
+            band = np.array(
+                [
+                    sp[(fr >= edges[k]) & (fr < edges[k + 1])].sum()
+                    for k in range(len(edges) - 1)
+                ]
+            )
             band /= max(band.sum(), 1e-300)
             fe, se, oe = parts()
             Um = (S + 0.5 * (v * v + (rates * x) ** 2).sum(1)) / a.cap
-            print(f"  t {(s + 1) * dt:6.0f}: field {fe:8.1f} store {se:8.1f} cycles {oe:8.1f} (drift {(fe + se + oe) / tot0 - 1:+.1e}) "
-                  f"wall content {Um.mean():.2f} of cap | spectrum " + " ".join(f"{edges[k]:.2f}:{band[k]:.3f}" for k in range(len(band)))
-                  + f" | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {(s + 1) * dt:6.0f}: field {fe:8.1f} store {se:8.1f} cycles {oe:8.1f} (drift {(fe + se + oe) / tot0 - 1:+.1e}) "
+                f"wall content {Um.mean():.2f} of cap | spectrum "
+                + " ".join(f"{edges[k]:.2f}:{band[k]:.3f}" for k in range(len(band)))
+                + f" | {time.time() - t0:.0f}s",
+                flush=True,
+            )
             rec = []
 
 

@@ -48,23 +48,41 @@ def main():
     t0 = time.time()
     S = a.s
     kap = S
-    a.lam, a.sig, a.g, a.q, a.tend, a.dt = a.lam * S, a.sig * S, a.g / S, a.q * S**-1.5, a.tend * S, a.dt / S
+    a.lam, a.sig, a.g, a.q, a.tend, a.dt = (
+        a.lam * S,
+        a.sig * S,
+        a.g / S,
+        a.q * S**-1.5,
+        a.tend * S,
+        a.dt / S,
+    )
     off = 9 * S
     m = PairGauge(a.n, kappa=kap, g=a.g, n0=a.n0, q=a.q)
     Cc = m.C
     M2 = 2 * kap * a.q**2 * a.n0
     xi = np.sqrt(kap / (a.g * a.n0))
-    print(f"photon collision in a weak pair background (stand-in context): n {a.n}, q {a.q}, n0 {a.n0}, g {a.g} "
-          f"(xi {xi:.2f}, light gap M {np.sqrt(M2):.3f}); circular packets lambda {a.lam}, sigma {a.sig}, start at "
-          f"refinement s {S} (kappa {kap}, amplitude x s^0.5, times x s); x = n/2 -+ {off:.1f} moving +-x. 'vortex plaquettes' = plaquettes the pair phase winds around (gauge invariant)",
-          flush=True)
+    print(
+        f"photon collision in a weak pair background (stand-in context): n {a.n}, q {a.q}, n0 {a.n0}, g {a.g} "
+        f"(xi {xi:.2f}, light gap M {np.sqrt(M2):.3f}); circular packets lambda {a.lam}, sigma {a.sig}, start at "
+        f"refinement s {S} (kappa {kap}, amplitude x s^0.5, times x s); x = n/2 -+ {off:.1f} moving +-x. 'vortex plaquettes' = plaquettes the pair phase winds around (gauge invariant)",
+        flush=True,
+    )
     for mode in a.modes:
         for amp in a.amps:
             A1, E1 = packet(m, a.lam, a.n / 2 - off, 1, 1, a.sig, amp * S**0.5, M2)
             if mode == "single":
                 A, E = A1, E1
             else:
-                A2, E2 = packet(m, a.lam, a.n / 2 + off, -1, 1 if mode == "same" else -1, a.sig, amp * S**0.5, M2)
+                A2, E2 = packet(
+                    m,
+                    a.lam,
+                    a.n / 2 + off,
+                    -1,
+                    1 if mode == "same" else -1,
+                    a.sig,
+                    amp * S**0.5,
+                    M2,
+                )
                 A, E = A1 + A2, E1 + E2
             psi = np.sqrt(a.n0) * np.ones(2 * m.N, complex)
             H0 = m.energy(A, E, psi)
@@ -74,9 +92,12 @@ def main():
                     counts.append(vortex_count(m, psi, A, Cc))
                 A, E, psi = m.step(A, E, psi, a.dt)
             dens = np.abs(psi) ** 2
-            print(f"  {mode:8s} amp {amp:5.1f}: vortex plaquettes every 2.5: {counts} | final min density "
-                  f"{dens.min() / a.n0:.2f} n0 | energy drift {(m.energy(A, E, psi) - H0) / H0:+.1e} | "
-                  f"{time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  {mode:8s} amp {amp:5.1f}: vortex plaquettes every 2.5: {counts} | final min density "
+                f"{dens.min() / a.n0:.2f} n0 | energy drift {(m.energy(A, E, psi) - H0) / H0:+.1e} | "
+                f"{time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

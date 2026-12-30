@@ -109,25 +109,56 @@ def main():
     rr = np.hypot(P[:, 0], P[:, 1])
     drive_at = np.arange(K)
     rec_from = a.ticks // 2
-    n, occ, esc, made, occ_t, hl = run(nbr, a.cap, a.S, a.b0, a.ticks, a.drive, drive_at, a.init, a.closed, a.seed, rec_from, not a.noabsorb)
+    n, occ, esc, made, occ_t, hl = run(
+        nbr,
+        a.cap,
+        a.S,
+        a.b0,
+        a.ticks,
+        a.drive,
+        drive_at,
+        a.init,
+        a.closed,
+        a.seed,
+        rec_from,
+        not a.noabsorb,
+    )
     span = a.ticks - rec_from
     E_lat = n.sum()
     E_box = sum(s * occ[:, s].sum() for s in range(a.S + 1))
     s = np.arange(a.S + 1)
-    print(f"glow: {K} sites, cap {a.cap}, packet sizes 1-{a.S}, box price per unit {a.b0} x (1 + local packets of that size), packets "
-          f"hop at random each tick, {'closed (edges reflect)' if a.closed else 'open (escape at edge)'}, absorb {not a.noabsorb}, drive "
-          f"{a.drive}/site/tick, init {a.init}/site | lattice fill {n.mean() / a.cap:.3f}, box energy {E_box} vs lattice {E_lat} | {time.time() - t0:.1f}s")
+    print(
+        f"glow: {K} sites, cap {a.cap}, packet sizes 1-{a.S}, box price per unit {a.b0} x (1 + local packets of that size), packets "
+        f"hop at random each tick, {'closed (edges reflect)' if a.closed else 'open (escape at edge)'}, absorb {not a.noabsorb}, drive "
+        f"{a.drive}/site/tick, init {a.init}/site | lattice fill {n.mean() / a.cap:.3f}, box energy {E_box} vs lattice {E_lat} | {time.time() - t0:.1f}s"
+    )
     if a.closed:
         o = occ_t / span / K
-        print("  box packets per site by size s=1..: " + " ".join(f"{x:.4f}" for x in o[1:]))
+        print(
+            "  box packets per site by size s=1..: "
+            + " ".join(f"{x:.4f}" for x in o[1:])
+        )
         mean_s = (s * occ_t).sum() / max(occ_t.sum(), 1)
-        print(f"  mean packet size {mean_s:.2f}; energy-weighted spectrum peak at s {int(np.argmax(s * occ_t))}")
+        print(
+            f"  mean packet size {mean_s:.2f}; energy-weighted spectrum peak at s {int(np.argmax(s * occ_t))}"
+        )
     else:
         sp = s * esc
-        print("  escaping energy by packet size s=1..: " + " ".join(f"{x / max(sp.sum(), 1):.3f}" for x in sp[1:]))
-        print(f"  escaping per tick {sp.sum() / span:.2f} (drive {a.drive * K}); energy-weighted peak at s {int(np.argmax(sp))}, mean s "
-              f"{(s * esc).sum() / max(esc.sum(), 1):.2f}")
-    print("  lattice content histogram (by 2): " + " ".join(f"{x:.3f}" for x in (np.add.reduceat(hl, np.arange(0, a.cap + 1, 2)) / hl.sum())))
+        print(
+            "  escaping energy by packet size s=1..: "
+            + " ".join(f"{x / max(sp.sum(), 1):.3f}" for x in sp[1:])
+        )
+        print(
+            f"  escaping per tick {sp.sum() / span:.2f} (drive {a.drive * K}); energy-weighted peak at s {int(np.argmax(sp))}, mean s "
+            f"{(s * esc).sum() / max(esc.sum(), 1):.2f}"
+        )
+    print(
+        "  lattice content histogram (by 2): "
+        + " ".join(
+            f"{x:.3f}"
+            for x in (np.add.reduceat(hl, np.arange(0, a.cap + 1, 2)) / hl.sum())
+        )
+    )
 
 
 if __name__ == "__main__":

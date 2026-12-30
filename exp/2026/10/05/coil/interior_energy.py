@@ -4,6 +4,7 @@ the tube centre circle (rc, zc): interior d < a - 2 xi (inside the winding surfa
 |d - a| < 2 xi (strand cores), outside a + 2 xi .. a + 6 xi. Also the mean toroidal phase gradient in the interior
 times rho (= N if the interior flow is the Ampere one), and E_tor = sum over interior pairs |a_i a_j| (grad ds)^2 / 2
 (the energy of that toroidal flow alone)."""
+
 import argparse
 from pathlib import Path
 
@@ -42,7 +43,10 @@ for d in map(Path, args.dir):
         del L, R, ck
         core = (rho < 0.25) & (rr < args.r_inner)
         wt = (1 - rho)[core]
-        rc, zc = np.sum(wt * rho_c[core]) / wt.sum(), np.sum(wt * pos[core, 2]) / wt.sum()
+        rc, zc = (
+            np.sum(wt * rho_c[core]) / wt.sum(),
+            np.sum(wt * pos[core, 2]) / wt.sum(),
+        )
         dt = np.hypot(rho_c - rc, pos[:, 2] - zc)
         e = np.abs(a[pairs[:, 1]] - a[pairs[:, 0]]) ** 2 / 2
         ec = np.zeros(len(pos))
@@ -50,8 +54,11 @@ for d in map(Path, args.dir):
         np.add.at(ec, pairs[:, 1], e / 2)
         bgm = (dt > a_ + 10 * xi) & (rr < args.r_inner - 5)
         eb = ec[bgm].mean()
-        regs = {"interior": dt < a_ - 2 * xi, "band": np.abs(dt - a_) < 2 * xi,
-                "outside": (dt >= a_ + 2 * xi) & (dt < a_ + 6 * xi)}
+        regs = {
+            "interior": dt < a_ - 2 * xi,
+            "band": np.abs(dt - a_) < 2 * xi,
+            "outside": (dt >= a_ + 2 * xi) & (dt < a_ + 6 * xi),
+        }
         E = {k: np.sum(ec[m] - eb) for k, m in regs.items()}
         # toroidal phase gradient in the interior: pairs with both ends interior, projected on the toroidal direction
         ins = regs["interior"]
@@ -64,6 +71,9 @@ for d in map(Path, args.dir):
         grad = np.sum(dph[sel] * ds[sel]) / np.sum(ds[sel] ** 2)
         n_eff = grad * np.mean(rho_c[pairs[pm, 0]])
         E_tor = np.sum(np.abs(a[pairs[pm, 0]] * a[pairs[pm, 1]]) * (grad * ds) ** 2 / 2)
-        print(f"{d.name.split('_')[1]} t {t}: rc {rc:.1f} zc {zc:+.1f}  E interior {E['interior']:.1f} "
-              f"({ins.sum()} cells)  band {E['band']:.1f}  outside {E['outside']:.1f}  bg/cell {eb:.2e}  "
-              f"interior toroidal gradient x rho = {n_eff:+.2f}, E_tor {E_tor:.1f}", flush=True)
+        print(
+            f"{d.name.split('_')[1]} t {t}: rc {rc:.1f} zc {zc:+.1f}  E interior {E['interior']:.1f} "
+            f"({ins.sum()} cells)  band {E['band']:.1f}  outside {E['outside']:.1f}  bg/cell {eb:.2e}  "
+            f"interior toroidal gradient x rho = {n_eff:+.2f}, E_tor {E_tor:.1f}",
+            flush=True,
+        )

@@ -56,16 +56,27 @@ def main():
     Hm = csr_matrix((vals, (rows, cols)), shape=(K, C.shape[1]))
     HT = Hm.T.tocsr()
     rng = np.random.default_rng(a.seed)
-    m = rng.uniform(a.mlo, a.mhi, K) if a.rand else rng.permutation(np.linspace(a.mlo, a.mhi, K))
+    m = (
+        rng.uniform(a.mlo, a.mhi, K)
+        if a.rand
+        else rng.permutation(np.linspace(a.mlo, a.mhi, K))
+    )
     E = np.zeros(C.shape[1])
     B = np.zeros(C.shape[0])
     v = np.full(K, 0.1)
     q = a.q
     W0 = 0.5 * (m * v * v).sum()
-    print(f"phase mixing: {K} IDEALISED receivers (12-07 pair hop stand-in, q {a.q}{", hop axis and sign random" if a.mixed else ", all hops +z"}) {"at random sites, m drawn uniformly" if a.rand else f"spaced {n / a.k:.0f} cells"} in a periodic {n}^3 box, "
-          f"own frequencies 0.515/sqrt(m), m {a.mlo}-{a.mhi} (omega {0.515 / np.sqrt(a.mhi):.3f}-{0.515 / np.sqrt(a.mlo):.3f}); all kicked v 0.1 at t 0"
-          + (f", kicked again at t {a.kick2}" if a.kick2 else "") + "; no damping anywhere (closed box)", flush=True)
-    print("  window | collective current |mean v| rms | per-receiver v rms | coherence | receiver kinetic share of the initial energy", flush=True)
+    print(
+        f"phase mixing: {K} IDEALISED receivers (12-07 pair hop stand-in, q {a.q}{", hop axis and sign random" if a.mixed else ", all hops +z"}) {"at random sites, m drawn uniformly" if a.rand else f"spaced {n / a.k:.0f} cells"} in a periodic {n}^3 box, "
+        f"own frequencies 0.515/sqrt(m), m {a.mlo}-{a.mhi} (omega {0.515 / np.sqrt(a.mhi):.3f}-{0.515 / np.sqrt(a.mlo):.3f}); all kicked v 0.1 at t 0"
+        + (f", kicked again at t {a.kick2}" if a.kick2 else "")
+        + "; no damping anywhere (closed box)",
+        flush=True,
+    )
+    print(
+        "  window | collective current |mean v| rms | per-receiver v rms | coherence | receiver kinetic share of the initial energy",
+        flush=True,
+    )
     win = int(20 / dt)
     mv, iv, ke = [], [], []
     t0 = time.time()
@@ -81,7 +92,10 @@ def main():
         if len(mv) == win:
             cm, ci = np.sqrt(np.mean(mv)), np.sqrt(np.mean(iv))
             tt = (s + 1) * dt
-            print(f"  t {tt - 20:5.0f}-{tt:5.0f} | {cm:.4f} | {ci:.4f} | {cm / ci:.3f} | {np.mean(ke) / W0:.3f}  ({time.time() - t0:.0f}s)", flush=True)
+            print(
+                f"  t {tt - 20:5.0f}-{tt:5.0f} | {cm:.4f} | {ci:.4f} | {cm / ci:.3f} | {np.mean(ke) / W0:.3f}  ({time.time() - t0:.0f}s)",
+                flush=True,
+            )
             mv, iv, ke = [], [], []
 
 

@@ -32,7 +32,9 @@ p.add_argument("--out", default="cool_R12")
 args = p.parse_args()
 
 out = Path(__file__).parent
-lat = DampedLattice(radius_cells=args.R, sponge_fraction=args.sponge, damp_max=args.damp)
+lat = DampedLattice(
+    radius_cells=args.R, sponge_fraction=args.sponge, damp_max=args.damp
+)
 N = lat.N
 nb = lat.nb
 r = np.linalg.norm(lat.pos, axis=1)
@@ -54,10 +56,16 @@ lat.phi[fj, _K_REV[fk]] = -g
 
 w = _W[fk]
 G = sp.csr_matrix(
-    (np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))),
+    (
+        np.concatenate([w, -w]),
+        (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+    ),
     shape=(F, N),
 )
-print(f"N={N} faces={F} frozen dim={F - N + 1} ({(F - N + 1) / (F + N):.3f} of all DOF)", flush=True)
+print(
+    f"N={N} faces={F} frozen dim={F - N + 1} ({(F - N + 1) / (F + N):.3f} of all DOF)",
+    flush=True,
+)
 
 
 def split():

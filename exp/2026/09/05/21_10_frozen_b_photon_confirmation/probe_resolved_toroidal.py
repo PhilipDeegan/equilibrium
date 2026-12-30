@@ -68,7 +68,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -109,7 +109,10 @@ def main():
 
     phi0 = build_phi_tor(lat, SCALE, SCALE)
     n_nonzero = int(np.sum(np.any(phi0 != 0.0, axis=1)))
-    print(f"nonzero-phi cells: {n_nonzero} / {lat.N} ({100*n_nonzero/lat.N:.1f}%)", flush=True)
+    print(
+        f"nonzero-phi cells: {n_nonzero} / {lat.N} ({100*n_nonzero/lat.N:.1f}%)",
+        flush=True,
+    )
 
     # sanity: real, nonzero circulation (curl-full), NOT float noise
     idx_interior = np.where(np.linalg.norm(lat.pos, axis=1) < SCALE - 3.0)[0]
@@ -188,7 +191,10 @@ def main():
         flush=True,
     )
 
-    print("\n=== control: same (phi,psi) update on a curl-free (u-gradient) IC, R=50 ===", flush=True)
+    print(
+        "\n=== control: same (phi,psi) update on a curl-free (u-gradient) IC, R=50 ===",
+        flush=True,
+    )
     u2 = np.exp(-0.5 * (np.linalg.norm(lat.pos, axis=1) / 6.0) ** 2)
     phi2 = np.where(valid, u2[safe_nb] - u2[:, None], 0.0)
     psi2 = [np.zeros_like(a, dtype=np.float64) for (_, a, b, c) in triples]

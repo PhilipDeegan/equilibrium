@@ -146,7 +146,9 @@ def main():
             print(f"{n:3d} {r:6.1f}  -- skipped (too close to domain edge)")
             continue
         res = run_one(n, r, width, R_domain, n_periods_target, report_every)
-        ratio = res["omega_meas"] / res["omega_pred"] if res["omega_pred"] else float("nan")
+        ratio = (
+            res["omega_meas"] / res["omega_pred"] if res["omega_pred"] else float("nan")
+        )
         h_over_w = res["H0"] / res["omega_meas"] if res["omega_meas"] else float("nan")
         print(
             f"{n:3d} {r:6.1f} {res['N']:8d} {res['n_steps']:7d}"

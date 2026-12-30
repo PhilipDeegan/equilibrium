@@ -6,6 +6,7 @@
   rotz     X(Rz k) X(k): second tick with hops turned 90 deg about z
   rot4z    X(Rz^3 k) X(Rz^2 k) X(Rz k) X(k)
 """
+
 import numpy as np
 from equilibrium.substrate import walk as W
 
@@ -23,7 +24,11 @@ def S(k, sign=+1):
 
 
 def R(axis):
-    c = {"x": [[1, 0, 0], [0, 0, -1], [0, 1, 0]], "y": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], "z": [[0, -1, 0], [1, 0, 0], [0, 0, 1]]}
+    c = {
+        "x": [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+        "y": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+        "z": [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    }
     return np.array(c[axis], float)
 
 
@@ -38,7 +43,9 @@ V = {
 
 
 def om(U, ticks):
-    return np.sort(np.abs(np.angle(np.linalg.eigvals(U))))[[0, -1]] / ticks  # lowest / highest |freq|
+    return (
+        np.sort(np.abs(np.angle(np.linalg.eigvals(U))))[[0, -1]] / ticks
+    )  # lowest / highest |freq|
 
 
 rng = np.random.default_rng(1)
@@ -48,6 +55,14 @@ for kk in [0.2, 0.5]:
     print(f"|k| = {kk}  (om0 = arcsin m = {np.arcsin(m):.6f})")
     for name, (f, t) in V.items():
         w = np.array([om(f(kk * d), t) for d in dirs])
-        two = {a: max(np.abs(om(f(kk * (R(a) @ d)), t) - om(f(kk * d), t)).max() for d in dirs[:150]) for a in "xyz"}
-        print(f"  {name:6s} upper spread {np.ptp(w[:, 1]):.2e} lower spread {np.ptp(w[:, 0]):.2e}; mean upper "
-              f"{w[:, 1].mean():.6f}; 90-deg asym x {two['x']:.1e} y {two['y']:.1e} z {two['z']:.1e}")
+        two = {
+            a: max(
+                np.abs(om(f(kk * (R(a) @ d)), t) - om(f(kk * d), t)).max()
+                for d in dirs[:150]
+            )
+            for a in "xyz"
+        }
+        print(
+            f"  {name:6s} upper spread {np.ptp(w[:, 1]):.2e} lower spread {np.ptp(w[:, 0]):.2e}; mean upper "
+            f"{w[:, 1].mean():.6f}; 90-deg asym x {two['x']:.1e} y {two['y']:.1e} z {two['z']:.1e}"
+        )

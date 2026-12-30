@@ -12,7 +12,12 @@ P = [np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0,
 rr = [np.linalg.norm(((p - c) + n / 2) % n - n / 2, axis=-1) for p in P]
 edges = np.arange(0, 40, 3.0)
 mid = edges[:-1] + 1.5
-vol = np.array([sum(((rr[k] >= a) & (rr[k] < b)).sum() for k in (0, 1)) for a, b in zip(edges[:-1], edges[1:])])
+vol = np.array(
+    [
+        sum(((rr[k] >= a) & (rr[k] < b)).sum() for k in (0, 1))
+        for a, b in zip(edges[:-1], edges[1:])
+    ]
+)
 times = (4, 8, 16, 32, 64, 128, 256)
 acc = {t: np.zeros(len(mid)) for t in times}
 
@@ -35,11 +40,22 @@ for seed in seeds:
         h.step()
         if s in times:
             d = [dens(h)[k] - dens(g)[k] for k in (0, 1)]
-            acc[s] += np.array([sum(d[k][(rr[k] >= a) & (rr[k] < b)].sum() for k in (0, 1)) for a, b in zip(edges[:-1], edges[1:])])
-print(f"build-and-release E {E}, n {n}, bump +2 in the stores within r {w / 2}, seeds {seeds}; excess per site in 3-cell shells from r 0 (x100)")
+            acc[s] += np.array(
+                [
+                    sum(d[k][(rr[k] >= a) & (rr[k] < b)].sum() for k in (0, 1))
+                    for a, b in zip(edges[:-1], edges[1:])
+                ]
+            )
+print(
+    f"build-and-release E {E}, n {n}, bump +2 in the stores within r {w / 2}, seeds {seeds}; excess per site in 3-cell shells from r 0 (x100)"
+)
 print("  shell mid r: " + " ".join(f"{x:5.1f}" for x in mid))
 for t in times:
     prof = acc[t] / len(seeds) / vol
     tot = acc[t] / len(seeds)
     r2 = (tot * mid**2).sum() / tot.sum()
-    print(f"  t {t:3d}:      " + " ".join(f"{100 * x:+5.1f}" for x in prof) + f"  | peak r {mid[np.argmax(prof)]:.1f}, <r^2> {r2:.0f}, total {tot.sum():.0f}")
+    print(
+        f"  t {t:3d}:      "
+        + " ".join(f"{100 * x:+5.1f}" for x in prof)
+        + f"  | peak r {mid[np.argmax(prof)]:.1f}, <r^2> {r2:.0f}, total {tot.sum():.0f}"
+    )

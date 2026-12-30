@@ -1,4 +1,5 @@
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,9 +15,23 @@ for n in names:
     ax[1].plot(t, rec[:, 6] / rec[0, 6], label=n)
     ax[2].semilogy(t, rec[:, 2], label=n)
     i = np.searchsorted(t, [t[-1] * q for q in (0.25, 0.5, 0.75)])
-    print(n, "Etot/Etot(t0):", " ".join(f"{rec[j, 6] / rec[0, 6]:.4f}" for j in [0, *i, -1]),
-          " max step-to-step rise", f"{np.max(np.diff(rec[:, 6])) / rec[0, 6]:.2e}")
-for a, tl in zip(ax, ["core energy / initial (r<4.5)", "total lattice energy / first sample", "E-weighted core sigma"]):
-    a.set_title(tl); a.set_xlabel("t"); a.legend(fontsize=7)
+    print(
+        n,
+        "Etot/Etot(t0):",
+        " ".join(f"{rec[j, 6] / rec[0, 6]:.4f}" for j in [0, *i, -1]),
+        " max step-to-step rise",
+        f"{np.max(np.diff(rec[:, 6])) / rec[0, 6]:.2e}",
+    )
+for a, tl in zip(
+    ax,
+    [
+        "core energy / initial (r<4.5)",
+        "total lattice energy / first sample",
+        "E-weighted core sigma",
+    ],
+):
+    a.set_title(tl)
+    a.set_xlabel("t")
+    a.legend(fontsize=7)
 fig.tight_layout()
 fig.savefig(out / "long.png", dpi=110)

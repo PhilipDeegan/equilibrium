@@ -20,7 +20,14 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from equilibrium.substrate.walk import CppWalk, cpp_sphere, healing_g, sponge_factor, to_complex, to_real
+from equilibrium.substrate.walk import (
+    CppWalk,
+    cpp_sphere,
+    healing_g,
+    sponge_factor,
+    to_complex,
+    to_real,
+)
 
 here = Path(__file__).resolve().parent
 p = argparse.ArgumentParser()
@@ -62,20 +69,27 @@ vL, vR = v[:2], v[2:]
 
 
 def rot(u2):
-    return np.stack([al * u2[0] - np.conj(be) * u2[1], be * u2[0] + np.conj(al) * u2[1]], 1)
+    return np.stack(
+        [al * u2[0] - np.conj(be) * u2[1], be * u2[0] + np.conj(al) * u2[1]], 1
+    )
 
 
 w.set_state(to_real(rot(vL)), to_real(rot(vR)), t=0)
 inner = r < r_inner
-print(f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f}; f(r_inner {r_inner:.0f}) = "
-      f"{np.pi / (1 + (r_inner / args.a) ** 4):.3g}", flush=True)
+print(
+    f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f}; f(r_inner {r_inner:.0f}) = "
+    f"{np.pi / (1 + (r_inner / args.a) ** 4):.3g}",
+    flush=True,
+)
 
 
 def nfield():
     L, _ = w.state()
     zc = to_complex(L)
     s = np.sum(np.abs(zc) ** 2, 1)
-    return (np.abs(zc[:, 0]) ** 2 - np.abs(zc[:, 1]) ** 2) / s, 2 * np.conj(zc[:, 0]) * zc[:, 1] / s
+    return (np.abs(zc[:, 0]) ** 2 - np.abs(zc[:, 1]) ** 2) / s, 2 * np.conj(
+        zc[:, 0]
+    ) * zc[:, 1] / s
 
 
 def stats():
@@ -84,8 +98,16 @@ def stats():
     flip = (nz < -0.5) & inner
     rf = np.sqrt(x[flip] ** 2 + y[flip] ** 2).mean() if flip.any() else np.nan
     zf = z[flip].mean() if flip.any() else np.nan
-    return (rho[inner].min(), rho[inner].max(), rho[inner].std(), nz[inner].min(), int((nz[inner] < 0).sum()),
-            int(flip.sum()), rf, zf)
+    return (
+        rho[inner].min(),
+        rho[inner].max(),
+        rho[inner].std(),
+        nz[inner].min(),
+        int((nz[inner] < 0).sum()),
+        int(flip.sum()),
+        rf,
+        zf,
+    )
 
 
 def plot(tag):
@@ -97,14 +119,28 @@ def plot(tag):
     gg = np.linspace(-lim, lim, 301)
     G1, G2 = np.meshgrid(gg, gg)
     fig, ax = plt.subplots(2, 3, figsize=(17, 10))
-    for row, (sel, X1, X2, lab) in enumerate([(np.abs(z - z[np.argmin(np.abs(z))]) < 0.05, x, y, "xy, z = 0"),
-                                              (np.abs(y - y[np.argmin(np.abs(y))]) < 0.05, x, z, "xz, y = 0")]):
+    for row, (sel, X1, X2, lab) in enumerate(
+        [
+            (np.abs(z - z[np.argmin(np.abs(z))]) < 0.05, x, y, "xy, z = 0"),
+            (np.abs(y - y[np.argmin(np.abs(y))]) < 0.05, x, z, "xz, y = 0"),
+        ]
+    ):
         m_ = sel & (np.abs(X1) < lim + 2) & (np.abs(X2) < lim + 2)
-        for col, (val, ttl, cm, vr) in enumerate([(rho, "density", "viridis", None), (nz, "n_z", "RdBu", (-1, 1)),
-                                                  (np.angle(nxy), "arg(n_x + i n_y)", "twilight", (-np.pi, np.pi))]):
-            im = ax[row, col].imshow(griddata((X1[m_], X2[m_]), val[m_], (G1, G2), method="linear"), origin="lower",
-                                     extent=(-lim, lim, -lim, lim), cmap=cm,
-                                     vmin=None if vr is None else vr[0], vmax=None if vr is None else vr[1])
+        for col, (val, ttl, cm, vr) in enumerate(
+            [
+                (rho, "density", "viridis", None),
+                (nz, "n_z", "RdBu", (-1, 1)),
+                (np.angle(nxy), "arg(n_x + i n_y)", "twilight", (-np.pi, np.pi)),
+            ]
+        ):
+            im = ax[row, col].imshow(
+                griddata((X1[m_], X2[m_]), val[m_], (G1, G2), method="linear"),
+                origin="lower",
+                extent=(-lim, lim, -lim, lim),
+                cmap=cm,
+                vmin=None if vr is None else vr[0],
+                vmax=None if vr is None else vr[1],
+            )
             ax[row, col].set_title(f"{ttl}, {lab}")
             fig.colorbar(im, ax=ax[row, col], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}")
@@ -120,8 +156,11 @@ t0 = time.time()
 for t in range(0, args.T + 1, args.every):
     st = stats()
     rec.append((t,) + st)
-    print(f"  t {t}: rho min {st[0]:.4f} max {st[1]:.4f} std {st[2]:.2e}; n_z min {st[3]:+.3f}, cells n_z<0 {st[4]}, "
-          f"n_z<-0.5 {st[5]} at rho_cyl {st[6]:.1f} z {st[7]:+.1f}", flush=True)
+    print(
+        f"  t {t}: rho min {st[0]:.4f} max {st[1]:.4f} std {st[2]:.2e}; n_z min {st[3]:+.3f}, cells n_z<0 {st[4]}, "
+        f"n_z<-0.5 {st[5]} at rho_cyl {st[6]:.1f} z {st[7]:+.1f}",
+        flush=True,
+    )
     if t and t % plot_every < args.every:
         plot(f"t{t:05d}")
     if t < args.T:

@@ -34,7 +34,11 @@ def _gradient_operator(nb, W):
     w = W[fk]
     F = len(fi)
     G = sp.csr_matrix(
-        (np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))), shape=(F, len(nb))
+        (
+            np.concatenate([w, -w]),
+            (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+        ),
+        shape=(F, len(nb)),
     )
     return G, fi, fk, fj
 
@@ -78,7 +82,9 @@ def uniform_field(pos, nb, W, E):
     of proton_microfield (sunlight / a distant charge at electron scale). A linear psi is discrete-harmonic
     on the lattice (the +-k faces cancel), so the interior solve returns it exactly. Returns (phi, psi).
     """
-    return _harmonic_field(nb, W, -(np.asarray(pos, dtype=np.float64) @ np.asarray(E, dtype=np.float64)))
+    return _harmonic_field(
+        nb, W, -(np.asarray(pos, dtype=np.float64) @ np.asarray(E, dtype=np.float64))
+    )
 
 
 def _wave_step(lat, dt):
@@ -96,10 +102,22 @@ class AmbientBC:
     add_to_domain: start the domain as bath + static_phi (+ whatever the caller then adds).
     """
 
-    def __init__(self, lat, T, rng=None, static_phi=None, wave_step=_wave_step, add_to_domain=True):
+    def __init__(
+        self,
+        lat,
+        T,
+        rng=None,
+        static_phi=None,
+        wave_step=_wave_step,
+        add_to_domain=True,
+    ):
         self.lat = lat
         self.wave_step = wave_step
-        self.static_phi = np.zeros_like(lat.phi) if static_phi is None else np.array(static_phi, dtype=np.float64)
+        self.static_phi = (
+            np.zeros_like(lat.phi)
+            if static_phi is None
+            else np.array(static_phi, dtype=np.float64)
+        )
         self.bath = copy.copy(lat)
         self.bath.u, self.bath.phi = thermal_state(lat.nb, T, rng)
         self.bath.lam = lat.lam.copy()
@@ -118,7 +136,9 @@ class AmbientBC:
         valid = lat.nb[b] >= 0
         sig = 1.0 / (1.0 + lat.lam)
         sf = 0.5 * (sig[b][:, None] + sig[np.where(valid, lat.nb[b], 0)])
-        lat.u[b] += dt * np.sum(np.where(valid, sf * _W[None, :] * self.static_phi[b], 0.0), axis=1)
+        lat.u[b] += dt * np.sum(
+            np.where(valid, sf * _W[None, :] * self.static_phi[b], 0.0), axis=1
+        )
 
     def _set_target(self):
         self.lat._u_bg = self.bath.u

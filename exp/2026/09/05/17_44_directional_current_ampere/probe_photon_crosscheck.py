@@ -66,9 +66,11 @@ def check(label, k_hat):
     Bmag = np.linalg.norm(B[have], axis=1)
     b_rms = float(np.sqrt(np.mean(Bmag**2)))
 
-    print(f"{label:30s}  phi_rms={phi_rms:.4e}  "
-          f"12-tri circ_rms/phi_rms={circ_rms/phi_rms:.4f}  "
-          f"4-sq |B|_rms/phi_rms={b_rms/phi_rms:.4f}")
+    print(
+        f"{label:30s}  phi_rms={phi_rms:.4e}  "
+        f"12-tri circ_rms/phi_rms={circ_rms/phi_rms:.4f}  "
+        f"4-sq |B|_rms/phi_rms={b_rms/phi_rms:.4f}"
+    )
 
 
 if __name__ == "__main__":

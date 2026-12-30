@@ -42,14 +42,20 @@ def main():
     sl, su = (wA * (z < a.sep / 2 - h)).sum(), (wA * (z >= a.sep / 2 - h)).sum()
     Pi = -r.M(A)
     H0 = r.energy(A, Pi)
-    print(f"weak ring (x{a.weak}) at z {-h}, partner {a.partner} at z {a.sep - h}, cap {a.cap}, dt {a.dt}. weak/partner = rotation on "
-          f"each ring's start core / the weak ring's start core total; lower/upper = rotation^2 share in z<{a.sep / 2 - h:.0f} / above", flush=True)
+    print(
+        f"weak ring (x{a.weak}) at z {-h}, partner {a.partner} at z {a.sep - h}, cap {a.cap}, dt {a.dt}. weak/partner = rotation on "
+        f"each ring's start core / the weak ring's start core total; lower/upper = rotation^2 share in z<{a.sep / 2 - h:.0f} / above",
+        flush=True,
+    )
     for s in range(int(round(a.tend / a.dt)) + 1):
         if s % int(round(2 / a.dt)) == 0:
             w = (o.w(A) ** 2).sum(1)
             lo = (w * (z < a.sep / 2 - h)).sum() / w.sum()
-            print(f"  t {s * a.dt:5.1f}: weak {w[c1].sum() / w1[c1].sum():.3f}, partner {w[c2].sum() / w1[c1].sum():.3f}, "
-                  f"lower {lo:.3f}, upper {1 - lo:.3f}, lower/start {(w * (z < a.sep / 2 - h)).sum() / sl:.3f}, upper/start {(w * (z >= a.sep / 2 - h)).sum() / su:.3f}, total/start {w.sum() / wA.sum():.3f}, energy change {(r.energy(A, Pi) - H0) / abs(H0):+.1e} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {s * a.dt:5.1f}: weak {w[c1].sum() / w1[c1].sum():.3f}, partner {w[c2].sum() / w1[c1].sum():.3f}, "
+                f"lower {lo:.3f}, upper {1 - lo:.3f}, lower/start {(w * (z < a.sep / 2 - h)).sum() / sl:.3f}, upper/start {(w * (z >= a.sep / 2 - h)).sum() / su:.3f}, total/start {w.sum() / wA.sum():.3f}, energy change {(r.energy(A, Pi) - H0) / abs(H0):+.1e} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
         A, Pi = r.step(A, Pi, a.dt)
 
 

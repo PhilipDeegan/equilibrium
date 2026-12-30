@@ -39,11 +39,23 @@ here = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument("--rule", choices=["none", "fixed", "self"], default="none")
 p.add_argument("--alpha", type=float, default=1.0, help="self rule: lam = alpha 2 e")
-p.add_argument("--lam0", type=float, default=1.0, help="fixed rule: tube depletion peak (Gaussian width w)")
+p.add_argument(
+    "--lam0",
+    type=float,
+    default=1.0,
+    help="fixed rule: tube depletion peak (Gaussian width w)",
+)
 p.add_argument("--amp", type=float, default=1.0)
-p.add_argument("--d0", type=float, default=3.3, help="blob: orbit radius in the meridional plane")
+p.add_argument(
+    "--d0", type=float, default=3.3, help="blob: orbit radius in the meridional plane"
+)
 p.add_argument("--s", type=float, default=1.5, help="blob width (cells)")
-p.add_argument("--dir", type=int, default=1, help="+1: travel along +psi (A along +psi); -1 reversed (A opposite u)")
+p.add_argument(
+    "--dir",
+    type=int,
+    default=1,
+    help="+1: travel along +psi (A along +psi); -1 reversed (A opposite u)",
+)
 p.add_argument("--R", type=float, default=56.0)
 p.add_argument("--r0", type=float, default=12.0)
 p.add_argument("--w", type=float, default=8.0 / 3.0)
@@ -54,7 +66,11 @@ p.add_argument("--threads", type=int, default=8)
 p.add_argument("--tag", default="")
 args = p.parse_args()
 
-rule_tag = {"none": "lin", "fixed": f"tube{args.lam0:g}", "self": f"self_a{args.alpha:g}"}[args.rule]
+rule_tag = {
+    "none": "lin",
+    "fixed": f"tube{args.lam0:g}",
+    "self": f"self_a{args.alpha:g}",
+}[args.rule]
 name = f"pulse_{rule_tag}_d{args.d0:g}_s{args.s:g}_amp{args.amp:g}{'' if args.dir > 0 else '_rev'}_R{args.R:g}{args.tag}"
 bk_root = Path("/bk/dst") if Path("/bk/dst").is_dir() else Path.home() / "tmp/dst"
 bk = bk_root / "2026/10/01/poloidal_pulse" / name
@@ -80,7 +96,9 @@ D_CUT = min(4.5 * args.w, 0.95 * args.r0)
 
 def env(dd):
     """Gaussian in d with a smooth cutoff at D_CUT (< r0), so r0/rho never multiplies a nonzero tail near the axis."""
-    return np.exp(-(dd**2) / (2 * args.w**2)) * np.clip(1 - (dd / D_CUT) ** 2, 0, 1) ** 3
+    return (
+        np.exp(-(dd**2) / (2 * args.w**2)) * np.clip(1 - (dd / D_CUT) ** 2, 0, 1) ** 3
+    )
 
 
 def blob(rr, zz):
@@ -93,8 +111,18 @@ def A_fn(X):
     rr = np.hypot(xx, yy)
     tt, pp = np.arctan2(yy, xx), np.arctan2(zz, rr - args.r0)
     dd = np.hypot(rr - args.r0, zz)
-    a = args.dir * args.amp * env(dd) * blob(rr, zz) / c * args.r0 / np.maximum(rr, 1e-12)
-    return np.stack([-np.sin(pp) * np.cos(tt) * a, -np.sin(pp) * np.sin(tt) * a, np.cos(pp) * a], -1)
+    a = (
+        args.dir
+        * args.amp
+        * env(dd)
+        * blob(rr, zz)
+        / c
+        * args.r0
+        / np.maximum(rr, 1e-12)
+    )
+    return np.stack(
+        [-np.sin(pp) * np.cos(tt) * a, -np.sin(pp) * np.sin(tt) * a, np.cos(pp) * a], -1
+    )
 
 
 lat.u = args.amp * env(d) * blob(rho, z)
@@ -113,9 +141,11 @@ if args.rule == "self":
     stepper = SelfLamMidpoint(lat, alpha=args.alpha, n_threads=args.threads)
     step = stepper.step
 else:
+
     def step(dt_):
         lat.step_cpp(dt_, args.threads)
         return 1
+
 
 w_t = np.where(tube, env(d), 0.0)
 e_ipsi = np.exp(-1j * psi)
@@ -128,8 +158,12 @@ def loop_scores():
     ar = A[:, 0] * np.cos(th) + A[:, 1] * np.sin(th)
     a_psi = (-np.sin(psi) * ar + np.cos(psi) * A[:, 2]) * rho / args.r0
     W = w_t.sum()
-    return (np.sum(w_t * a_psi) / W, 2 * np.sum(w_t * a_psi * e_ipsi) / W,
-            np.sum(w_t * lat.u) / W, 2 * np.sum(w_t * lat.u * e_ipsi) / W)
+    return (
+        np.sum(w_t * a_psi) / W,
+        2 * np.sum(w_t * a_psi * e_ipsi) / W,
+        np.sum(w_t * lat.u) / W,
+        2 * np.sum(w_t * lat.u * e_ipsi) / W,
+    )
 
 
 def grid_frac(u):
@@ -149,16 +183,28 @@ def slices(tag, t):
     lim = args.r0 + 4 * args.w
     gg = np.linspace(-lim, lim, 321)
     G1, G2 = np.meshgrid(gg, gg)
-    panels = [(lat.u, "u", "RdBu_r", True), (a_psi, "rho/r0 A_psi (poloidal circulation)", "RdBu_r", True),
-              (e, "energy density", "viridis", False), (sig, "sigma", "magma", False)]
+    panels = [
+        (lat.u, "u", "RdBu_r", True),
+        (a_psi, "rho/r0 A_psi (poloidal circulation)", "RdBu_r", True),
+        (e, "energy density", "viridis", False),
+        (sig, "sigma", "magma", False),
+    ]
     fig, ax = plt.subplots(2, 4, figsize=(20, 9.5))
-    for row, (cut, a, b, la, lb) in enumerate([(np.abs(y) < 0.3, x, z, "x", "z"), (np.abs(z) < 0.3, x, y, "x", "y")]):
+    for row, (cut, a, b, la, lb) in enumerate(
+        [(np.abs(y) < 0.3, x, z, "x", "z"), (np.abs(z) < 0.3, x, y, "x", "y")]
+    ):
         m = cut & (np.abs(a) < lim + 2) & (np.abs(b) < lim + 2)
         for col, (val, lab, cmap, sym) in enumerate(panels):
             V = griddata((a[m], b[m]), val[m], (G1, G2), method="linear")
             vmax = np.nanmax(np.abs(V)) if sym else None
-            im = ax[row, col].imshow(V, origin="lower", extent=(-lim, lim, -lim, lim), cmap=cmap,
-                                     vmin=-vmax if sym else None, vmax=vmax)
+            im = ax[row, col].imshow(
+                V,
+                origin="lower",
+                extent=(-lim, lim, -lim, lim),
+                cmap=cmap,
+                vmin=-vmax if sym else None,
+                vmax=vmax,
+            )
             ax[row, col].set_xlabel(la)
             ax[row, col].set_ylabel(lb)
             ax[row, col].set_title(f"{lab} ({'xz' if row == 0 else 'xy'})")
@@ -187,9 +233,12 @@ def snapshot(st):
 e0 = energy_cell(lat)
 E_all0 = e0.sum()
 s0 = loop_scores()
-print(f"{name}: N={lat.N} build+seed {time.time() - t0:.0f}s dt {dt:.5f} c {c:.3f} steps {n_steps}; E0 {E_all0:.3f} "
-      f"tube {e0[tube].sum() / E_all0:.4f}; C0 {s0[0]:.4f} |C1| {abs(s0[1]):.4f} b0 {s0[2]:.4f} |b1| {abs(s0[3]):.4f} "
-      f"lam_max {lat.lam.max():.3f}", flush=True)
+print(
+    f"{name}: N={lat.N} build+seed {time.time() - t0:.0f}s dt {dt:.5f} c {c:.3f} steps {n_steps}; E0 {E_all0:.3f} "
+    f"tube {e0[tube].sum() / E_all0:.4f}; C0 {s0[0]:.4f} |C1| {abs(s0[1]):.4f} b0 {s0[2]:.4f} |b1| {abs(s0[3]):.4f} "
+    f"lam_max {lat.lam.max():.3f}",
+    flush=True,
+)
 print(f"  IC plot {slices('ic', 0.0)}  snapshot {snapshot(0)}", flush=True)
 snap_at = set(int(round(n_steps * (i + 1) / args.n_snap)) for i in range(args.n_snap))
 rec, iters = [], []
@@ -200,13 +249,29 @@ for st in range(n_steps + 1):
         C0, C1, b0, b1 = loop_scores()
         sg = 1.0 / (1.0 + lat.lam[tube])
         et = e[tube]
-        rec.append((st * dt, e.sum() / E_all0, et.sum() / E_all0, e[struct].sum() / E_all0, C0 / s0[0],
-                    abs(C1) / abs(s0[1]), np.angle(C1), b0 / s0[2], abs(b1) / abs(s0[3]), np.angle(b1),
-                    np.sum(et * sg) / et.sum(), grid_frac(lat.u), lat.lam.max()))
+        rec.append(
+            (
+                st * dt,
+                e.sum() / E_all0,
+                et.sum() / E_all0,
+                e[struct].sum() / E_all0,
+                C0 / s0[0],
+                abs(C1) / abs(s0[1]),
+                np.angle(C1),
+                b0 / s0[2],
+                abs(b1) / abs(s0[3]),
+                np.angle(b1),
+                np.sum(et * sg) / et.sum(),
+                grid_frac(lat.u),
+                lat.lam.max(),
+            )
+        )
     if st in snap_at:
         snapshot(st)
         if st != n_steps:
-            print(f"  t {st * dt:.1f} plot {slices(f'step{st:07d}', st * dt)}", flush=True)
+            print(
+                f"  t {st * dt:.1f} plot {slices(f'step{st:07d}', st * dt)}", flush=True
+            )
     if st < n_steps:
         iters.append(step(dt))
         lat.u *= fu
@@ -214,14 +279,26 @@ for st in range(n_steps + 1):
 wall = time.time() - t0
 rec = np.array(rec)
 cols = "t Etot Etube Estruct C0 |C1| argC1 b0 |b1| argb1 sigma_tube grid_frac lam_max"
-print(f"  {n_steps} steps in {wall:.0f}s ({wall / n_steps:.3f} s/step); iterations mean {np.mean(iters):.2f}", flush=True)
+print(
+    f"  {n_steps} steps in {wall:.0f}s ({wall / n_steps:.3f} s/step); iterations mean {np.mean(iters):.2f}",
+    flush=True,
+)
 print("  " + cols, flush=True)
 for row in rec[:: max(1, len(rec) // 12)].tolist() + [rec[-1].tolist()]:
     print("   " + "  ".join(f"{v:.4e}" for v in row), flush=True)
 for j, lab in ((6, "C1"), (9, "b1")):
     ph = np.unwrap(rec[:, j])
     n3 = len(ph) // 3
-    print(f"  {lab} phase rate early {np.polyfit(rec[:n3, 0], ph[:n3], 1)[0]:+.4f} late "
-          f"{np.polyfit(rec[-n3:, 0], ph[-n3:], 1)[0]:+.4f} (c / d0 = {c / args.d0:.4f})", flush=True)
+    print(
+        f"  {lab} phase rate early {np.polyfit(rec[:n3, 0], ph[:n3], 1)[0]:+.4f} late "
+        f"{np.polyfit(rec[-n3:, 0], ph[-n3:], 1)[0]:+.4f} (c / d0 = {c / args.d0:.4f})",
+        flush=True,
+    )
 print(f"  final plot {slices('final', n_steps * dt)}", flush=True)
-np.savez(here / f"{name}_rec.npz", rec=rec, cols=cols, args=json.dumps(vars(args)), crossing=crossing)
+np.savez(
+    here / f"{name}_rec.npz",
+    rec=rec,
+    cols=cols,
+    args=json.dumps(vars(args)),
+    crossing=crossing,
+)

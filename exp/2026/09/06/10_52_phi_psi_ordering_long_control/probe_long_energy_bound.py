@@ -46,7 +46,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -77,10 +77,17 @@ def main():
     psi = [np.zeros_like(a, dtype=np.float64) for (_, a, b, c) in triples]
 
     def total_h():
-        return float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2) + 0.5 * C2 * sum(np.sum(p**2) for p in psi))
+        return float(
+            np.sum(lat.u**2)
+            + 0.5 * np.sum(lat.phi**2)
+            + 0.5 * C2 * sum(np.sum(p**2) for p in psi)
+        )
 
     h0 = total_h()
-    print(f"N={lat.N} R={R} dt={dt:.6f} c2={C2:.0e} n_steps={N_STEPS} h0={h0:.6f}", flush=True)
+    print(
+        f"N={lat.N} R={R} dt={dt:.6f} c2={C2:.0e} n_steps={N_STEPS} h0={h0:.6f}",
+        flush=True,
+    )
 
     t_start = time.time()
     for step in range(N_STEPS):

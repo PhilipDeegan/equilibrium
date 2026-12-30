@@ -21,7 +21,9 @@ for b in (3, 5, 2, 6):
     m = (s0 == 1) & (up == b) & ~inside
     if m.any():
         cand[f"fringe ({b} of 8 neighbours alike)"] = np.argwhere(m)
-print(f"Q2R ripple: slab start q {q}, n {n}, settled {settle} ticks; forced flip of one ev site in a copy, twin without it")
+print(
+    f"Q2R ripple: slab start q {q}, n {n}, settled {settle} ticks; forced flip of one ev site in a copy, twin without it"
+)
 for name, sites in cand.items():
     i = tuple(sites[len(sites) // 2])
     h = copy.deepcopy(g)
@@ -37,6 +39,12 @@ for name, sites in cand.items():
             nd = sum(int(z.sum()) for z in d)
             pos = [np.argwhere(z) + (0.5 if k else 0.0) for k, z in enumerate(d)]
             p = np.concatenate(pos) if nd else np.zeros((0, 3))
-            r = np.linalg.norm(((p - np.array(i)) + n / 2) % n - n / 2, axis=1) if nd else np.array([0.0])
-            out.append(f"t {s}: differ {nd} (max r {r.max():.1f}), forced site {'restored' if a.s[0][i] == b.s[0][i] else 'still flipped'}")
+            r = (
+                np.linalg.norm(((p - np.array(i)) + n / 2) % n - n / 2, axis=1)
+                if nd
+                else np.array([0.0])
+            )
+            out.append(
+                f"t {s}: differ {nd} (max r {r.max():.1f}), forced site {'restored' if a.s[0][i] == b.s[0][i] else 'still flipped'}"
+            )
     print(f"  {name}: energy cost {dE} bonds; " + "; ".join(out))

@@ -114,7 +114,9 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
     def test_quadratic_sponge(self):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
-        d.cl.set_bc(BC.quadratic_sponge(target=0.0, damp_max=DAMP, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge(target=0.0, damp_max=DAMP, r_all=d.r, r_inner=d.r_inner)
+        )
         for _ in range(20):
             d.alat.step(0, d.dt)
             d.alat.step_sponge(0)
@@ -123,7 +125,11 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
     def test_quadratic_sponge_rate(self):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
-        d.cl.set_bc(BC.quadratic_sponge(target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner
+            )
+        )
         for _ in range(20):
             d.alat.step(0, d.dt)
             d.alat.step_sponge(0, d.dt)
@@ -133,7 +139,9 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
         d.cl.set_bc(
-            BC.quadratic_sponge_integrated(target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner)
+            BC.quadratic_sponge_integrated(
+                target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner
+            )
         )
         for _ in range(20):
             d.alat.step_damped(0, d.dt)
@@ -143,7 +151,9 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
         d.cl.set_bc(
-            BC.quadratic_sponge_directional(target=0.0, gamma_max=DAMP / d.dt, pos_all=d.pos, r_inner=d.r_inner)
+            BC.quadratic_sponge_directional(
+                target=0.0, gamma_max=DAMP / d.dt, pos_all=d.pos, r_inner=d.r_inner
+            )
         )
         for _ in range(20):
             d.alat.step_dir_damped(0, d.dt)
@@ -152,7 +162,11 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
     def test_quadratic_sponge_pml(self):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
-        d.cl.set_bc(BC.quadratic_sponge_pml(target=0.0, gamma_max=DAMP / d.dt, pos_all=d.pos, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge_pml(
+                target=0.0, gamma_max=DAMP / d.dt, pos_all=d.pos, r_inner=d.r_inner
+            )
+        )
         for _ in range(20):
             d.alat.step_pml(0, d.dt)
         self.assertLess(_antisym_err(d.phi, d.nb), 1e-12)
@@ -161,7 +175,11 @@ class TestFaceAntisymmetryDiscreteCpp(unittest.TestCase):
 class TestFaceAntisymmetryContinuous(unittest.TestCase):
     def _sponge(self, ac):
         BC = _lat.continuous.BoundaryCondition
-        ac.cl.set_bc(BC.quadratic_sponge(target=0.0, damp_max=DAMP, r_all=ac.r, r_inner=ac.r_inner))
+        ac.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, damp_max=DAMP, r_all=ac.r, r_inner=ac.r_inner
+            )
+        )
 
     def test_step_ae_open(self):
         ac = _continuous()
@@ -184,7 +202,11 @@ class TestFaceAntisymmetryContinuous(unittest.TestCase):
         ac = _continuous()
         BC = _lat.continuous.BoundaryCondition
         dt = C.stable_dt(ac)
-        ac.cl.set_bc(BC.quadratic_sponge(target=0.0, gamma_max=DAMP / dt, r_all=ac.r, r_inner=ac.r_inner))
+        ac.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, gamma_max=DAMP / dt, r_all=ac.r, r_inner=ac.r_inner
+            )
+        )
         for _ in range(20):
             ac.step_ae(dt)
             ac.alat.step_sponge(0, dt)
@@ -197,13 +219,20 @@ class TestContinuousSpongeDampsE(unittest.TestCase):
         """The sponge scales E by the same per-face factor as phi, and actually damps it."""
         ac = _continuous()
         BC = _lat.continuous.BoundaryCondition
-        ac.cl.set_bc(BC.quadratic_sponge(target=0.0, gamma_max=1.0, r_all=ac.r, r_inner=ac.r_inner))
+        ac.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, gamma_max=1.0, r_all=ac.r, r_inner=ac.r_inner
+            )
+        )
         phi0, e0 = ac.phi, ac.e
         ac.alat.step_sponge(0, 0.1)
         m = (ac.nb >= 0) & (np.abs(phi0) > 1e-3) & (np.abs(e0) > 1e-3)
         np.testing.assert_allclose(ac.e[m] / e0[m], ac.phi[m] / phi0[m], rtol=1e-12)
         deep = ac.r > ac.r_inner + 0.8 * (ac.r.max() - ac.r_inner)
-        self.assertLess(float(np.max(np.abs(ac.e[deep]) / np.maximum(np.abs(e0[deep]), 1e-300))), 1.0)
+        self.assertLess(
+            float(np.max(np.abs(ac.e[deep]) / np.maximum(np.abs(e0[deep]), 1e-300))),
+            1.0,
+        )
 
 
 def _sponge_decay_numpy(dt_div):
@@ -223,9 +252,17 @@ def _sponge_decay_cpp(dt_div, integrated):
     BC = _lat.discrete.BoundaryCondition
     dt = d.dt / dt_div
     if integrated:
-        d.cl.set_bc(BC.quadratic_sponge_integrated(target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge_integrated(
+                target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner
+            )
+        )
     else:
-        d.cl.set_bc(BC.quadratic_sponge(target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, gamma_max=DAMP / d.dt, r_all=d.r, r_inner=d.r_inner
+            )
+        )
     for _ in range(40 * dt_div):
         if integrated:
             d.alat.step_damped(0, dt)
@@ -258,7 +295,9 @@ class TestRateSpongeNeedsDt(unittest.TestCase):
     def test_step_sponge_without_dt_raises(self):
         d = _Discrete()
         BC = _lat.discrete.BoundaryCondition
-        d.cl.set_bc(BC.quadratic_sponge(target=0.0, gamma_max=1.0, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge(target=0.0, gamma_max=1.0, r_all=d.r, r_inner=d.r_inner)
+        )
         with self.assertRaises(ValueError):
             d.alat.step_sponge(0)
 
@@ -267,7 +306,9 @@ class TestSpongeTarget(unittest.TestCase):
     """A state already at the sponge target is not changed by the sponge."""
 
     def test_numpy_damped_lattice(self):
-        lat = DampedLattice(radius_cells=R, sponge_fraction=SPONGE, damp_max=DAMP, u_bg=1.0)
+        lat = DampedLattice(
+            radius_cells=R, sponge_fraction=SPONGE, damp_max=DAMP, u_bg=1.0
+        )
         lat.u[:] = 1.0
         for _ in range(20):
             lat.step(lat.stable_dt())
@@ -278,7 +319,9 @@ class TestSpongeTarget(unittest.TestCase):
         d.cl.set_leaf_u(np.ones(len(d.pos)))
         d.cl.set_leaf_phi(np.zeros((14, len(d.pos))))
         BC = _lat.discrete.BoundaryCondition
-        d.cl.set_bc(BC.quadratic_sponge(target=1.0, damp_max=DAMP, r_all=d.r, r_inner=d.r_inner))
+        d.cl.set_bc(
+            BC.quadratic_sponge(target=1.0, damp_max=DAMP, r_all=d.r, r_inner=d.r_inner)
+        )
         for _ in range(20):
             d.alat.step(0, d.dt)
             d.alat.step_sponge(0)

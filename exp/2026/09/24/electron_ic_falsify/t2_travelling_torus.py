@@ -118,16 +118,21 @@ def main():
             msk = (r < R_s) & (j >= 0)
             msk[msk] &= r[j[msk]] >= R_s
             i_idx = np.nonzero(msk)[0]
-            ii.append(i_idx); jj.append(j[i_idx]); ww.append(np.full(len(i_idx), W_FACE[k]))
+            ii.append(i_idx)
+            jj.append(j[i_idx])
+            ww.append(np.full(len(i_idx), W_FACE[k]))
         shells.append((np.concatenate(ii), np.concatenate(jj), np.concatenate(ww)))
 
     dt = _compute_dt_l0(cl, D1=1.0)
     ts = _lat.TimeStepper.by_level(dt)
     evolver = _lat.AdaptiveLatticeEvolver(alat)
     cos_t, sin_t = np.cos(args.m * th_c[tube]), np.sin(args.m * th_c[tube])
-    print(f"arm={args.arm} R={args.R} R0={args.R0} A={args.A} m={args.m} N={N} tube={tube.sum()}"
-          f" dt={dt:.5f} steps={args.steps} t_end={args.steps*dt:.1f}"
-          f" kappa={args.kappa} tau={args.tau} lam_sat={args.lam_sat} bc={args.bc} build={time.time()-t0:.0f}s", flush=True)
+    print(
+        f"arm={args.arm} R={args.R} R0={args.R0} A={args.A} m={args.m} N={N} tube={tube.sum()}"
+        f" dt={dt:.5f} steps={args.steps} t_end={args.steps*dt:.1f}"
+        f" kappa={args.kappa} tau={args.tau} lam_sat={args.lam_sat} bc={args.bc} build={time.time()-t0:.0f}s",
+        flush=True,
+    )
 
     rec = []
     E0 = None
@@ -146,14 +151,30 @@ def main():
         a_s = 2 * float(np.mean(u[tube] * sin_t))
         Q = [float(-(w * (u[j] - u[i])).sum()) for i, j, w in shells]
         lam = np.asarray(cl.leaf_lam)
-        rec.append([step_i, step_i * dt, E / E0, E_near / E0, u_tube_mean, u_ext_mean,
-                    a_c, a_s, *Q, float(lam.max()), float(lam[tube].mean())])
-        print(f"  step {step_i:5d} t={step_i*dt:6.2f} E/E0={E/E0:.5f} Enear/E0={E_near/E0:.5f}"
-              f" <u>tube={u_tube_mean:+.3e} <u>ext={u_ext_mean:+.3e}"
-              f" u_mode(c,s)=({a_c:+.3f},{a_s:+.3f})"
-              f" Q[" + " ".join(f"{q:+.3e}" for q in Q) + "]"
-              f" lam_max={lam.max():.3f} <lam>tube={lam[tube].mean():.3f}"
-              f" wall={time.time()-t0:.0f}s", flush=True)
+        rec.append(
+            [
+                step_i,
+                step_i * dt,
+                E / E0,
+                E_near / E0,
+                u_tube_mean,
+                u_ext_mean,
+                a_c,
+                a_s,
+                *Q,
+                float(lam.max()),
+                float(lam[tube].mean()),
+            ]
+        )
+        print(
+            f"  step {step_i:5d} t={step_i*dt:6.2f} E/E0={E/E0:.5f} Enear/E0={E_near/E0:.5f}"
+            f" <u>tube={u_tube_mean:+.3e} <u>ext={u_ext_mean:+.3e}"
+            f" u_mode(c,s)=({a_c:+.3f},{a_s:+.3f})"
+            f" Q[" + " ".join(f"{q:+.3e}" for q in Q) + "]"
+            f" lam_max={lam.max():.3f} <lam>tube={lam[tube].mean():.3f}"
+            f" wall={time.time()-t0:.0f}s",
+            flush=True,
+        )
 
     log(0)
     lam = np.zeros(N)
@@ -168,10 +189,19 @@ def main():
             cl.set_leaf_lam(lam)
         if step_i % args.report == 0:
             log(step_i)
-            np.savez(os.path.join(_HERE, f"t2_{args.arm}{args.tag}.npz"), rec=np.array(rec),
-                     q_shells=np.array(q_shells), dt=dt)
-    np.savez(os.path.join(_HERE, f"t2_{args.arm}{args.tag}_final.npz"), pos=pos,
-             u=np.asarray(cl.leaf_u), phi=np.asarray(cl.leaf_phi), lam=np.asarray(cl.leaf_lam))
+            np.savez(
+                os.path.join(_HERE, f"t2_{args.arm}{args.tag}.npz"),
+                rec=np.array(rec),
+                q_shells=np.array(q_shells),
+                dt=dt,
+            )
+    np.savez(
+        os.path.join(_HERE, f"t2_{args.arm}{args.tag}_final.npz"),
+        pos=pos,
+        u=np.asarray(cl.leaf_u),
+        phi=np.asarray(cl.leaf_phi),
+        lam=np.asarray(cl.leaf_lam),
+    )
     print(f"done {time.time()-t0:.0f}s", flush=True)
 
 

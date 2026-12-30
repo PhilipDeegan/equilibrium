@@ -52,7 +52,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -133,7 +133,11 @@ def run_control(order_name, stepper, dt, c2, n_steps, log_every):
     n = len(max_psi_trace)
     early = max_psi_trace[n // 10 : n // 4, 1]
     late = max_psi_trace[3 * n // 4 :, 1]
-    verdict = "SECULAR (monotonic growth)" if late.min() > 3 * early.min() else "BOUNDED/OSCILLATING"
+    verdict = (
+        "SECULAR (monotonic growth)"
+        if late.min() > 3 * early.min()
+        else "BOUNDED/OSCILLATING"
+    )
     print(
         f"[{order_name}] c2={c2:.0e} n_steps={n_steps}: "
         f"max|psi| early-window min={early.min():.3e} late-window min={late.min():.3e} "

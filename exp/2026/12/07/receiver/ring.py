@@ -22,8 +22,11 @@ for sx in (-1, 1):
     for sy in (-1, 1):
         hop[e0 * 8 + H.index((sx, sy, 1))] -= 0.25
         hop[(e0 + 1) * 8 + H.index((sx, sy, -1))] += 0.25
-print(f"free pair on {n}^3 with sponge: charge q hops along z through 4 symmetric paths; field and pair exchange "
-      f"energy only through q v hop (no spring, no damping imposed)", flush=True)
+print(
+    f"free pair on {n}^3 with sponge: charge q hops along z through 4 symmetric paths; field and pair exchange "
+    f"energy only through q v hop (no spring, no damping imposed)",
+    flush=True,
+)
 for m in [float(a) for a in sys.argv[1:]] or (1.0, 4.0, 16.0):
     E = np.zeros(C.shape[1])
     B = np.zeros(C.shape[0])
@@ -43,8 +46,15 @@ for m in [float(a) for a in sys.argv[1:]] or (1.0, 4.0, 16.0):
     ts = np.array(ts)
     zc = ts[1:][np.diff(np.sign(xs - xs.mean())) != 0]
     per = 2 * np.mean(np.diff(zc[:8])) if len(zc) > 8 else np.nan
-    env = [np.abs(xs[(ts > a) & (ts < a + 20)] - xs.mean()).max() for a in (10, 50, 100, 170)]
+    env = [
+        np.abs(xs[(ts > a) & (ts < a + 20)] - xs.mean()).max()
+        for a in (10, 50, 100, 170)
+    ]
     kin = 0.5 * m * v * v
-    print(f"  mass {m:5.1f}: ringing period {per:6.2f} (omega {2 * np.pi / per:.3f}, lambda {1.2247 * per:5.1f} cells), "
-          f"x envelope at t 10/50/100/170: " + " ".join(f"{e:.4f}" for e in env)
-          + f", static offset {xs[-200:].mean():+.4f}", flush=True)
+    print(
+        f"  mass {m:5.1f}: ringing period {per:6.2f} (omega {2 * np.pi / per:.3f}, lambda {1.2247 * per:5.1f} cells), "
+        f"x envelope at t 10/50/100/170: "
+        + " ".join(f"{e:.4f}" for e in env)
+        + f", static offset {xs[-200:].mean():+.4f}",
+        flush=True,
+    )

@@ -13,14 +13,33 @@ class LG:
         z = lambda dt: np.zeros((n, n, n), dt)
         self.r = [z(np.int64) + floor, z(np.int64) + floor]
         self.m = [np.zeros((14, n, n, n), bool), np.zeros((14, n, n, n), bool)]
-        self.dirs = [[(1, o) for o in HEX_E] + [(0, o) for o in SQ], [(0, o) for o in HEX_O] + [(1, o) for o in SQ]]
-        self.v = [np.array([[2 * x + 1 for x in o] for o in HEX_E] + [[2 * x for x in o] for o in SQ]),
-                  np.array([[2 * x - 1 for x in o] for o in HEX_O] + [[2 * x for x in o] for o in SQ])]
+        self.dirs = [
+            [(1, o) for o in HEX_E] + [(0, o) for o in SQ],
+            [(0, o) for o in HEX_O] + [(1, o) for o in SQ],
+        ]
+        self.v = [
+            np.array(
+                [[2 * x + 1 for x in o] for o in HEX_E]
+                + [[2 * x for x in o] for o in SQ]
+            ),
+            np.array(
+                [[2 * x - 1 for x in o] for o in HEX_O]
+                + [[2 * x for x in o] for o in SQ]
+            ),
+        ]
         self.idx = []
         for k in (0, 1):
             other = self.v[1 - k]
-            self.idx.append([int(np.where((other == self.v[k][j]).all(1))[0][0]) if j < 8 else
-                             int(np.where((self.v[k] == self.v[k][j]).all(1))[0][0]) for j in range(14)])
+            self.idx.append(
+                [
+                    (
+                        int(np.where((other == self.v[k][j]).all(1))[0][0])
+                        if j < 8
+                        else int(np.where((self.v[k] == self.v[k][j]).all(1))[0][0])
+                    )
+                    for j in range(14)
+                ]
+            )
 
     def tables(self):
         bits = np.arange(1 << 14)
@@ -30,7 +49,12 @@ class LG:
         for k in (0, 1):
             M = occ.sum(1)
             P = occ @ self.v[k]
-            key = M * 10**6 + (P[:, 0] + 99) * 10**4 + (P[:, 1] + 99) * 100 + (P[:, 2] + 99)
+            key = (
+                M * 10**6
+                + (P[:, 0] + 99) * 10**4
+                + (P[:, 1] + 99) * 100
+                + (P[:, 2] + 99)
+            )
             order = np.argsort(key, kind="stable")
             ks = key[order]
             out = bits.copy()
@@ -67,7 +91,13 @@ class LG:
                 code = (m.astype(np.int64) << np.arange(14)[:, None, None, None]).sum(0)
                 new = self.tab[k][code]
                 sw = (new != code) & ~stop
-                m[:] = np.where(sw[None], ((new[None] >> np.arange(14)[:, None, None, None]) & 1).astype(bool), m)
+                m[:] = np.where(
+                    sw[None],
+                    ((new[None] >> np.arange(14)[:, None, None, None]) & 1).astype(
+                        bool
+                    ),
+                    m,
+                )
                 self.swaps = getattr(self, "swaps", 0) + int(sw.sum())
             self.r[k] += np.where(stop, M, 0)
             m &= ~stop[None]
@@ -84,10 +114,20 @@ class LG:
         return self.collide()
 
     def energy(self):
-        return int(sum(self.r[k].sum() - self.floor * self.n**3 + self.m[k].sum() for k in (0, 1)))
+        return int(
+            sum(
+                self.r[k].sum() - self.floor * self.n**3 + self.m[k].sum()
+                for k in (0, 1)
+            )
+        )
 
     def momentum(self):
-        return sum(np.tensordot(self.v[k].T, self.m[k].astype(np.int64), axes=(1, 0)).reshape(3, -1).sum(1) for k in (0, 1))
+        return sum(
+            np.tensordot(self.v[k].T, self.m[k].astype(np.int64), axes=(1, 0))
+            .reshape(3, -1)
+            .sum(1)
+            for k in (0, 1)
+        )
 
 
 def island(field):
@@ -132,27 +172,39 @@ def main():
     ap.add_argument("--splash", default="all")
     a = ap.parse_args()
     g = LG(a.n, a.T, swap2=a.swap2)
-    g.smask = {'all': np.ones(14, bool), 'hex': np.arange(14) < 8, 'square': np.arange(14) >= 8}[a.splash]
+    g.smask = {
+        "all": np.ones(14, bool),
+        "hex": np.arange(14) < 8,
+        "square": np.arange(14) >= 8,
+    }[a.splash]
     if a.swap2:
         print(f"  unique-partner collision classes per sublattice: {g.tables()}")
     E = int(a.fill * 2 * a.n**3)
     start(g, a.start, E, np.random.default_rng(5))
     E0, P0 = g.energy(), g.momentum()
     t0 = time.time()
-    print(f"lattice gas n {a.n}, energy {E0} above floor ({E0 / (2 * a.n**3):.2f} per site), splash {a.splash} at {max(a.T, int(g.smask.sum()))}, start {a.start}", flush=True)
+    print(
+        f"lattice gas n {a.n}, energy {E0} above floor ({E0 / (2 * a.n**3):.2f} per site), splash {a.splash} at {max(a.T, int(g.smask.sum()))}, start {a.start}",
+        flush=True,
+    )
     acc = []
     for s in range(1, a.steps + 1):
         st, sp = g.step()
         acc.append((st, sp))
         if s % (a.steps // 8) == 0:
-            w = np.array(acc[-(a.steps // 8):])
+            w = np.array(acc[-(a.steps // 8) :])
             mov = sum(int(g.m[k].sum()) for k in (0, 1))
             rest = np.concatenate([(g.r[k] - g.floor).ravel() for k in (0, 1)])
             v, ac = island(g.r[0].astype(float) + g.m[0].sum(0))
-            print(f"  t {s}: moving {mov / E0:.3f} of energy, stops/step {w[:, 0].mean():.1f}, splashes/step {w[:, 1].mean():.2f}, "
-                  f"swaps/step {getattr(g, 'swaps', 0) / s:.1f}, rest excess mean {rest.mean():.2f} max {rest.max()}, fill autocorr lag 1-3 {ac[0]:+.2f} {ac[1]:+.2f} {ac[2]:+.2f} | "
-                  f"{time.time() - t0:.0f}s", flush=True)
-    print(f"  conserved: energy {g.energy() == E0}, momentum {(g.momentum() == P0).all()}")
+            print(
+                f"  t {s}: moving {mov / E0:.3f} of energy, stops/step {w[:, 0].mean():.1f}, splashes/step {w[:, 1].mean():.2f}, "
+                f"swaps/step {getattr(g, 'swaps', 0) / s:.1f}, rest excess mean {rest.mean():.2f} max {rest.max()}, fill autocorr lag 1-3 {ac[0]:+.2f} {ac[1]:+.2f} {ac[2]:+.2f} | "
+                f"{time.time() - t0:.0f}s",
+                flush=True,
+            )
+    print(
+        f"  conserved: energy {g.energy() == E0}, momentum {(g.momentum() == P0).all()}"
+    )
 
 
 if __name__ == "__main__":

@@ -6,7 +6,12 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import maximum_bipartite_matching
 
 HEX = [np.array(d) for d in itertools.product((-1, 1), repeat=3)]
-COLS = {"A": np.array((1, 1, 1)), "B": np.array((1, 1, -1)), "C": np.array((1, -1, 1)), "D": np.array((-1, 1, 1))}
+COLS = {
+    "A": np.array((1, 1, 1)),
+    "B": np.array((1, 1, -1)),
+    "C": np.array((1, -1, 1)),
+    "D": np.array((-1, 1, 1)),
+}
 
 
 def build(n, w, domains, axis):
@@ -56,8 +61,14 @@ def build(n, w, domains, axis):
         if j >= 0:
             d = tuple(((np.array(fo[j]) - np.array(fe[i]) + n) % s - n))
             orient[d] = orient.get(d, 0) + 1
-    return dict(cells=2 * len(ev), conflicts=len(bad_odd), free_even=len(fe), free_odd=len(fo),
-                holes=len(fe) - matched + len(fo) - matched, wall_pair_orientations=orient)
+    return dict(
+        cells=2 * len(ev),
+        conflicts=len(bad_odd),
+        free_even=len(fe),
+        free_odd=len(fo),
+        holes=len(fe) - matched + len(fo) - matched,
+        wall_pair_orientations=orient,
+    )
 
 
 def main():
@@ -68,7 +79,10 @@ def main():
         for axis in (0, 2):
             for w in (0, 1, 2):
                 r = build(args.n, w, domains, axis)
-                print(f"domains {domains} wall normal {'xyz'[axis]} free width {w}: {r}", flush=True)
+                print(
+                    f"domains {domains} wall normal {'xyz'[axis]} free width {w}: {r}",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

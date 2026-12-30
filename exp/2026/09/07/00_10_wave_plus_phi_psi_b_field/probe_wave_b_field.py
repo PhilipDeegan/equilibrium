@@ -80,7 +80,14 @@ def symplectic_step_baseline(lat, dt, valid, safe_nb):
 
 def run(c2, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     v_phase = p["wavelength"] / p["T"]
 
     dt = lat.stable_dt()
@@ -104,7 +111,11 @@ def run(c2, label):
         vals_dense = circ_D_dense(lat.phi, triples, lat.N)
         psi_new = psi_dense - dt * vals_dense
         extra = scatter_DT_dense(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * c2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * c2 * extra,
+            psi_new,
+        )
 
         if step % LOG_EVERY == 0 or step == N_STEPS - 1:
             B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
@@ -112,12 +123,20 @@ def run(c2, label):
             Bmag2 = np.sum(B[valid_rows] ** 2, axis=1)
             pos_v = lat.pos[valid_rows]
             Bsum = float(np.sum(Bmag2))
-            B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+            B_centroid_z = (
+                float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum)
+                if Bsum > 0
+                else float("nan")
+            )
             B_rms = float(np.sqrt(np.mean(Bmag2)))
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             t_phys = (step + 1) * dt
             trace.append((t_phys, B_rms, B_centroid_z, u_centroid_z))
@@ -136,7 +155,9 @@ def run(c2, label):
 def main():
     for c2, label in ((0.0, "c2=0_baseline"), (1e-3, "c2=1e-3_test")):
         trace = run(c2, label)
-        np.save(f"exp/2026/09/07/00_10_wave_plus_phi_psi_b_field/trace_{label}.npy", trace)
+        np.save(
+            f"exp/2026/09/07/00_10_wave_plus_phi_psi_b_field/trace_{label}.npy", trace
+        )
     print("done", flush=True)
 
 

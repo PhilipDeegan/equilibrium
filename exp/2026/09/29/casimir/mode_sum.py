@@ -24,7 +24,9 @@ k = np.arange(nxy) * dk - np.pi / a + dk / 2
 Kx, Ky = np.meshgrid(k, k, indexing="ij")
 Kx, Ky = Kx.ravel(), Ky.ravel()
 
-D0 = 8 * W_HEX**2 + 2 * W_SQ**2 + W_SQ**2 * (4 - 2 * np.cos(a * Kx) - 2 * np.cos(a * Ky))
+D0 = (
+    8 * W_HEX**2 + 2 * W_SQ**2 + W_SQ**2 * (4 - 2 * np.cos(a * Kx) - 2 * np.cos(a * Ky))
+)
 t1 = 4 * W_HEX**2 * np.cos(h * Kx) * np.cos(h * Ky)
 t2 = W_SQ**2 * np.ones_like(Kx)
 
@@ -51,7 +53,9 @@ alpha, beta, gamma = coef[:3]
 delta = coef[3] if len(coef) > 3 else 0.0
 gamma_th = -np.pi**2 * c / (1440 * h**3)
 print(f"powers={pw} Ns={list(Ns)}")
-print(f"nxy={nxy} c={c:.4f}  gamma={gamma:.6e}  theory={gamma_th:.6e}  ratio={gamma/gamma_th:.4f}")
+print(
+    f"nxy={nxy} c={c:.4f}  gamma={gamma:.6e}  theory={gamma_th:.6e}  ratio={gamma/gamma_th:.4f}"
+)
 print(f"alpha={alpha:.6f} beta={beta:.6f} delta={delta:.4e}")
 res = E - A @ coef
 print("fit residual / gamma/N^3:", np.round(res / (gamma / Ns**3), 4))

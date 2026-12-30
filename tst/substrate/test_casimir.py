@@ -61,7 +61,9 @@ class TestPlateEnergy(unittest.TestCase):
         a, h = 1.0, 0.5
         rng = np.random.default_rng(1)
         Kx, Ky, Kz = rng.uniform(-np.pi, np.pi, size=(3, 50))
-        D0 = 8 * W_HEX**2 + 2 * W_SQ**2 + W_SQ**2 * (4 - 2 * np.cos(Kx) - 2 * np.cos(Ky))
+        D0 = (
+            8 * W_HEX**2 + 2 * W_SQ**2 + W_SQ**2 * (4 - 2 * np.cos(Kx) - 2 * np.cos(Ky))
+        )
         t1 = 4 * W_HEX**2 * np.cos(h * Kx) * np.cos(h * Ky)
         w2 = D0 - 2 * t1 * np.cos(h * Kz) - 2 * W_SQ**2 * np.cos(2 * h * Kz)
         np.testing.assert_allclose(np.sqrt(w2), _dispersion(Kx, Ky, Kz, a), rtol=1e-12)

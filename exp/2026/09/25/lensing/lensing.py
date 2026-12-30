@@ -18,6 +18,7 @@ eikonal Delta T = (1/c0) int_{x0}^{X1} (n - 1) dx. Deflection alpha = c0 dT/db
 (sign: delay larger near axis -> ray bends toward the lens).
 GR asymptote for a point lens: alpha = 4 mu / b; here softened 4 mu b/(b^2+a^2).
 """
+
 import argparse
 import time
 
@@ -27,7 +28,9 @@ from scipy.integrate import quad
 from equilibrium import lattice as _lat
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 p = argparse.ArgumentParser()
 p.add_argument("--mu", type=float, default=0.3)
@@ -37,7 +40,9 @@ p.add_argument("--Lt", type=float, default=60.0)
 p.add_argument("--x0", type=float, default=-40.0)
 p.add_argument("--X1", type=float, default=35.0)
 p.add_argument("--w", type=float, default=3.0)
-p.add_argument("--lam0", type=float, default=0.0, help="carrier wavelength (0 = bare gaussian)")
+p.add_argument(
+    "--lam0", type=float, default=0.0, help="carrier wavelength (0 = bare gaussian)"
+)
 p.add_argument("--threads", type=int, default=8)
 p.add_argument("--arms", default="base,T,GR,N")
 args = p.parse_args()
@@ -59,10 +64,16 @@ def build(arm):
     x = ac.pos
     dt = C.stable_dt(ac)
     k0 = 2 * np.pi / args.lam0 if args.lam0 > 0 else 0.0
-    f = lambda s: np.exp(-0.5 * ((s - args.x0) / args.w) ** 2) * np.cos(k0 * (s - args.x0))
+    f = lambda s: np.exp(-0.5 * ((s - args.x0) / args.w) ** 2) * np.cos(
+        k0 * (s - args.x0)
+    )
     C.seed(ac, *C.plane_wave([1, 0, 0], f), dt=dt)
     s = np.max(np.abs(x) / (0.5 * np.array([args.Lx, args.Lt, args.Lt])), axis=1)
-    cl.set_bc(ct.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=0.02, r_all=s, r_inner=0.85))
+    cl.set_bc(
+        ct.BoundaryCondition.quadratic_sponge(
+            target=0.0, damp_max=0.02, r_all=s, r_inner=0.85
+        )
+    )
     eps = eps_fn(np.linalg.norm(C.face_midpoints(ac), axis=2))
     z, up = 0 * eps, eps / (1.0 - eps)
     dsig, dn = {"base": (z, z), "T": (-eps, z), "GR": (-eps, up), "N": (up, up)}[arm]
@@ -92,8 +103,17 @@ def run(arm):
 
 
 def delay_ref(arm, b):
-    n_of = {"T": lambda e: 1 / (1 - e), "GR": lambda e: 1 / (1 - e) ** 2, "N": lambda e: 1.0 + 0 * e}[arm]
-    return quad(lambda xx: n_of(eps_fn(np.hypot(xx, b))) - 1.0, args.x0, args.X1, limit=200)[0] / c0
+    n_of = {
+        "T": lambda e: 1 / (1 - e),
+        "GR": lambda e: 1 / (1 - e) ** 2,
+        "N": lambda e: 1.0 + 0 * e,
+    }[arm]
+    return (
+        quad(
+            lambda xx: n_of(eps_fn(np.hypot(xx, b))) - 1.0, args.x0, args.X1, limit=200
+        )[0]
+        / c0
+    )
 
 
 arms = args.arms.split(",")
@@ -108,7 +128,9 @@ for a in arms:
     if a == "base":
         continue
     dT = res[a][1] - tb
-    prof = np.array([dT[(b >= lo) & (b < hi)].mean() for lo, hi in zip(edges[:-1], edges[1:])])
+    prof = np.array(
+        [dT[(b >= lo) & (b < hi)].mean() for lo, hi in zip(edges[:-1], edges[1:])]
+    )
     ref = np.array([delay_ref(a, bb) for bb in bc])
     out[a], out[a + "_ref"] = prof, ref
     m = bc > 2 * args.a
@@ -117,8 +139,14 @@ for a in arms:
     alpha_gr = 4 * args.mu * bc / (bc**2 + args.a**2)
     rel = prof[m] - prof[m][-1]
     rel_ref = ref[m] - ref[m][-1]
-    k = float(np.dot(rel, rel_ref) / max(np.dot(rel_ref, rel_ref), 1e-300)) if a != "N" else float("nan")
-    print(f"{a:>3}: dT(b~0)={prof[0]:+.4f} (ref {ref[0]:+.4f})  shape fit dT/ref = {k:.3f}")
+    k = (
+        float(np.dot(rel, rel_ref) / max(np.dot(rel_ref, rel_ref), 1e-300))
+        if a != "N"
+        else float("nan")
+    )
+    print(
+        f"{a:>3}: dT(b~0)={prof[0]:+.4f} (ref {ref[0]:+.4f})  shape fit dT/ref = {k:.3f}"
+    )
     print("     b     : " + " ".join(f"{v:6.1f}" for v in bc[m][::2]))
     print("     alpha : " + " ".join(f"{v:+6.3f}" for v in alpha[m][::2]))
     print("     ref   : " + " ".join(f"{v:+6.3f}" for v in alpha_ref[m][::2]))

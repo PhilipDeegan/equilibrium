@@ -63,7 +63,9 @@ def u_field(lat, axis, K, amplitude, envelope_sigma, z0, centre=None):
     return amplitude * env * np.cos(pos[:, axis] * K)
 
 
-def companion_phi(lat, offsets, w, axis, K, amplitude, envelope_sigma, z0, omega, centre=None):
+def companion_phi(
+    lat, offsets, w, axis, K, amplitude, envelope_sigma, z0, omega, centre=None
+):
     theta = offsets[:, axis] * K
     pos = lat.pos if centre is None else lat.pos - centre
     phi = np.zeros_like(lat.phi)
@@ -75,12 +77,33 @@ def companion_phi(lat, offsets, w, axis, K, amplitude, envelope_sigma, z0, omega
     return phi
 
 
-def seed_traveling_wave(lat, axis, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=0.0, centre=None):
+def seed_traveling_wave(
+    lat,
+    axis,
+    amplitude=1.0,
+    n_cells_per_wavelength=8,
+    envelope_wavelengths=4.0,
+    z0=0.0,
+    centre=None,
+):
     """Seeds lat.u/lat.phi with a validated traveling wave packet centred at
     z0 (along `axis`, optionally offset by `centre` for an off-axis launch).
     Returns the wave_params dict (wavelength/K/omega/T/...) for the caller's
     own step-count/measurement bookkeeping."""
     p = wave_params(lat, axis, n_cells_per_wavelength, envelope_wavelengths)
-    lat.u = u_field(lat, axis, p["K"], amplitude, p["envelope_sigma"], z0, centre=centre)
-    lat.phi = companion_phi(lat, p["offsets"], p["w"], axis, p["K"], amplitude, p["envelope_sigma"], z0, p["omega"], centre=centre)
+    lat.u = u_field(
+        lat, axis, p["K"], amplitude, p["envelope_sigma"], z0, centre=centre
+    )
+    lat.phi = companion_phi(
+        lat,
+        p["offsets"],
+        p["w"],
+        axis,
+        p["K"],
+        amplitude,
+        p["envelope_sigma"],
+        z0,
+        p["omega"],
+        centre=centre,
+    )
     return p

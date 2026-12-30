@@ -42,7 +42,9 @@ N_STEPS = 20000
 REPORT = 1000
 N_THREADS = 8
 MIDPLANE_HALF_WIDTH = 1.0
-DATA_OUT = "exp/2026/09/05/17_44_directional_current_ampere/directional_current_state.npz"
+DATA_OUT = (
+    "exp/2026/09/05/17_44_directional_current_ampere/directional_current_state.npz"
+)
 
 
 def build(lat):
@@ -70,8 +72,8 @@ def crossing_current(lat, rho_max=None):
     safe_nb = np.where(valid, nb, 0)
     nbr_z = pos[safe_nb, 2]
     z_i = pos[:, 2, None].repeat(14, axis=1)
-    crossing = valid & near[:, None] & (
-        ((z_i < 0) & (nbr_z > 0)) | ((z_i > 0) & (nbr_z < 0))
+    crossing = (
+        valid & near[:, None] & (((z_i < 0) & (nbr_z > 0)) | ((z_i > 0) & (nbr_z < 0)))
     )
     sign = np.where(z_i < 0, 1.0, -1.0)
     W = np.where(np.arange(14) < 8, 3.0, 1.0)
@@ -80,12 +82,17 @@ def crossing_current(lat, rho_max=None):
 
 def run():
     lat = DampedLattice.cylinder(
-        radius_cells=R_PERP, half_length_cells=HALF_L, axis=2,
-        sponge_fraction=0.15, damp_max=0.003,
+        radius_cells=R_PERP,
+        half_length_cells=HALF_L,
+        axis=2,
+        sponge_fraction=0.15,
+        damp_max=0.003,
     )
     ia, ib = build(lat)
     dt = lat.stable_dt()
-    print(f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True)
+    print(
+        f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True
+    )
 
     for step in range(N_STEPS + 1):
         if step % REPORT == 0:
@@ -96,8 +103,16 @@ def run():
 
     np.savez(
         DATA_OUT,
-        pos=lat.pos, phi=lat.phi, u=lat.u, lam=lat.lam,
-        ia=ia, ib=ib, R_PERP=R_PERP, HALF_L=HALF_L, Z_SRC=Z_SRC, U0=U0,
+        pos=lat.pos,
+        phi=lat.phi,
+        u=lat.u,
+        lam=lat.lam,
+        ia=ia,
+        ib=ib,
+        R_PERP=R_PERP,
+        HALF_L=HALF_L,
+        Z_SRC=Z_SRC,
+        U0=U0,
         n_steps=N_STEPS,
     )
     print(f"state saved -> {DATA_OUT}", flush=True)
@@ -127,19 +142,25 @@ def analyze(lat, ia, ib):
     print(f"near-plane cells: {int(near_plane.sum())}")
 
     print(f"\nnear z=0 plane, whole measured band (rho in (0.5, {0.75*R_PERP:.1f})):")
-    print(f"  B_azimuthal rms={np.sqrt(np.mean(b_azimuthal[near_plane]**2)):.6e}  "
-          f"B_radial(perp) rms={np.sqrt(np.mean(b_radial_perp[near_plane]**2)):.6e}  "
-          f"B_z rms={np.sqrt(np.mean(b_z[near_plane]**2)):.6e}")
+    print(
+        f"  B_azimuthal rms={np.sqrt(np.mean(b_azimuthal[near_plane]**2)):.6e}  "
+        f"B_radial(perp) rms={np.sqrt(np.mean(b_radial_perp[near_plane]**2)):.6e}  "
+        f"B_z rms={np.sqrt(np.mean(b_z[near_plane]**2)):.6e}"
+    )
 
     I_total = crossing_current(lat)
     print(f"\nI crossing full z=0 plane: {I_total:+.6e}")
 
     edges = np.linspace(1.0, 0.75 * R_PERP, 8)
-    print(f"\nAmpere's-law check: B_azimuthal(rho) vs I_enc(rho)/(2*pi*rho), "
-          f"expect a constant ratio ~ hop_sq_factor={hop_sq_factor:.4f} "
-          f"(same calibration as the static wire/loop tests):")
-    print(f"  {'rho_lo':>8} {'rho_hi':>8} {'I_enc':>12} {'B_phi_meas':>12} "
-          f"{'B_phi_target':>12} {'ratio':>10}")
+    print(
+        f"\nAmpere's-law check: B_azimuthal(rho) vs I_enc(rho)/(2*pi*rho), "
+        f"expect a constant ratio ~ hop_sq_factor={hop_sq_factor:.4f} "
+        f"(same calibration as the static wire/loop tests):"
+    )
+    print(
+        f"  {'rho_lo':>8} {'rho_hi':>8} {'I_enc':>12} {'B_phi_meas':>12} "
+        f"{'B_phi_target':>12} {'ratio':>10}"
+    )
     ratios = []
     for lo, hi in zip(edges[:-1], edges[1:]):
         in_bin = near_plane & (rho >= lo) & (rho < hi)
@@ -151,13 +172,17 @@ def analyze(lat, ia, ib):
         b_phi_meas = float(np.mean(b_azimuthal[in_bin]))
         ratio = b_phi_meas / b_phi_target if abs(b_phi_target) > 1e-12 else float("nan")
         ratios.append(ratio)
-        print(f"  {lo:8.2f} {hi:8.2f} {I_enc:12.4e} {b_phi_meas:12.4e} "
-              f"{b_phi_target:12.4e} {ratio:10.4f}")
+        print(
+            f"  {lo:8.2f} {hi:8.2f} {I_enc:12.4e} {b_phi_meas:12.4e} "
+            f"{b_phi_target:12.4e} {ratio:10.4f}"
+        )
 
     ratios = np.array([r for r in ratios if np.isfinite(r)])
     if len(ratios):
-        print(f"\nratio mean={ratios.mean():.4f}  std={ratios.std():.4f}  "
-              f"(hop_sq_factor={hop_sq_factor:.4f})")
+        print(
+            f"\nratio mean={ratios.mean():.4f}  std={ratios.std():.4f}  "
+            f"(hop_sq_factor={hop_sq_factor:.4f})"
+        )
     else:
         print("\nno valid bins to summarize")
 

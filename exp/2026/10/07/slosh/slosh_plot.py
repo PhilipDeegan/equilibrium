@@ -1,5 +1,6 @@
 """D_in(t), rho_mid(t), Et_in(t) series + zero-padded spectrum of D_in (t >= t_min, detrended); marks the box sound
 modes side / (|n| c_s), n = (1,0,0), (1,1,0), (1,1,1), (2,0,0)."""
+
 import argparse
 from pathlib import Path
 
@@ -19,7 +20,9 @@ p.add_argument("--m", type=float, default=0.8)
 p.add_argument("--out", default="slosh_spectrum.png")
 args = p.parse_args()
 n = np.sqrt(1 - args.m**2)
-fig, ax = plt.subplots(len(args.run), 2, figsize=(15, 3.6 * len(args.run)), squeeze=False)
+fig, ax = plt.subplots(
+    len(args.run), 2, figsize=(15, 3.6 * len(args.run)), squeeze=False
+)
 for r, (run, P) in enumerate(zip(args.run, args.P)):
     L = load(run)  # run dir or slosh_*.log (slosh_io.py)
     g = L["g"]
@@ -43,16 +46,26 @@ for r, (run, P) in enumerate(zip(args.run, args.P)):
         b.text(nn * cs / side * 1e3, 0.95, lbl, color="r", fontsize=8)
     b.set_xlim(0, 3)
     b.set_xlabel("frequency (1 / 1000 ticks)")
-    b.set_title("D_in spectrum (zero-padded x16), red: box sound modes side / (|n| c_s)")
+    b.set_title(
+        "D_in spectrum (zero-padded x16), red: box sound modes side / (|n| c_s)"
+    )
     j = np.argsort(F[1:])[::-1] + 1
     pk = []
     for i in j:
-        if all(abs(i - q) > 16 for q in pk) and 0 < i < len(F) - 1 and F[i] >= F[i - 1] and F[i] >= F[i + 1]:
+        if (
+            all(abs(i - q) > 16 for q in pk)
+            and 0 < i < len(F) - 1
+            and F[i] >= F[i - 1]
+            and F[i] >= F[i + 1]
+        ):
             pk.append(i)
         if len(pk) == 3:
             break
-    print(f"P {P} side {side:.1f} c_s {cs:.4f}: modes 100 {side / cs:.0f} 110 {side / cs / np.sqrt(2):.0f} 111 "
-          f"{side / cs / np.sqrt(3):.0f} 200 {side / cs / 2:.0f}; D_in peaks " + ", ".join(f"{1 / f[i]:.0f} ({F[i] / F[pk[0]]:.2f})" for i in pk)
-          + f"; D_in sd {v.std():.0f} of {D[ok].mean():.0f}; Et_in {Et[tE >= args.t_min].mean():.1f} sd {Et[tE >= args.t_min].std():.2f}")
+    print(
+        f"P {P} side {side:.1f} c_s {cs:.4f}: modes 100 {side / cs:.0f} 110 {side / cs / np.sqrt(2):.0f} 111 "
+        f"{side / cs / np.sqrt(3):.0f} 200 {side / cs / 2:.0f}; D_in peaks "
+        + ", ".join(f"{1 / f[i]:.0f} ({F[i] / F[pk[0]]:.2f})" for i in pk)
+        + f"; D_in sd {v.std():.0f} of {D[ok].mean():.0f}; Et_in {Et[tE >= args.t_min].mean():.1f} sd {Et[tE >= args.t_min].std():.2f}"
+    )
 fig.tight_layout()
 fig.savefig(args.out, dpi=80)

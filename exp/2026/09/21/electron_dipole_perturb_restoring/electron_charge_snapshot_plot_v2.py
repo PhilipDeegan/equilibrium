@@ -64,8 +64,15 @@ def run_config(alat, cl, name, deficit, dt, slice_mask):
     else:
         lam_target = {"dipole_lam0": 0.0, "dipole_lam1": 1.0, "dipole_lam2": 2.0}[name]
         init_electron_dipole_ic_vecpot(
-            cl, R_sph=1.0, scale=ELECTRON_SCALE, B0=1.0, lam_target=lam_target, u_bg=0.0,
-            amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+            cl,
+            R_sph=1.0,
+            scale=ELECTRON_SCALE,
+            B0=1.0,
+            lam_target=lam_target,
+            u_bg=0.0,
+            amplitude=1.0,
+            div_clean=True,
+            clean_rtol=1e-8,
         )
         phi0 = np.array(cl.leaf_phi)
         lam0 = np.array(cl.leaf_lam)
@@ -97,7 +104,10 @@ def main():
 
     slice_mask = (np.abs(pos[:, 1]) < SLICE_HALF_WIDTH) & (r_from_center < PLOT_R)
     x_s, z_s = pos[slice_mask, 0], pos[slice_mask, 2]
-    print(f"N={cl.n_leaves}  slice cells={int(slice_mask.sum())}  t_final={N_STEPS*dt:.2f}", flush=True)
+    print(
+        f"N={cl.n_leaves}  slice cells={int(slice_mask.sum())}  t_final={N_STEPS*dt:.2f}",
+        flush=True,
+    )
 
     fig, axes = plt.subplots(2, 2, figsize=(12, 11))
     out = {"x": x_s, "z": z_s}
@@ -109,7 +119,9 @@ def main():
 
         ax = axes[0, col]
         vmax0 = max(np.abs(u_start).max(), 1e-12)
-        sc = ax.scatter(x_s, z_s, c=u_start, cmap="RdBu_r", vmin=-vmax0, vmax=vmax0, s=5)
+        sc = ax.scatter(
+            x_s, z_s, c=u_start, cmap="RdBu_r", vmin=-vmax0, vmax=vmax0, s=5
+        )
         ax.set_title(f"{name}: u at t=0")
         ax.set_aspect("equal")
         plt.colorbar(sc, ax=ax, label="u")
@@ -121,7 +133,9 @@ def main():
         # wavefront vs strong near-source signal) is in the log regime.
         norm = SymLogNorm(linthresh=max(vmax1 * 1e-3, 1e-15), vmin=-vmax1, vmax=vmax1)
         sc = ax.scatter(x_s, z_s, c=du, cmap="RdBu_r", norm=norm, s=5)
-        ax.set_title(f"{name}: delta_u = u(t={N_STEPS*dt:.2f}) - u(t=0)\n(symlog scale, max|du|={vmax1:.2e})")
+        ax.set_title(
+            f"{name}: delta_u = u(t={N_STEPS*dt:.2f}) - u(t=0)\n(symlog scale, max|du|={vmax1:.2e})"
+        )
         ax.set_aspect("equal")
         plt.colorbar(sc, ax=ax, label="delta_u (symlog)")
 
@@ -130,9 +144,14 @@ def main():
         f"deficit_amp={DEFICIT_AMP}, deficit_width={width:.1f}"
     )
     fig.tight_layout()
-    out_path = "exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_diff.png"
+    out_path = (
+        "exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_diff.png"
+    )
     fig.savefig(out_path, dpi=130)
-    np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_slices.npz", **out)
+    np.savez(
+        "exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_slices.npz",
+        **out,
+    )
     print(f"saved {out_path} and slice data", flush=True)
 
 

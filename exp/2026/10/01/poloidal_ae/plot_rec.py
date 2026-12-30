@@ -15,7 +15,9 @@ for k, fn in enumerate(sorted(here.glob("coil_*_rec.npz"))):
     r, tc = d["rec"], d["rec"][:, 0] / float(d["crossing"])
     lab = fn.name.split("_R")[0]
     for j, (col, s) in enumerate(((2, "E_tube"), (3, "E_struct"), (1, "E_domain"))):
-        ax[0].semilogy(tc, r[:, col], color=f"C{k}", ls=["-", "--", ":"][j], label=f"{lab} {s}")
+        ax[0].semilogy(
+            tc, r[:, col], color=f"C{k}", ls=["-", "--", ":"][j], label=f"{lab} {s}"
+        )
     ax[1].plot(tc, r[:, 7], color=f"C{k}", label=f"{lab} a_psi")
     if "p0" not in lab:
         ax[1].plot(tc, r[:, 8], color=f"C{k}", ls="--", label=f"{lab} a_theta")

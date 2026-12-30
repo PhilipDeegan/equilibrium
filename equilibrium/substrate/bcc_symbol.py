@@ -18,7 +18,10 @@ import numpy as np
 S3 = np.sqrt(3.0)
 H = S3 / 2  # hex distance
 HEX = [np.array(v) * 0.5 for v in itertools.product((1, -1), repeat=3)]
-SQ = [np.array(v, float) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+SQ = [
+    np.array(v, float)
+    for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+]
 STAR0 = 0.5
 
 
@@ -29,8 +32,13 @@ def _key(v):
 OWNED = [v for v in HEX + SQ if _key(v) > _key(-v)]
 _OIDX = {_key(v): i for i, v in enumerate(OWNED)}
 IS_HEX = np.array([abs(abs(v[0]) - 0.5) < 1e-9 for v in OWNED])
-TRIS = [(eh, es) for es in OWNED if abs(abs(es).max() - 1) < 1e-9 for eh in HEX
-        if any(np.allclose(es - eh, x) for x in HEX)]
+TRIS = [
+    (eh, es)
+    for es in OWNED
+    if abs(abs(es).max() - 1) < 1e-9
+    for eh in HEX
+    if any(np.allclose(es - eh, x) for x in HEX)
+]
 assert len(TRIS) == 12
 
 
@@ -59,7 +67,12 @@ def d0(k):
 
 def d1(k):
     z = np.zeros(3)
-    return np.array([_edge_row(z, eh, k) + _edge_row(eh, es - eh, k) + _edge_row(es, -es, k) for eh, es in TRIS])
+    return np.array(
+        [
+            _edge_row(z, eh, k) + _edge_row(eh, es - eh, k) + _edge_row(es, -es, k)
+            for eh, es in TRIS
+        ]
+    )
 
 
 def w2_u(k, r):
@@ -67,7 +80,9 @@ def w2_u(k, r):
 
 
 def spectrum_T(k, r):
-    D1 = d1(k) / np.sqrt(star1(r))[None, :]  # similar Hermitian form *1^-1/2 d1^H d1 *1^-1/2
+    D1 = (
+        d1(k) / np.sqrt(star1(r))[None, :]
+    )  # similar Hermitian form *1^-1/2 d1^H d1 *1^-1/2
     return np.linalg.eigvalsh(D1.conj().T @ D1)
 
 

@@ -8,6 +8,7 @@ Release: reconnect the two passes there. Parallel strands a0 -> a1, b0 -> b1 (sa
 b0 -> a1; the change is the closed bow-tie a1 -> a0 -> b1 -> b0 -> a1, imprinted as psi *= exp(i q Omega_bowtie / 2)
 (Omega mod 4 pi -> continuous for |q| = 1) and the amplitude zeroed on the two new bridges by d / sqrt(d^2 + xi^2);
 the old cores on the cancelled chords are left for the walk to fill."""
+
 import numpy as np
 
 from equilibrium.substrate.walk import solid_angle, to_complex, to_real
@@ -21,7 +22,7 @@ def ring(tree, rho, rc, zc, rad, th):
     R = rc + rad * np.cos(PH)
     X = np.stack([R * np.cos(th), R * np.sin(th), zc + rad * np.sin(PH)], 1)
     d, i = tree.query(X, k=8)
-    wt = 1 / np.maximum(d, 1e-6)**2
+    wt = 1 / np.maximum(d, 1e-6) ** 2
     return np.sum(wt * rho[i], 1) / wt.sum(1), X
 
 
@@ -45,7 +46,14 @@ def scan(tree, rho, rc, zc, rad, nth=64):
     for th in np.linspace(0, 2 * np.pi, nth, endpoint=False):
         prof, _ = ring(tree, rho, rc, zc, rad, th)
         lo, rg = passes(prof)
-        out.append((th, len(lo), rg.min() if len(rg) else np.nan, int(np.argmin(rg)) if len(rg) else -1))
+        out.append(
+            (
+                th,
+                len(lo),
+                rg.min() if len(rg) else np.nan,
+                int(np.argmin(rg)) if len(rg) else -1,
+            )
+        )
     return np.array(out)
 
 

@@ -24,7 +24,11 @@ p.add_argument("--s", type=float, default=2.0)
 p.add_argument("--T", type=float, default=20.0)
 p.add_argument("--kappa", type=float, default=1.0)
 p.add_argument("--rule", choices=["step", "cartan"], default="cartan")
-p.add_argument("--settle", action="store_true", help="u_bg = kappa psi balancing the gradient part of the transport")
+p.add_argument(
+    "--settle",
+    action="store_true",
+    help="u_bg = kappa psi balancing the gradient part of the transport",
+)
 p.add_argument("--threads", type=int, default=4)
 p.add_argument("--out", default="")
 args = p.parse_args()
@@ -32,16 +36,31 @@ args = p.parse_args()
 t0 = time.time()
 ac = C.anchor_cluster(args.R, 1.0, n_threads=args.threads)
 pos = ac.pos
-bg_phi = C.project_div_free(ac, C.sample_A(ac, lambda x: 0.5 * args.B * np.stack([-x[:, 1], x[:, 0], 0 * x[:, 0]], 1)))
+bg_phi = C.project_div_free(
+    ac,
+    C.sample_A(
+        ac, lambda x: 0.5 * args.B * np.stack([-x[:, 1], x[:, 0], 0 * x[:, 0]], 1)
+    ),
+)
 u_bg = np.zeros(ac.N)
 if args.settle and args.rule == "cartan":
-    u_bg = args.kappa * C.project_div_free(ac, ac.cartan_transport(bg_phi), return_psi=True)[1]
+    u_bg = (
+        args.kappa
+        * C.project_div_free(ac, ac.cartan_transport(bg_phi), return_psi=True)[1]
+    )
 pulse_u = args.amp * np.exp(-np.sum(pos**2, 1) / (2 * args.s**2))
 dt = C.stable_dt(ac)
 n = int(round(args.T / dt))
-probes = {k: int(np.argmin(np.sum((pos - np.array(v)) ** 2, 1))) for k, v in
-          dict(px=(12, 0, 0), py=(0, 12, 0), mx=(-12, 0, 0), pz=(0, 0, 12)).items()}
-print(f"N {ac.N} dt {dt:.4f} steps {n} rule {args.rule} B {args.B} kappa {args.kappa} setup {time.time() - t0:.1f}s", flush=True)
+probes = {
+    k: int(np.argmin(np.sum((pos - np.array(v)) ** 2, 1)))
+    for k, v in dict(
+        px=(12, 0, 0), py=(0, 12, 0), mx=(-12, 0, 0), pz=(0, 0, 12)
+    ).items()
+}
+print(
+    f"N {ac.N} dt {dt:.4f} steps {n} rule {args.rule} B {args.B} kappa {args.kappa} setup {time.time() - t0:.1f}s",
+    flush=True,
+)
 
 
 def run(u0, phi0):
@@ -71,16 +90,35 @@ def curl_share(ph):
 
 
 nu, npf = np.linalg.norm(u0_), np.linalg.norm(p0_)
-print(f"||resp-bare||/||bare||: u {np.linalg.norm(ur - u0_) / nu:.3e}  phi {np.linalg.norm(pr - p0_) / npf:.3e}")
-print(f"circulation share of face content: response {curl_share(pr):.3e}  bare {curl_share(p0_):.3e}")
-print(f"bg drift: ||bg_phi(T) - bg_phi(0)||/||bg_phi|| {np.linalg.norm(pb - bg_phi) / np.linalg.norm(bg_phi):.3e}  "
-      f"max|u_bg(T) - u_bg(0)| {np.abs(ub - u_bg).max():.3e}")
+print(
+    f"||resp-bare||/||bare||: u {np.linalg.norm(ur - u0_) / nu:.3e}  phi {np.linalg.norm(pr - p0_) / npf:.3e}"
+)
+print(
+    f"circulation share of face content: response {curl_share(pr):.3e}  bare {curl_share(p0_):.3e}"
+)
+print(
+    f"bg drift: ||bg_phi(T) - bg_phi(0)||/||bg_phi|| {np.linalg.norm(pb - bg_phi) / np.linalg.norm(bg_phi):.3e}  "
+    f"max|u_bg(T) - u_bg(0)| {np.abs(ub - u_bg).max():.3e}"
+)
 t = np.arange(1, n + 1) * dt
 for k, (name, _) in enumerate(probes.items()):
     a, b = trr[:, k], tr0[:, k]
     ia, ib = np.argmax(np.abs(a)), np.argmax(np.abs(b))
-    print(f"  {name}: peak resp {a[ia]:+.4e} at t {t[ia]:.2f}   bare {b[ib]:+.4e} at t {t[ib]:.2f}   "
-          f"max|resp-bare| / peak {np.abs(a - b).max() / np.abs(b).max():.3e}")
+    print(
+        f"  {name}: peak resp {a[ia]:+.4e} at t {t[ia]:.2f}   bare {b[ib]:+.4e} at t {t[ib]:.2f}   "
+        f"max|resp-bare| / peak {np.abs(a - b).max() / np.abs(b).max():.3e}"
+    )
 if args.out:
-    np.savez(args.out, t=t, trr=trr, tr0=tr0, ur=ur, pr=pr, u0=u0_, p0=p0_, pos=pos, args=str(vars(args)))
+    np.savez(
+        args.out,
+        t=t,
+        trr=trr,
+        tr0=tr0,
+        ur=ur,
+        pr=pr,
+        u0=u0_,
+        p0=p0_,
+        pos=pos,
+        args=str(vars(args)),
+    )
 print(f"done {time.time() - t0:.0f}s")

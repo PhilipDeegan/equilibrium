@@ -59,7 +59,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -94,7 +94,11 @@ def main():
     circ_rms0 = float(np.sqrt(np.mean(np.concatenate(vals0) ** 2)))
 
     def total_h():
-        return float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2) + 0.5 * C2 * sum(np.sum(p**2) for p in psi))
+        return float(
+            np.sum(lat.u**2)
+            + 0.5 * np.sum(lat.phi**2)
+            + 0.5 * C2 * sum(np.sum(p**2) for p in psi)
+        )
 
     def circ_rms():
         vals = circ_D(lat.phi, triples)

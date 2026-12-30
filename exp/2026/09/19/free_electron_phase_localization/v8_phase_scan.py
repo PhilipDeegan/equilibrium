@@ -42,7 +42,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         that_x = -mid[:, 1] / safe_rho
         that_y = mid[:, 0] / safe_rho
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
 
         K_plus = n / safe_rho
         theta_k_plus = K_plus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
@@ -52,7 +54,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         K_minus = -n / safe_rho
         theta_k_minus = K_minus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_minus_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k_minus)
-        phi_minus_k = amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        phi_minus_k = (
+            amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        )
 
         phi[:, k] = phi_plus_k + phi_minus_k
     lat.phi = phi
@@ -85,7 +89,9 @@ def run_one(n, r, width, R_domain, phase, n_periods_target, report_every, alpha)
     offsets, w = face_offsets(lat)
     K = n / r
     omega_pred = dispersion_omega(offsets, w, axis=1, K=K)
-    theta, env, rho = build_two_component_ic(lat, offsets, w, n, r, width, omega_pred, phase)
+    theta, env, rho = build_two_component_ic(
+        lat, offsets, w, n, r, width, omega_pred, phase
+    )
     mask = env > 0.05 * env.max()
 
     dt = lat.stable_dt()
@@ -164,7 +170,9 @@ def main():
     n, r = 2, 10.0
 
     # finer localization around v7's phase=0.125*pi hit, staying in (0, 0.25*pi]
-    phases = (np.array([0.03, 0.0625, 0.09375, 0.125, 0.15625, 0.1875, 0.21875, 0.25]) * np.pi).tolist()
+    phases = (
+        np.array([0.03, 0.0625, 0.09375, 0.125, 0.15625, 0.1875, 0.21875, 0.25]) * np.pi
+    ).tolist()
     # denser alpha grid around v7's crossover region (alpha* was 0.725-0.858 across phases)
     alphas = [0.0, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.2, 1.3, 2.0]
 
@@ -174,7 +182,10 @@ def main():
         for alpha in alphas
     ]
 
-    print(f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers...", flush=True)
+    print(
+        f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers...",
+        flush=True,
+    )
     with Pool(processes=N_WORKERS) as pool:
         raw = pool.map(_worker, tasks)
 
@@ -233,7 +244,9 @@ def main():
             for i, (phase, d) in enumerate(all_results.items())
         },
         **{
-            f"phase{i}_slope": np.array([res["slope_frac_per_period"] for res in d["res"]])
+            f"phase{i}_slope": np.array(
+                [res["slope_frac_per_period"] for res in d["res"]]
+            )
             for i, (phase, d) in enumerate(all_results.items())
         },
     )

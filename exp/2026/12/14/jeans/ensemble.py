@@ -70,9 +70,12 @@ def main():
     inj = taken = 0.0
     wins, win_r, win_head, pop_head = 0, [], [], []
     core = (reso > 0.5) & (np.linalg.norm(P[:, 1:] - n / 2, axis=1) < a.beam)
-    print(f"ensemble wall: box {n}^3, {K} electrons (own rates {a.wlo}-{a.whi}, lines 1-{M}x, width {a.sig}), drive omega {a.omega} "
-          f"(lambda {lam:.1f}), footprint radius {R:.2f} (~{deg.mean():.0f} electrons), quantum {q:.3f}, cap {a.cap}, start fill {a.fill} "
-          f"| setup {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"ensemble wall: box {n}^3, {K} electrons (own rates {a.wlo}-{a.whi}, lines 1-{M}x, width {a.sig}), drive omega {a.omega} "
+        f"(lambda {lam:.1f}), footprint radius {R:.2f} (~{deg.mean():.0f} electrons), quantum {q:.3f}, cap {a.cap}, start fill {a.fill} "
+        f"| setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     nstep = int(a.t / dt)
     for s in range(nstep):
         B -= dt * (C @ E)
@@ -97,11 +100,15 @@ def main():
                 j = int(np.argmax(pool))
                 if pool[j] < q:
                     break
-                mem = D.indices[D.indptr[j]:D.indptr[j + 1]]
+                mem = D.indices[D.indptr[j] : D.indptr[j + 1]]
                 wgt = pend[mem]
                 cen = (P[mem] * wgt[:, None]).sum(0) / wgt.sum()
                 rc = np.linalg.norm(P[mem] - cen, axis=1)
-                score = np.clip(1 - U[mem] / a.cap, 0, 1) * reso[mem] * np.exp(-0.5 * (rc / (R / 2)) ** 2)
+                score = (
+                    np.clip(1 - U[mem] / a.cap, 0, 1)
+                    * reso[mem]
+                    * np.exp(-0.5 * (rc / (R / 2)) ** 2)
+                )
                 if score.max() <= 0:
                     break
                 k = mem[int(np.argmax(score))]
@@ -115,15 +122,29 @@ def main():
         if (s + 1) % int(100 / dt) == 0:
             pop_head.append(1 - U / a.cap)
             hist = np.histogram(U / q, bins=[0, 1, 2, 3, 4, 6, 8, 12, 16, 1e9])[0]
-            print(f"  t {(s + 1) * dt:5.0f}: taken {taken:.2f} ({wins} quanta placed, pending {pend.sum():.3f}) | mean content {U.mean() / q:.2f} q "
-                  f"| absorbed/injected {taken / max(inj, 1e-12):.3f} | resonant beam-core electrons ({core.sum()}) histogram 0..10+ q: "
-                  f"{np.bincount(np.minimum(np.round(U[core] / q).astype(int), 10), minlength=11).tolist()} | all (quanta 0,1,2,3,4-5,6-7,8-11,12-15,16+): {hist.tolist()} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {(s + 1) * dt:5.0f}: taken {taken:.2f} ({wins} quanta placed, pending {pend.sum():.3f}) | mean content {U.mean() / q:.2f} q "
+                f"| absorbed/injected {taken / max(inj, 1e-12):.3f} | resonant beam-core electrons ({core.sum()}) histogram 0..10+ q: "
+                f"{np.bincount(np.minimum(np.round(U[core] / q).astype(int), 10), minlength=11).tolist()} | all (quanta 0,1,2,3,4-5,6-7,8-11,12-15,16+): {hist.tolist()} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
     wr = np.array(win_r)
-    print(f"  winners: {wins}; distance from footprint centre / R: " + " ".join(f"{x:.2f}" for x in np.histogram(wr, bins=[0, .2, .4, .6, .8, 1.01])[0] / max(len(wr), 1))
-          + f" | electrons in those rings (uniform disk): 0.04 0.12 0.20 0.28 0.36", flush=True)
+    print(
+        f"  winners: {wins}; distance from footprint centre / R: "
+        + " ".join(
+            f"{x:.2f}"
+            for x in np.histogram(wr, bins=[0, 0.2, 0.4, 0.6, 0.8, 1.01])[0]
+            / max(len(wr), 1)
+        )
+        + f" | electrons in those rings (uniform disk): 0.04 0.12 0.20 0.28 0.36",
+        flush=True,
+    )
     wh = np.array(win_head)
-    print(f"  winners' headroom at uptake mean {wh.mean():.3f} vs population mean at end {pop_head[-1].mean():.3f}; resonance mean "
-          f"{reso.mean():.3f}", flush=True)
+    print(
+        f"  winners' headroom at uptake mean {wh.mean():.3f} vs population mean at end {pop_head[-1].mean():.3f}; resonance mean "
+        f"{reso.mean():.3f}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

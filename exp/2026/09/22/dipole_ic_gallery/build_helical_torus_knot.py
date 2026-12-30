@@ -161,12 +161,21 @@ def main():
     tp_closed = np.vstack([tp, tp[0]])
 
     ax3d = fig.add_subplot(1, 2, 1, projection="3d")
-    ax3d.plot(tp_closed[:, 0], tp_closed[:, 1], tp_closed[:, 2], "-o", color="C0", markersize=3)
+    ax3d.plot(
+        tp_closed[:, 0],
+        tp_closed[:, 1],
+        tp_closed[:, 2],
+        "-o",
+        color="C0",
+        markersize=3,
+    )
     ax3d.scatter(*tp[0], color="red", s=60, label="start/close tile")
     ax3d.set_xlabel("x")
     ax3d.set_ylabel("y")
     ax3d.set_zlabel("z")
-    ax3d.set_title(f"(p=1,q=1) helical torus knot\nn_tiles={len(tiles)}, winding_number={wn:.4f}")
+    ax3d.set_title(
+        f"(p=1,q=1) helical torus knot\nn_tiles={len(tiles)}, winding_number={wn:.4f}"
+    )
     ax3d.legend(fontsize=8)
 
     axz = fig.add_subplot(1, 2, 2)
@@ -175,10 +184,14 @@ def main():
     axz.scatter(rho_closed[0], tp_closed[0, 2], color="red", s=60, zorder=5)
     axz.set_xlabel("rho (dist from z-axis)")
     axz.set_ylabel("z")
-    axz.set_title("meridional (rho,z) projection\n(genuine rho+z coupling, not a flat detour)")
+    axz.set_title(
+        "meridional (rho,z) projection\n(genuine rho+z coupling, not a flat detour)"
+    )
     axz.set_aspect("equal")
 
-    fig.suptitle(f"L={L} (travel hops/leg), R={R} (radial+z hops/leg) -- phi_ring_circulation={circ:.2f}")
+    fig.suptitle(
+        f"L={L} (travel hops/leg), R={R} (radial+z hops/leg) -- phi_ring_circulation={circ:.2f}"
+    )
     fig.tight_layout(rect=[0, 0, 1, 0.93])
     out = "exp/2026/09/22/dipole_ic_gallery/helical_torus_knot_p1q1.png"
     fig.savefig(out, dpi=140)

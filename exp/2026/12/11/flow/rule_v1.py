@@ -21,7 +21,12 @@ class Ops:
         d = np.tile(H / 2, (N, 1)).astype(float)
         self.d = d
         b = np.arange(8 * N)
-        rows = np.concatenate([np.repeat(3 * ev, 3) + np.tile([0, 1, 2], 8 * N), np.repeat(3 * od, 3) + np.tile([0, 1, 2], 8 * N)])
+        rows = np.concatenate(
+            [
+                np.repeat(3 * ev, 3) + np.tile([0, 1, 2], 8 * N),
+                np.repeat(3 * od, 3) + np.tile([0, 1, 2], 8 * N),
+            ]
+        )
         cols = np.concatenate([np.repeat(b, 3), np.repeat(b, 3)])
         vals = np.concatenate([0.5 * d.ravel(), 0.5 * d.ravel()])
         self.U = csr_matrix((vals, (rows, cols)), shape=(6 * N, 8 * N))
@@ -43,8 +48,24 @@ class Ops:
         np.add.at(M, s_, a[p_][:, :, None] * a[p_][:, None, :])
         Mi = np.linalg.inv(M)
         w = np.einsum("kij,kj->ki", Mi[s_], a[p_])
-        self.W = csr_matrix((w.ravel(), ((3 * s_)[:, None] + np.arange(3)).ravel(), np.repeat(p_, 3)), shape=(6 * N, npl)) \
-            if False else coo_matrix((w.ravel(), (((3 * s_)[:, None] + np.arange(3)).ravel(), np.repeat(p_, 3))), shape=(6 * N, npl)).tocsr()
+        self.W = (
+            csr_matrix(
+                (
+                    w.ravel(),
+                    ((3 * s_)[:, None] + np.arange(3)).ravel(),
+                    np.repeat(p_, 3),
+                ),
+                shape=(6 * N, npl),
+            )
+            if False
+            else coo_matrix(
+                (
+                    w.ravel(),
+                    (((3 * s_)[:, None] + np.arange(3)).ravel(), np.repeat(p_, 3)),
+                ),
+                shape=(6 * N, npl),
+            ).tocsr()
+        )
         self.WT = self.W.T.tocsr()
         self.UT = self.U.T.tocsr()
         self.PT = self.P.T.tocsr()
@@ -82,7 +103,10 @@ class Rule:
             lam = (o.PT @ Pi).reshape(-1, 3)
             dA += g * (o.P @ (L * h[:, None]).ravel())
             lam = h[:, None] * lam + 2 * dh[:, None] * (lam * L).sum(1)[:, None] * L
-            dPi -= g * (o.UT @ np.cross(w, lam).ravel() + o.CT @ (o.WT @ np.cross(lam, u).ravel()))
+            dPi -= g * (
+                o.UT @ np.cross(w, lam).ravel()
+                + o.CT @ (o.WT @ np.cross(lam, u).ravel())
+            )
         elif self.kind == "leak":
             dA += g * (o.P @ np.cross((o.U @ Pi).reshape(-1, 3), o.w(A)).ravel())
         return dA, dPi
@@ -99,5 +123,7 @@ class Rule:
         k2 = self.rhs(A + 0.5 * dt * k1[0], Pi + 0.5 * dt * k1[1])
         k3 = self.rhs(A + 0.5 * dt * k2[0], Pi + 0.5 * dt * k2[1])
         k4 = self.rhs(A + dt * k3[0], Pi + dt * k3[1])
-        return (A + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
-                Pi + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]))
+        return (
+            A + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+            Pi + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+        )

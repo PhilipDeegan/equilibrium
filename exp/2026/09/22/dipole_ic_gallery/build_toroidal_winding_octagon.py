@@ -72,7 +72,10 @@ def shape_drift(r0, p0, r1, p1, r_max):
 
 def main():
     t0 = time.time()
-    print("Building cluster (R_DOMAIN=80, same convention as rest of gallery)...", flush=True)
+    print(
+        "Building cluster (R_DOMAIN=80, same convention as rest of gallery)...",
+        flush=True,
+    )
     alat, cl = gallery.build_cluster()
     print(f"  n_leaves={cl.n_leaves}  build_t={time.time()-t0:.1f}s", flush=True)
 
@@ -90,7 +93,10 @@ def main():
     )
 
     omega = init_toroidal_winding(cl, ring_js, ring_faces, amplitude=1.0)
-    print(f"  seeded init_toroidal_winding, amplitude=1.0, resonant omega={omega:.6f}", flush=True)
+    print(
+        f"  seeded init_toroidal_winding, amplitude=1.0, resonant omega={omega:.6f}",
+        flush=True,
+    )
 
     # --- t=0 static diagnostics -------------------------------------------------
     R_BOUNDARY = ring_radius  # natural marker for THIS construction, not R_sph*scale
@@ -119,12 +125,17 @@ def main():
         if tail_frac > 0.5
         else "HARD FLOOR at ring radius (closed-lineage signature)"
     )
-    print(f"  tail_frac_above_floor={tail_frac:.3f}  tail_max_beyond={tail_max:.3e}  -> {verdict}", flush=True)
+    print(
+        f"  tail_frac_above_floor={tail_frac:.3f}  tail_max_beyond={tail_max:.3e}  -> {verdict}",
+        flush=True,
+    )
 
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 10.5))
     ax_lin, ax_log, ax_eq, ax_rad = axes.ravel()
 
-    sc = ax_lin.scatter(x_m, z_m, c=e_m, s=3, cmap="inferno", vmin=0.0, vmax=max(e_max, 1e-12))
+    sc = ax_lin.scatter(
+        x_m, z_m, c=e_m, s=3, cmap="inferno", vmin=0.0, vmax=max(e_max, 1e-12)
+    )
     ax_lin.set_title("meridional (x-z), linear scale")
     ax_lin.set_xlim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_lin.set_ylim(-gallery.PLOT_R, gallery.PLOT_R)
@@ -133,32 +144,48 @@ def main():
 
     e_m_clipped = np.clip(e_m, floor, None)
     sc2 = ax_log.scatter(
-        x_m, z_m, c=e_m_clipped, s=3, cmap="inferno",
+        x_m,
+        z_m,
+        c=e_m_clipped,
+        s=3,
+        cmap="inferno",
         norm=LogNorm(vmin=floor, vmax=max(e_max, floor * 10)),
     )
     ax_log.set_title(f"meridional (x-z), LOG scale (floor={floor:.1e})")
     ax_log.set_xlim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_log.set_ylim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_log.set_aspect("equal")
-    ax_log.add_patch(plt.Circle((0, 0), R_BOUNDARY, fill=False, ec="cyan", lw=1.0, ls="--"))
+    ax_log.add_patch(
+        plt.Circle((0, 0), R_BOUNDARY, fill=False, ec="cyan", lw=1.0, ls="--")
+    )
     fig.colorbar(sc2, ax=ax_log, fraction=0.046, pad=0.04)
 
     e_e_clipped = np.clip(e_e, floor, None)
     sc3 = ax_eq.scatter(
-        x_e, y_e, c=e_e_clipped, s=3, cmap="inferno",
+        x_e,
+        y_e,
+        c=e_e_clipped,
+        s=3,
+        cmap="inferno",
         norm=LogNorm(vmin=floor, vmax=max(e_max, floor * 10)),
     )
     ax_eq.set_title("equatorial (x-y), LOG scale")
     ax_eq.set_xlim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_eq.set_ylim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_eq.set_aspect("equal")
-    ax_eq.add_patch(plt.Circle((0, 0), R_BOUNDARY, fill=False, ec="cyan", lw=1.0, ls="--"))
+    ax_eq.add_patch(
+        plt.Circle((0, 0), R_BOUNDARY, fill=False, ec="cyan", lw=1.0, ls="--")
+    )
     fig.colorbar(sc3, ax=ax_eq, fraction=0.046, pad=0.04)
 
     prof_plot = np.where(np.isnan(prof0), floor, np.clip(prof0, floor, None))
     ax_rad.semilogy(r_c, prof_plot, marker=".", ms=3, lw=1.0, color="darkorange")
-    ax_rad.axvline(R_BOUNDARY, color="cyan", ls="--", lw=1.2, label=f"ring radius={R_BOUNDARY:.1f}")
-    ax_rad.axhline(tail_floor, color="grey", ls=":", lw=0.8, label="tail-floor threshold")
+    ax_rad.axvline(
+        R_BOUNDARY, color="cyan", ls="--", lw=1.2, label=f"ring radius={R_BOUNDARY:.1f}"
+    )
+    ax_rad.axhline(
+        tail_floor, color="grey", ls=":", lw=0.8, label="tail-floor threshold"
+    )
     ax_rad.set_ylim(floor * 0.5, max(e_max, floor * 10) * 2)
     ax_rad.set_xlim(0, gallery.PLOT_R)
     ax_rad.set_title(f"radial mean energy density -> {verdict}", fontsize=9.5)
@@ -203,7 +230,11 @@ def main():
     energy_end = gallery.energy_density(cl)
     r_end, prof_end, _ = radial_profile(cl, energy_end, gallery.PLOT_R)
 
-    drift_mid = shape_drift(r_c, prof0, r_mid, prof_mid, gallery.PLOT_R) if prof_mid is not None else float("nan")
+    drift_mid = (
+        shape_drift(r_c, prof0, r_mid, prof_mid, gallery.PLOT_R)
+        if prof_mid is not None
+        else float("nan")
+    )
     drift_end = shape_drift(r_c, prof0, r_end, prof_end, gallery.PLOT_R)
 
     print(

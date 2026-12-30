@@ -1,6 +1,7 @@
 """Turn count robust to an elongated torus: tube centre line C(th) = mean position of core cells within +-pi/4 in
 toroidal angle (averages out the helix for N >= 4), then the pair-angle winding along C (the strand links C once per
 poloidal turn). Also min density on C (C must stay off the cores)."""
+
 import sys
 from pathlib import Path
 import numpy as np
@@ -22,12 +23,19 @@ for tt in [int(a) for a in sys.argv[3:]]:
     c = (rho < 0.25) & inner
     P, tc = pos[c], th[c]
     ths = np.linspace(-np.pi, np.pi, 720, endpoint=False)
-    C = np.array([P[np.abs(np.angle(np.exp(1j * (tc - t0)))) < np.pi / 4].mean(0) for t0 in ths])
-    seg = np.concatenate([np.linspace(C[i], C[(i + 1) % 720], 4, endpoint=False) for i in range(720)])
+    C = np.array(
+        [P[np.abs(np.angle(np.exp(1j * (tc - t0)))) < np.pi / 4].mean(0) for t0 in ths]
+    )
+    seg = np.concatenate(
+        [np.linspace(C[i], C[(i + 1) % 720], 4, endpoint=False) for i in range(720)]
+    )
     idx = tree.query(seg)[1]
     a = amp[idx]
-    w = np.sum(np.angle(a[np.r_[1:len(a), 0]] / a)) / (2 * np.pi)
+    w = np.sum(np.angle(a[np.r_[1 : len(a), 0]] / a)) / (2 * np.pi)
     rr = np.hypot(C[:, 0], C[:, 1])
     ax2 = np.degrees(np.angle(np.sum(rr * np.exp(2j * ths)))) / 2
-    print(f"t {tt}: turns along followed centre line {w:+.2f}; min rho on it {rho[idx].min():.2f}; centre-line radius "
-          f"{rr.min():.1f}-{rr.max():.1f} (elongation {rr.max() / rr.min():.2f}), long axis {ax2:+.1f} deg", flush=True)
+    print(
+        f"t {tt}: turns along followed centre line {w:+.2f}; min rho on it {rho[idx].min():.2f}; centre-line radius "
+        f"{rr.min():.1f}-{rr.max():.1f} (elongation {rr.max() / rr.min():.2f}), long axis {ax2:+.1f} deg",
+        flush=True,
+    )

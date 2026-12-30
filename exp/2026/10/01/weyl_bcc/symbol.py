@@ -62,18 +62,26 @@ for sign in (+1, -1):
     det = np.linalg.det(Wk)
     d = 0.5 * np.trace(Wk, axis1=1, axis2=2)
     a = np.stack([0.5j * np.trace(Wk @ s, axis1=1, axis2=2) for s in (sx, sy, sz)], -1)
-    recon = np.abs(d[:, None, None] * I2 - 1j * np.einsum("nc,cij->nij", a, np.array([sx, sy, sz])) - Wk).max()
-    out.append(f"zeta = (1 {'+' if sign > 0 else '-'} i)/4: max |W W^+ - I| = {un:.1e}; det range "
-               f"[{np.abs(det).min():.6f}, {np.abs(det).max():.6f}], arg(det) spread {np.ptp(np.angle(det)):.2e}; "
-               f"d real to {np.abs(d.imag).max():.1e}, a real to {np.abs(a.imag).max():.1e}, "
-               f"d^2 + |a|^2 - 1 = {np.abs(d.real**2 + np.sum(a.real**2, 1) - 1).max():.1e}; recon {recon:.1e}")
+    recon = np.abs(
+        d[:, None, None] * I2
+        - 1j * np.einsum("nc,cij->nij", a, np.array([sx, sy, sz]))
+        - Wk
+    ).max()
+    out.append(
+        f"zeta = (1 {'+' if sign > 0 else '-'} i)/4: max |W W^+ - I| = {un:.1e}; det range "
+        f"[{np.abs(det).min():.6f}, {np.abs(det).max():.6f}], arg(det) spread {np.ptp(np.angle(det)):.2e}; "
+        f"d real to {np.abs(d.imag).max():.1e}, a real to {np.abs(a.imag).max():.1e}, "
+        f"d^2 + |a|^2 - 1 = {np.abs(d.real**2 + np.sum(a.real**2, 1) - 1).max():.1e}; recon {recon:.1e}"
+    )
 print("\n".join(out))
 
 hs, As = transitions(+1)
 dirs = {"[100]": [1, 0, 0], "[110]": [1, 1, 0], "[111]": [1, 1, 1], "[123]": [1, 2, 3]}
 kk = np.linspace(1e-4, np.pi, 400)
 fig, ax = plt.subplots(1, 3, figsize=(18, 5))
-print("\nWeyl dispersion (k in units of 1/(hex distance); omega per tick; massless continuum omega = |k|/3 here?)")
+print(
+    "\nWeyl dispersion (k in units of 1/(hex distance); omega per tick; massless continuum omega = |k|/3 here?)"
+)
 for lab, v in dirs.items():
     n = np.array(v, float) / np.linalg.norm(v)
     Wk = W_of(kk[:, None] * n, hs, As)
@@ -85,8 +93,10 @@ for lab, v in dirs.items():
     ax[0].plot(k_ours, om, label=lab)
     ax[1].plot(k_ours, out_c / out_c[0] - 1, label=lab)
     j = np.searchsorted(k_ours, 0.5)
-    print(f"  {lab}: c = omega/k at k->0 (per hex hop per tick) {c_eff[0]:.6f}; dc/c at k_ours = 0.5: "
-          f"{out_c[j] / out_c[0] - 1:+.5f} -> coefficient of (k h)^2 {(out_c[j] / out_c[0] - 1) / k_ours[j] ** 2:+.4f}")
+    print(
+        f"  {lab}: c = omega/k at k->0 (per hex hop per tick) {c_eff[0]:.6f}; dc/c at k_ours = 0.5: "
+        f"{out_c[j] / out_c[0] - 1:+.5f} -> coefficient of (k h)^2 {(out_c[j] / out_c[0] - 1) / k_ours[j] ** 2:+.4f}"
+    )
 ax[0].set_xlabel("k (1 / hex distance)")
 ax[0].set_ylabel("omega (per tick)")
 ax[0].set_title("Weyl walk dispersion")
@@ -106,8 +116,10 @@ for m in (0.05, 0.1, 0.3):
     k_ours = kk * np.sqrt(3)
     c0 = om[1] / k_ours[1] if False else None
     om_rel = np.sqrt(np.arcsin(m) ** 2 + (k_ours / np.sqrt(3)) ** 2)
-    print(f"  m {m}: gap omega(0) {om[0]:.6f} (arcsin m {np.arcsin(m):.6f}); omega vs sqrt(m^2 + (c k)^2) at k = 0.3: "
-          f"{om[np.searchsorted(k_ours, 0.3)]:.6f} vs {om_rel[np.searchsorted(k_ours, 0.3)]:.6f}")
+    print(
+        f"  m {m}: gap omega(0) {om[0]:.6f} (arcsin m {np.arcsin(m):.6f}); omega vs sqrt(m^2 + (c k)^2) at k = 0.3: "
+        f"{om[np.searchsorted(k_ours, 0.3)]:.6f} vs {om_rel[np.searchsorted(k_ours, 0.3)]:.6f}"
+    )
     ax[2].plot(k_ours, om, label=f"m {m}")
     ax[2].plot(k_ours, om_rel, ls=":", color=ax[2].lines[-1].get_color())
 ax[2].set_xlabel("k (1 / hex distance) along [100]")
@@ -121,7 +133,9 @@ ax[2].legend()
 fig.tight_layout()
 fig.savefig(here / "weyl_dispersion.png", dpi=100)
 
-print("\nlattice symmetries: proper cube rotations R with U A_h U^+ = A_{Rh} (U unitary, solved by SVD)")
+print(
+    "\nlattice symmetries: proper cube rotations R with U A_h U^+ = A_{Rh} (U unitary, solved by SVD)"
+)
 import itertools
 
 
@@ -150,20 +164,30 @@ for perm in itertools.permutations(range(3)):
             ang = np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))
             err = np.abs(W_of(Ks @ R.T, hs, As) - U @ W1 @ U.conj().T).max()
             lifts[tuple(R.astype(int).ravel())] = U
-            print(f"  R = {R.astype(int).tolist()} ({ang:.0f} deg): symmetry, |W(Rk) - U W(k) U^+| = {err:.1e}, "
-                  f"U = {np.round(U, 4).tolist()}")
-print(f"  {len(lifts)} of 24 rotations are symmetries (identity + three 180 deg axis turns = D2, transitive on"
-      f" h1..h4): no 90 or 120 deg symmetry, consistent with the [111] dispersion anisotropy")
+            print(
+                f"  R = {R.astype(int).tolist()} ({ang:.0f} deg): symmetry, |W(Rk) - U W(k) U^+| = {err:.1e}, "
+                f"U = {np.round(U, 4).tolist()}"
+            )
+print(
+    f"  {len(lifts)} of 24 rotations are symmetries (identity + three 180 deg axis turns = D2, transitive on"
+    f" h1..h4): no 90 or 120 deg symmetry, consistent with the [111] dispersion anisotropy"
+)
 Ux = lifts[(1, 0, 0, 0, -1, 0, 0, 0, -1)]
 Uy = lifts[(-1, 0, 0, 0, 1, 0, 0, 0, -1)]
 Uz = lifts[(-1, 0, 0, 0, -1, 0, 0, 0, 1)]
 for a_, b_, lab in ((Ux, Uy, "x,y"), (Uy, Uz, "y,z"), (Uz, Ux, "z,x")):
     comm = np.abs(a_ @ b_ - b_ @ a_).max()
     anti = np.abs(a_ @ b_ + b_ @ a_).max()
-    print(f"  lifts of the 180 deg turns about {lab}: |[U,U']| = {comm:.2e}, |{{U,U'}}| = {anti:.2e}")
-print("  (rotations about x and y commute; if their lifts ANTIcommute for every choice of phases, the walk carries a"
-      " projective = spinor representation of D2 (quaternion group): the phase-independent form of the 2 pi sign."
-      f" U_x^2 = {np.round(Ux @ Ux, 6).tolist()} with det U = 1)")
+    print(
+        f"  lifts of the 180 deg turns about {lab}: |[U,U']| = {comm:.2e}, |{{U,U'}}| = {anti:.2e}"
+    )
+print(
+    "  (rotations about x and y commute; if their lifts ANTIcommute for every choice of phases, the walk carries a"
+    " projective = spinor representation of D2 (quaternion group): the phase-independent form of the 2 pi sign."
+    f" U_x^2 = {np.round(Ux @ Ux, 6).tolist()} with det U = 1)"
+)
 
-print("\nstep() (u/phi scalar rule) for comparison: dc/c coefficients of (k h)^2 from exp/2026/09/27 dispersion:"
-      " -0.018 [100], -0.031 [111]")
+print(
+    "\nstep() (u/phi scalar rule) for comparison: dc/c coefficients of (k h)^2 from exp/2026/09/27 dispersion:"
+    " -0.018 [100], -0.031 [111]"
+)

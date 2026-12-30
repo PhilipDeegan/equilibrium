@@ -132,12 +132,16 @@ def main():
     r2 = 1.0 - ss_res / ss_tot if ss_tot > 0 else float("nan")
     rel = float(np.sqrt(np.mean(resid**2)) / (np.abs(y_dyn).mean() + 1e-30))
 
-    print(f"\nDST-dynamic vs discrete-Poisson-reference (same mask as continuum comparison):")
+    print(
+        f"\nDST-dynamic vs discrete-Poisson-reference (same mask as continuum comparison):"
+    )
     print(f"R^2 = {r2:.6f}  RMS residual/mean|u| = {rel:.4%}")
 
     r_near = np.minimum(r_a, r_b)[mask]
     bins = np.linspace(FIT_R_MIN, FIT_R_MAX, 7)
-    print("\nresidual by distance-from-nearest-source bin (DST dynamic vs discrete Poisson):")
+    print(
+        "\nresidual by distance-from-nearest-source bin (DST dynamic vs discrete Poisson):"
+    )
     for lo, hi in zip(bins[:-1], bins[1:]):
         b = (r_near >= lo) & (r_near < hi)
         if b.sum() == 0:

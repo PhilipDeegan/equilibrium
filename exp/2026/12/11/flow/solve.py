@@ -44,21 +44,39 @@ def main():
         it[0] += 1
         if it[0] % 50 == 0:
             B = o.C @ A
-            print(f"  iter {it[0]}: residual {np.linalg.norm(F(A)) / f0:.2e} of start, |A| {np.linalg.norm(A):.1f}, |B|^2 {B @ B:.1f}, "
-                  f"2|M|^2 {2 * r.M(A) @ r.M(A):.1f} | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  iter {it[0]}: residual {np.linalg.norm(F(A)) / f0:.2e} of start, |A| {np.linalg.norm(A):.1f}, |B|^2 {B @ B:.1f}, "
+                f"2|M|^2 {2 * r.M(A) @ r.M(A):.1f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
-    print(f"stationary self-feeding state search: minimise |dV/dA|^2, V = 1/2|B|^2 - 1/2|M|^2 (g 1, cap {a.cap}), from the ring seed "
-          f"amp {a.amp} twist {a.twist}; |A| start {np.linalg.norm(A0):.1f}. A nontrivial end has |B|^2 = 2|M|^2 (scaling balance)", flush=True)
-    res = minimize(G, A0, jac=True, method="L-BFGS-B", callback=cb, options=dict(maxiter=a.iters, maxcor=30))
+    print(
+        f"stationary self-feeding state search: minimise |dV/dA|^2, V = 1/2|B|^2 - 1/2|M|^2 (g 1, cap {a.cap}), from the ring seed "
+        f"amp {a.amp} twist {a.twist}; |A| start {np.linalg.norm(A0):.1f}. A nontrivial end has |B|^2 = 2|M|^2 (scaling balance)",
+        flush=True,
+    )
+    res = minimize(
+        G,
+        A0,
+        jac=True,
+        method="L-BFGS-B",
+        callback=cb,
+        options=dict(maxiter=a.iters, maxcor=30),
+    )
     A = res.x
     np.save(a.out, A)
     w = (o.w(A) ** 2).sum(1)
     x = o.pos - a.n / 2
     rho = np.hypot(x[:, 0], x[:, 1])
     B = o.C @ A
-    print(f"end: |B|^2 {B @ B:.1f}, 2|M|^2 {2 * r.M(A) @ r.M(A):.1f}, V {0.5 * B @ B - 0.5 * r.M(A) @ r.M(A):.1f}")
-    print(f"end: residual {np.linalg.norm(F(A)) / f0:.2e}, |A| {np.linalg.norm(A):.2f}, rotation^2 centroid R {(w * rho).sum() / w.sum():.2f}, "
-          f"within 3 of R 6 ring {w[np.hypot(rho - 6, x[:, 2]) < 3].sum() / w.sum():.2f}; {res.message}", flush=True)
+    print(
+        f"end: |B|^2 {B @ B:.1f}, 2|M|^2 {2 * r.M(A) @ r.M(A):.1f}, V {0.5 * B @ B - 0.5 * r.M(A) @ r.M(A):.1f}"
+    )
+    print(
+        f"end: residual {np.linalg.norm(F(A)) / f0:.2e}, |A| {np.linalg.norm(A):.2f}, rotation^2 centroid R {(w * rho).sum() / w.sum():.2f}, "
+        f"within 3 of R 6 ring {w[np.hypot(rho - 6, x[:, 2]) < 3].sum() / w.sum():.2f}; {res.message}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

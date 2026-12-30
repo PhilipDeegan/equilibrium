@@ -1,7 +1,9 @@
 """10-18 switch: imposed neutral core moving along +z at v whose content switches electric <-> magnetic (Philip).
 Electric dipole p(t) = wP cos(om t) x g on hops (J = dP/dt); magnetic dipole m(t) = wM cos(om t - psi) mdir g as
 triangle magnetization (H = star2 b - star2 M.A_t). psi 90 = switching (energy alternates), psi 0 = in phase
-(Huygens / Kerker when m || y). Leak = growth of energy behind the co-moving slab per unit distance."""
+(Huygens / Kerker when m || y). Leak = growth of energy behind the co-moving slab per unit distance.
+"""
+
 import argparse
 import time
 
@@ -41,15 +43,20 @@ wrapx = lambda x: (x + side / 2) % side - side / 2
 rows, cols, vals, tri = [], [], [], []
 ids = np.arange(N)
 for t, (s, k, m) in enumerate(C._DEC_TRIS):
-    for (cellv, kk, sg) in (("0", k, 1.0), ("k", m, 1.0), ("0", s, -1.0)):
+    for cellv, kk, sg in (("0", k, 1.0), ("k", m, 1.0), ("0", s, -1.0)):
         base = ids if cellv == "0" else nb[:, k]
         if kk in CAN:
             cell, c, se = base, CAN.index(kk), 1.0
         else:
             cell, c, se = nb[base, kk], CAN.index(MIR[kk]), -1.0
-        rows.append(ids * 12 + t); cols.append(cell * 7 + c); vals.append(np.full(N, sg * se))
+        rows.append(ids * 12 + t)
+        cols.append(cell * 7 + c)
+        vals.append(np.full(N, sg * se))
     tri.append((D[k] + D[s]) / 3)
-Cm = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(12 * N, 7 * N))
+Cm = sp.csr_matrix(
+    (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+    shape=(12 * N, 7 * N),
+)
 CT = Cm.T.tocsr()
 S1 = np.tile(star1, N)
 DC = D[CAN]
@@ -69,8 +76,10 @@ AM = np.tile(TV @ np.eye(3)[{"x": 0, "y": 1, "z": 2}[args.mdir]], N)
 
 def src(t):
     zs = args.z0 + args.v * t
-    ramp = np.sin(0.5 * np.pi * np.clip(t / args.ramp, 0, 1))**2
-    g = lambda x: ramp * np.exp(-np.sum(wrapx(x - np.array([0.13, 0.07, zs]))**2, 1) / (2 * args.sig**2))
+    ramp = np.sin(0.5 * np.pi * np.clip(t / args.ramp, 0, 1)) ** 2
+    g = lambda x: ramp * np.exp(
+        -np.sum(wrapx(x - np.array([0.13, 0.07, zs])) ** 2, 1) / (2 * args.sig**2)
+    )
     ph = args.om * t
     Pe = args.wP * np.cos(ph) * g(mid) * dirs[:, 0]
     Mm = star2 * args.wM * np.cos(ph - psi) * g(tcen) * AM
@@ -91,13 +100,16 @@ def energies(zs):
     behind = (dz < -args.Rf / 2) & (dz > -side / 2 + 2)
     rr = np.hypot(*wrapx(pos[:, :2] - np.array([0.13, 0.07])).T)
     global RHO
-    RHO = np.sqrt(np.sum(u[slab] * rr[slab]**2) / max(u[slab].sum(), 1e-300))
+    RHO = np.sqrt(np.sum(u[slab] * rr[slab] ** 2) / max(u[slab].sum(), 1e-300))
     return u[behind].sum(), u[slab].sum()
 
 
 nst = int(round(args.T / args.dt))
 ev = int(round(args.every / args.dt))
-print(f"P {args.P} N {N} v {args.v} om {args.om} sig {args.sig} wP {args.wP} wM {args.wM} mdir {args.mdir} psi {args.psi} Rf {args.Rf}", flush=True)
+print(
+    f"P {args.P} N {N} v {args.v} om {args.om} sig {args.sig} wP {args.wP} wM {args.wM} mdir {args.mdir} psi {args.psi} Rf {args.Rf}",
+    flush=True,
+)
 hist = []
 t0 = time.time()
 Pp, _, _ = src(-0.5 * args.dt)
@@ -107,7 +119,10 @@ for st in range(nst + 1):
         zs = args.z0 + args.v * t
         Ef, En = energies(zs)
         hist.append((t, Ef, En))
-        print(f"  t {t:5.1f}  E_behind {Ef:.4e}  E_slab {En:.4e}  rho_rms(slab) {RHO:.2f}  ({time.time() - t0:.0f} s)", flush=True)
+        print(
+            f"  t {t:5.1f}  E_behind {Ef:.4e}  E_slab {En:.4e}  rho_rms(slab) {RHO:.2f}  ({time.time() - t0:.0f} s)",
+            flush=True,
+        )
     if st == nst:
         break
     b -= 0.5 * args.dt * (Cm @ a)
@@ -118,7 +133,9 @@ for st in range(nst + 1):
 h = np.array(hist)
 late = h[h[:, 0] >= args.T / 2]
 rate = np.polyfit(late[:, 0] * args.v, late[:, 1], 1)[0]
-print(f"RESULT dE_behind / d(distance) {rate:.4e}   E_slab(end) {h[-1, 2]:.4e}   ratio {rate / h[-1, 2]:.4e}")
+print(
+    f"RESULT dE_behind / d(distance) {rate:.4e}   E_slab(end) {h[-1, 2]:.4e}   ratio {rate / h[-1, 2]:.4e}"
+)
 dz = wrapx(pos[:, 2] - (args.z0 + args.v * args.T))
 near = np.hypot(*wrapx(pos[:, :2] - np.array([0.13, 0.07])).T) < args.sig
 zb = np.round(dz[near]).astype(int)
@@ -131,4 +148,6 @@ print("wake axis profile (z rel core: <a.x> <a.y>), every 4:")
 for k in range(0, len(zz), 4):
     print(f"  {zz[k]:+4d}  {prof[0, k]:+.3e}  {prof[1, k]:+.3e}")
 if args.save:
-    np.savez_compressed(args.save, a=a, b=b, pos=pos, hist=h, zz=zz, prof=prof, args=str(vars(args)))
+    np.savez_compressed(
+        args.save, a=a, b=b, pos=pos, hist=h, zz=zz, prof=prof, args=str(vars(args))
+    )

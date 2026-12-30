@@ -23,7 +23,23 @@ def cost_hold(n, cap, s):
 
 
 @nb.njit(cache=True)
-def run(nbr, qb, capE, capL, capF, ticks, drive, pulse, gper, box_e, box_l, leak, seed, rec_from, every):
+def run(
+    nbr,
+    qb,
+    capE,
+    capL,
+    capF,
+    ticks,
+    drive,
+    pulse,
+    gper,
+    box_e,
+    box_l,
+    leak,
+    seed,
+    rec_from,
+    every,
+):
     np.random.seed(seed)
     K = len(qb)
     F = pulse
@@ -51,7 +67,11 @@ def run(nbr, qb, capE, capL, capF, ticks, drive, pulse, gper, box_e, box_l, leak
                 if F >= s and cost_in(e[k], capE[k], s) < cost_hold(F, capF, s):
                     F -= s
                     e[k] += s
-                elif e[k] >= s and F + s <= capF and cost_in(F, capF, s) < cost_hold(e[k], capE[k], s):
+                elif (
+                    e[k] >= s
+                    and F + s <= capF
+                    and cost_in(F, capF, s) < cost_hold(e[k], capE[k], s)
+                ):
                     F += s
                     e[k] -= s
         for k in order:
@@ -66,7 +86,11 @@ def run(nbr, qb, capE, capL, capF, ticks, drive, pulse, gper, box_e, box_l, leak
                         if c < bc:
                             bc, best = c, j
                 cbox = box_e * (1.0 + ble[k])
-                if e[k] >= qb[k] and cbox < bc and cbox < cost_hold(e[k], capE[k], qb[k]):
+                if (
+                    e[k] >= qb[k]
+                    and cbox < bc
+                    and cbox < cost_hold(e[k], capE[k], qb[k])
+                ):
                     e[k] -= qb[k]
                     ble[k] += 1.0
                     if t >= rec_from:
@@ -137,26 +161,67 @@ def main():
     capE = 4 * qb
     capF = 10 * K
     rec_from = a.ticks // 2 if a.pulse == 0 else 0
-    em_e, em_l, site, he, hl, ser, F, e, L = run(nbr, qb, capE, a.capL, capF, a.ticks, a.drive, a.pulse, a.g, a.boxe, a.boxl,
-                                                 a.leak, a.seed, rec_from, a.every)
+    em_e, em_l, site, he, hl, ser, F, e, L = run(
+        nbr,
+        qb,
+        capE,
+        a.capL,
+        capF,
+        a.ticks,
+        a.drive,
+        a.pulse,
+        a.g,
+        a.boxe,
+        a.boxl,
+        a.leak,
+        a.seed,
+        rec_from,
+        a.every,
+    )
     span = a.ticks - rec_from
     rr = np.hypot(P[:, 0], P[:, 1])
     rb = [0, 3, 6, 9, 13]
-    print(f"metal: {K} sites (12 neighbours), free-electron pool cap {capF}, bound electrons quanta {a.qlo}-{a.qhi} (cap 4 q), lattice cap "
-          f"{a.capL} (quantum 1), pool<->bound every {a.g} ticks (random phase), drive {a.drive}/tick into the pool, pulse {a.pulse}, "
-          f"box costs: bound lines {a.boxe}, lattice IR {a.boxl} (x(1+local occupancy), leak {a.leak}) | {time.time() - t0:.1f}s")
+    print(
+        f"metal: {K} sites (12 neighbours), free-electron pool cap {capF}, bound electrons quanta {a.qlo}-{a.qhi} (cap 4 q), lattice cap "
+        f"{a.capL} (quantum 1), pool<->bound every {a.g} ticks (random phase), drive {a.drive}/tick into the pool, pulse {a.pulse}, "
+        f"box costs: bound lines {a.boxe}, lattice IR {a.boxl} (x(1+local occupancy), leak {a.leak}) | {time.time() - t0:.1f}s"
+    )
     tot = em_e + em_l
     if a.pulse == 0:
-        print(f"  steady: emitted per tick {tot / span:.2f} (drive {a.drive}): bound-electron lines {em_e / max(tot, 1):.3f}, lattice IR "
-              f"{em_l / max(tot, 1):.3f} | fills: pool {F / capF:.3f}, bound {(e / capE).mean():.3f}, lattice {L.mean() / a.capL:.3f}")
-        print("  lattice fill by radius " + " ".join(f"{rb[i]}-{rb[i + 1]}:{L[(rr >= rb[i]) & (rr < rb[i + 1])].mean():.2f}" for i in range(4))
-              + " | IR emission per site by radius " + " ".join(f"{site[(rr >= rb[i]) & (rr < rb[i + 1])].mean() / span:.4f}" for i in range(4)))
-        print("  lattice content histogram 0..cap: " + " ".join(f"{x:.3f}" for x in hl / hl.sum()))
-        print("  bound-electron content histogram 0..32: " + " ".join(f"{x:.3f}" for x in (he / he.sum())[:33]))
+        print(
+            f"  steady: emitted per tick {tot / span:.2f} (drive {a.drive}): bound-electron lines {em_e / max(tot, 1):.3f}, lattice IR "
+            f"{em_l / max(tot, 1):.3f} | fills: pool {F / capF:.3f}, bound {(e / capE).mean():.3f}, lattice {L.mean() / a.capL:.3f}"
+        )
+        print(
+            "  lattice fill by radius "
+            + " ".join(
+                f"{rb[i]}-{rb[i + 1]}:{L[(rr >= rb[i]) & (rr < rb[i + 1])].mean():.2f}"
+                for i in range(4)
+            )
+            + " | IR emission per site by radius "
+            + " ".join(
+                f"{site[(rr >= rb[i]) & (rr < rb[i + 1])].mean() / span:.4f}"
+                for i in range(4)
+            )
+        )
+        print(
+            "  lattice content histogram 0..cap: "
+            + " ".join(f"{x:.3f}" for x in hl / hl.sum())
+        )
+        print(
+            "  bound-electron content histogram 0..32: "
+            + " ".join(f"{x:.3f}" for x in (he / he.sum())[:33])
+        )
     else:
         idx = [0, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, len(ser) - 1]
-        print("  pulse relaxation (tick: pool / bound / lattice fill): " + " | ".join(f"{i * a.every}: {ser[i, 0]:.3f}/{ser[i, 1]:.3f}/{ser[i, 2]:.3f}"
-                                                                                       for i in idx if i < len(ser)))
+        print(
+            "  pulse relaxation (tick: pool / bound / lattice fill): "
+            + " | ".join(
+                f"{i * a.every}: {ser[i, 0]:.3f}/{ser[i, 1]:.3f}/{ser[i, 2]:.3f}"
+                for i in idx
+                if i < len(ser)
+            )
+        )
         print(f"  emitted over run: lines {em_e}, IR {em_l} of pulse {a.pulse}")
 
 

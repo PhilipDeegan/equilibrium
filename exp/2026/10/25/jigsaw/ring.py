@@ -30,16 +30,49 @@ p.add_argument("--T", type=float, default=600.0)
 p.add_argument("--dt", type=float, default=0.1)
 p.add_argument("--every", type=int, default=10)
 p.add_argument("--save", default="")
-p.add_argument("--well", type=float, default=0.0, help="held depression depth on the seed tube (forced pinch stand-in)")
-p.add_argument("--ksig", type=float, default=0.0, help="signed depletion: contract where u > 0, expand where u < 0")
-p.add_argument("--tsig", type=float, default=0.5, help="signed depletion relaxation time")
-p.add_argument("--dmin", type=float, default=-0.3, help="most negative total d (expansion bound)")
-p.add_argument("--grad", type=float, default=0.0, help="background depletion gradient along x (contracted toward +x)")
-p.add_argument("--toff", type=float, default=1e9, help="time the gradient is switched off")
-p.add_argument("--follow", action="store_true", help="held well re-centred on the content centroid (co-moving pinch)")
-p.add_argument("--sense", type=float, default=1.0, help="+1 travels +psi, -1 travels -psi")
-p.add_argument("--preseed", action="store_true", help="start with d in equilibrium with the seed (event already forced it)")
-p.add_argument("--tau", type=float, default=0.0, help="depletion relaxation time (0 = one period)")
+p.add_argument(
+    "--well",
+    type=float,
+    default=0.0,
+    help="held depression depth on the seed tube (forced pinch stand-in)",
+)
+p.add_argument(
+    "--ksig",
+    type=float,
+    default=0.0,
+    help="signed depletion: contract where u > 0, expand where u < 0",
+)
+p.add_argument(
+    "--tsig", type=float, default=0.5, help="signed depletion relaxation time"
+)
+p.add_argument(
+    "--dmin", type=float, default=-0.3, help="most negative total d (expansion bound)"
+)
+p.add_argument(
+    "--grad",
+    type=float,
+    default=0.0,
+    help="background depletion gradient along x (contracted toward +x)",
+)
+p.add_argument(
+    "--toff", type=float, default=1e9, help="time the gradient is switched off"
+)
+p.add_argument(
+    "--follow",
+    action="store_true",
+    help="held well re-centred on the content centroid (co-moving pinch)",
+)
+p.add_argument(
+    "--sense", type=float, default=1.0, help="+1 travels +psi, -1 travels -psi"
+)
+p.add_argument(
+    "--preseed",
+    action="store_true",
+    help="start with d in equilibrium with the seed (event already forced it)",
+)
+p.add_argument(
+    "--tau", type=float, default=0.0, help="depletion relaxation time (0 = one period)"
+)
 args = p.parse_args()
 
 n = args.n
@@ -106,6 +139,7 @@ def well_at(cen):
         y = [x[0] - cen[0], x[1] - cen[1], x[2] - cen[2]]
         rho = np.hypot(y[0], y[1])
         return np.exp(-((rho - args.R) ** 2 + y[2] ** 2) / (2 * args.a**2))
+
     return args.well * g(xA), args.well * g(xB)
 
 
@@ -122,12 +156,16 @@ def lopsided(cen):
     w = (b.uA**2)[m]
     ps = np.arctan2(y[1], y[0])[m]
     return abs(np.sum(w * np.exp(-1j * ps))) / w.sum()
+
+
 tau = args.tau if args.tau > 0 else 2 * np.pi / omega
 
 
 def set_medium():
     ga, gb = (bgA, bgB) if grad_on else (0.0, 0.0)
-    eA, eB = np.clip(wA + dA + sA_ + ga, args.dmin, args.dmax), np.clip(wB + dB + sB_ + gb, args.dmin, args.dmax)
+    eA, eB = np.clip(wA + dA + sA_ + ga, args.dmin, args.dmax), np.clip(
+        wB + dB + sB_ + gb, args.dmin, args.dmax
+    )
     gA, gB = (1 - eA) / (1 + eA), (1 - eB) / (1 + eB)
     b.fh = np.stack([W_HEX * 0.5 * (gA + _sh(gB, o)) for o in OFF])
     b.fsA = np.stack([W_SQ * 0.5 * (gA + np.roll(gA, -1, axis=d)) for d in AX])
@@ -171,7 +209,10 @@ def diag():
 
 
 FA0, FB0 = throughput()
-print(f"seed throughput max {max(FA0.max(), FB0.max()):.4e} -> kappa for saturation ~ {args.dmax / max(FA0.max(), FB0.max()):.3e}", flush=True)
+print(
+    f"seed throughput max {max(FA0.max(), FB0.max()):.4e} -> kappa for saturation ~ {args.dmax / max(FA0.max(), FB0.max()):.3e}",
+    flush=True,
+)
 if args.preseed and args.kappa > 0:
     dA[:] = np.minimum(args.dmax, args.kappa * FA0)
     dB[:] = np.minimum(args.dmax, args.kappa * FB0)
@@ -180,8 +221,11 @@ if args.well > 0 or grad_on:
     set_medium()
 E0 = b.energy()
 nst = int(args.T / args.dt)
-print(f"n {n} R {args.R} a {args.a} q {q} A {args.A} kappa {args.kappa} dmax {args.dmax} T {args.T} omega {omega:.4f} "
-      f"transit {2 * np.pi * args.R / c_eff:.1f} E0 {E0:.4e}", flush=True)
+print(
+    f"n {n} R {args.R} a {args.a} q {q} A {args.A} kappa {args.kappa} dmax {args.dmax} T {args.T} omega {omega:.4f} "
+    f"transit {2 * np.pi * args.R / c_eff:.1f} E0 {E0:.4e}",
+    flush=True,
+)
 t0 = time.time()
 hist = []
 for i in range(1, nst + 1):
@@ -210,12 +254,29 @@ for i in range(1, nst + 1):
     if i % int(round(10 / args.dt)) == 0:
         tot, fin, rbar, zrms, cm = diag()
         m = int(np.argmax(cm))
-        hist.append((i * args.dt, tot / E0, fin, rbar, zrms, m, cm[int(round(q))] if q == int(q) else 0.0, dA.max()))
+        hist.append(
+            (
+                i * args.dt,
+                tot / E0,
+                fin,
+                rbar,
+                zrms,
+                m,
+                cm[int(round(q))] if q == int(q) else 0.0,
+                dA.max(),
+            )
+        )
         el = time.time() - t0
-        print(f"  t {i * args.dt:6.0f}  E/E0 {tot / E0:.4f}  in-tube {fin:.3f}  rbar {rbar:5.2f}  zrms {zrms:5.2f}  "
-              f"cen {cw[0]:+6.2f} {cw[1]:+6.2f} {cw[2]:+6.2f}  lop {lopsided(cw):.3f}  m* {m}  P(m=2..6) {' '.join(f'{x:.2f}' for x in cm[2:7])}  dmax {dA.max():.3f}  (ETA {el / i * (nst - i) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {i * args.dt:6.0f}  E/E0 {tot / E0:.4f}  in-tube {fin:.3f}  rbar {rbar:5.2f}  zrms {zrms:5.2f}  "
+            f"cen {cw[0]:+6.2f} {cw[1]:+6.2f} {cw[2]:+6.2f}  lop {lopsided(cw):.3f}  m* {m}  P(m=2..6) {' '.join(f'{x:.2f}' for x in cm[2:7])}  dmax {dA.max():.3f}  (ETA {el / i * (nst - i) / 60:.1f} min)",
+            flush=True,
+        )
 h = np.array(hist)
-print(f"RESULT q {q} A {args.A} kappa {args.kappa} ksig {args.ksig}  E/E0 {h[-1, 1]:.4f}  in-tube {h[-1, 2]:.3f}  rbar {h[-1, 3]:.2f}  "
-      f"zrms {h[-1, 4]:.2f}  m* {int(h[-1, 5])}  dmax {h[-1, 7]:.3f}", flush=True)
+print(
+    f"RESULT q {q} A {args.A} kappa {args.kappa} ksig {args.ksig}  E/E0 {h[-1, 1]:.4f}  in-tube {h[-1, 2]:.3f}  rbar {h[-1, 3]:.2f}  "
+    f"zrms {h[-1, 4]:.2f}  m* {int(h[-1, 5])}  dmax {h[-1, 7]:.3f}",
+    flush=True,
+)
 if args.save:
     np.savez(args.save, hist=h, uA=b.uA, uB=b.uB, dA=dA, dB=dB)

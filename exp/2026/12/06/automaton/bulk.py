@@ -3,13 +3,20 @@ import numpy as np
 from fredkin import counts
 from shells import RULES
 
-DIRS = {"[100]": (1, 0, 0), "[110]": (1, 1, 0), "[111]": (1, 1, 1), "[210]": (2, 1, 0), "[321]": (3, 2, 1)}
+DIRS = {
+    "[100]": (1, 0, 0),
+    "[110]": (1, 1, 0),
+    "[111]": (1, 1, 1),
+    "[210]": (2, 1, 0),
+    "[321]": (3, 2, 1),
+}
 COS = np.cos(np.radians(12))
 
 
 def sym(d):
     out = set()
     import itertools
+
     for p in itertools.permutations(d):
         for s in itertools.product((1, -1), repeat=3):
             out.add(tuple(a * b for a, b in zip(p, s)))
@@ -27,7 +34,10 @@ def run(mask, n, T, checkpoints):
     pos = np.concatenate([ia, ia + 1]).astype(float) / 2
     r = np.linalg.norm(pos, axis=1)
     u = pos / np.maximum(r, 1e-9)[:, None]
-    cones = {k: np.max(np.stack([u @ v for v in sym(d)]), axis=0) > COS for k, d in DIRS.items()}
+    cones = {
+        k: np.max(np.stack([u @ v for v in sym(d)]), axis=0) > COS
+        for k, d in DIRS.items()
+    }
     sw = np.zeros(len(pos))
     out = {}
     for t in range(1, T + 1):
@@ -48,8 +58,15 @@ if __name__ == "__main__":
     cps = (8, 16, 24, 30)
     for name, mask in RULES.items():
         out = run(mask, 64, max(cps), cps)
-        print(f"{name}: switch-weighted mean radius / t by direction (12 deg cones)", flush=True)
+        print(
+            f"{name}: switch-weighted mean radius / t by direction (12 deg cones)",
+            flush=True,
+        )
         for t, res in out.items():
             v = list(res.values())
-            print(f"   t={t:2d} " + " ".join(f"{k}:{x:.3f}" for k, x in res.items())
-                  + f"  spread {max(v) - min(v):.3f} relative {(max(v) - min(v)) / np.mean(v):.3f}", flush=True)
+            print(
+                f"   t={t:2d} "
+                + " ".join(f"{k}:{x:.3f}" for k, x in res.items())
+                + f"  spread {max(v) - min(v):.3f} relative {(max(v) - min(v)) / np.mean(v):.3f}",
+                flush=True,
+            )

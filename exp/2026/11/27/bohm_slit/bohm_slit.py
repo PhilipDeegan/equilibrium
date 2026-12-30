@@ -7,17 +7,37 @@ import numpy as np
 from scipy.special import ndtri
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bohm_free"))
-from bohm_free import HEX_S, HEX_T, SQ, WTS, hex_vec, laplacian, neighbours, quad_basis  # noqa: E402
+from bohm_free import (
+    HEX_S,
+    HEX_T,
+    SQ,
+    WTS,
+    hex_vec,
+    laplacian,
+    neighbours,
+    quad_basis,
+)  # noqa: E402
 
-OFFV = np.array([[np.zeros(3)] + [hex_vec(s, k) for k in range(8)] + SQ for s in (0, 1)])
-DIDX = np.array([[np.zeros(3)] + [(HEX_S if s == 0 else HEX_T)[k] for k in range(8)] + SQ for s in (0, 1)]).astype(int)
+OFFV = np.array(
+    [[np.zeros(3)] + [hex_vec(s, k) for k in range(8)] + SQ for s in (0, 1)]
+)
+DIDX = np.array(
+    [
+        [np.zeros(3)] + [(HEX_S if s == 0 else HEX_T)[k] for k in range(8)] + SQ
+        for s in (0, 1)
+    ]
+).astype(int)
 TSUB = np.array([[s] + [1 - s] * 8 + [s] * 6 for s in (0, 1)])
-PINV = np.array([np.linalg.pinv(np.array([quad_basis(c) for c in OFFV[s]])) for s in (0, 1)])
+PINV = np.array(
+    [np.linalg.pinv(np.array([quad_basis(c) for c in OFFV[s]])) for s in (0, 1)]
+)
 
 
 def qbasis(r):
     x, y, z = r[:, 0], r[:, 1], r[:, 2]
-    return np.stack([np.ones_like(x), x, y, z, x * x, y * y, z * z, x * y, x * z, y * z], 1)
+    return np.stack(
+        [np.ones_like(x), x, y, z, x * x, y * y, z * z, x * y, x * z, y * z], 1
+    )
 
 
 class Swarm:
@@ -104,16 +124,20 @@ def main():
     for s in (0, 1):
         x, y = pos[s][0], pos[s][1]
         in_wall = np.abs(x - a.xw) < 0.75
-        in_slit = (np.abs(np.abs(y - yc) - a.slit_d / 2) < a.slit_w / 2)
+        in_slit = np.abs(np.abs(y - yc) - a.slit_d / 2) < a.slit_w / 2
         wall.append(in_wall & ~in_slit)
         ex = np.maximum(0, np.maximum(a.sponge - x, x - (a.nx - a.sponge)))
         ey = np.maximum(0, np.maximum(a.sponge - y, y - (a.ny - a.sponge)))
-        gam.append(np.exp(-a.gamma * dt * ((ex / a.sponge) ** 2 + (ey / a.sponge) ** 2)))
+        gam.append(
+            np.exp(-a.gamma * dt * ((ex / a.sponge) ** 2 + (ey / a.sponge) ** 2))
+        )
 
     R, I0 = [], []
     for s in (0, 1):
         x, y = pos[s][0], pos[s][1]
-        env = np.exp(-((x - a.x0) ** 2) / (4 * a.sx**2) - ((y - yc) ** 2) / (4 * a.sy**2))
+        env = np.exp(
+            -((x - a.x0) ** 2) / (4 * a.sx**2) - ((y - yc) ** 2) / (4 * a.sy**2)
+        )
         R.append(np.where(wall[s], 0, env * np.cos(kx * x)))
         I0.append(np.where(wall[s], 0, env * np.sin(kx * x)))
     norm0 = sum((R[s] ** 2 + I0[s] ** 2).sum() for s in (0, 1))
@@ -136,7 +160,14 @@ def main():
     ux = (np.arange(a.ens_x) + 0.5) / a.ens_x
     uy = (np.arange(a.ens_y) + 0.5) / a.ens_y
     UX, UY = np.meshgrid(ux, uy, indexing="ij")
-    xe = np.stack([a.x0 + a.sx * ndtri(UX.ravel()), yc + a.sy * ndtri(UY.ravel()), np.zeros(UX.size)], 1)
+    xe = np.stack(
+        [
+            a.x0 + a.sx * ndtri(UX.ravel()),
+            yc + a.sy * ndtri(UY.ravel()),
+            np.zeros(UX.size),
+        ],
+        1,
+    )
     sw = Swarm(xe, shape)
     N = len(xe)
     side0 = np.sign(xe[:, 1] - yc)
@@ -144,7 +175,19 @@ def main():
     hit_y = np.full(N, np.nan)
     hit_t = np.full(N, np.nan)
     crossed = np.zeros(N, bool)
-    traj_ids = np.array(sorted(set(np.ravel_multi_index((np.full(a.n_traj, a.ens_x // 2), np.linspace(0, a.ens_y - 1, a.n_traj).astype(int)), (a.ens_x, a.ens_y)))))
+    traj_ids = np.array(
+        sorted(
+            set(
+                np.ravel_multi_index(
+                    (
+                        np.full(a.n_traj, a.ens_x // 2),
+                        np.linspace(0, a.ens_y - 1, a.n_traj).astype(int),
+                    ),
+                    (a.ens_x, a.ens_y),
+                )
+            )
+        )
+    )
     if a.traj_from:
         h = np.load(a.traj_from)["hit_y"]
         ok = np.nonzero(np.isfinite(h))[0]
@@ -158,8 +201,11 @@ def main():
     nclamp = 0
     pclamp = np.zeros(N, int)
     t0 = time.time()
-    print(f"cells={2 * np.prod(sh)} particles={N} kx={kx:.4f} lambda={2 * np.pi / kx:.2f} "
-          f"fraunhofer fringe={2 * np.pi / kx * (a.xs - a.xw) / a.slit_d:.2f} steps={steps}", flush=True)
+    print(
+        f"cells={2 * np.prod(sh)} particles={N} kx={kx:.4f} lambda={2 * np.pi / kx:.2f} "
+        f"fraunhofer fringe={2 * np.pi / kx * (a.xs - a.xw) / a.slit_d:.2f} steps={steps}",
+        flush=True,
+    )
     for step in range(steps):
         t = step * dt
         if step % 20 == 0:
@@ -168,18 +214,27 @@ def main():
             tot = rho.sum()
             ftot = flux.sum() * a.nz * 2 / norm0
             eta = (time.time() - t0) / max(step, 1) * (steps - step)
-            print(f"t={t:6.1f} norm={tot / norm0:.4f} screen flux frac={ftot:.4f} particles hit={np.isfinite(hit_y).sum() / N:.4f} "
-                  f"active={active.sum()} crossed axis={crossed.sum()} substepped={nclamp} eta={eta:5.0f}s", flush=True)
+            print(
+                f"t={t:6.1f} norm={tot / norm0:.4f} screen flux frac={ftot:.4f} particles hit={np.isfinite(hit_y).sum() / N:.4f} "
+                f"active={active.sum()} crossed axis={crossed.sum()} substepped={nclamp} eta={eta:5.0f}s",
+                flush=True,
+            )
         LI = laplacian(I_half)
-        Rn = [np.where(wall[s], 0, (R[s] - dt * LI[s] / (2 * m)) * gam[s]) for s in (0, 1)]
+        Rn = [
+            np.where(wall[s], 0, (R[s] - dt * LI[s] / (2 * m)) * gam[s]) for s in (0, 1)
+        ]
         LRn = laplacian(Rn)
-        I_next = [np.where(wall[s], 0, (I_half[s] + dt * LRn[s] / (2 * m)) * gam[s]) for s in (0, 1)]
+        I_next = [
+            np.where(wall[s], 0, (I_half[s] + dt * LRn[s] / (2 * m)) * gam[s])
+            for s in (0, 1)
+        ]
         In = [(I_half[s] + I_next[s]) / 2 for s in (0, 1)]
         Jn, rhon = fields(Rn, In)
         flux += 0.5 * (J["J"][0][0][a.xs, :, 0] + Jn["J"][0][0][a.xs, :, 0]) * dt
 
         ids = np.nonzero(active)[0]
         if len(ids):
+
             def vblend(s, idx, r, th):
                 B = qbasis(r)
                 P = PINV[s]
@@ -195,7 +250,11 @@ def main():
                 gi = np.stack([bl(lambda F, c=c: F["G"][1, c]) for c in range(3)], 1)
                 rr = pr**2 + pi**2
                 jr = pr[:, None] * gi - pi[:, None] * gr
-                return np.where(rr[:, None] > rho_floor, jr / np.maximum(rr, rho_floor)[:, None], 0.0)
+                return np.where(
+                    rr[:, None] > rho_floor,
+                    jr / np.maximum(rr, rho_floor)[:, None],
+                    0.0,
+                )
 
             s_, i_, r_, h_ = sw.s[ids], sw.idx[ids], sw.r[ids], sw.hop[ids]
             v0 = vblend(s_, i_, r_, 0.0)
@@ -212,28 +271,66 @@ def main():
                 hq = dt / nsub[q]
                 th0, th1 = j / nsub[q], (j + 1) / nsub[q]
                 v1 = v0[q] if j == 0 else vblend(s_[q], i_[q], r_[q], th0)
-                s2, i2, r2, _ = locate(s_[q], i_[q], r_[q] + hq[:, None] * v1, h_[q], None, sh)
+                s2, i2, r2, _ = locate(
+                    s_[q], i_[q], r_[q] + hq[:, None] * v1, h_[q], None, sh
+                )
                 v2 = vblend(s2, i2, r2, th1)
                 nq = nh[q]
-                s3, i3, r3, h3 = locate(s_[q], i_[q], r_[q] + hq[:, None] * (v1 + v2) / 2, h_[q], nq, sh)
+                s3, i3, r3, h3 = locate(
+                    s_[q], i_[q], r_[q] + hq[:, None] * (v1 + v2) / 2, h_[q], nq, sh
+                )
                 s_[q], i_[q], r_[q], h_[q], nh[q] = s3, i3, r3, h3, nq
-            sw.s[ids], sw.idx[ids], sw.r[ids], sw.hop[ids], sw.nhops[ids] = s_, i_, r_, h_, nh
+            sw.s[ids], sw.idx[ids], sw.r[ids], sw.hop[ids], sw.nhops[ids] = (
+                s_,
+                i_,
+                r_,
+                h_,
+                nh,
+            )
             xnew = sw.pos(ids)
             crossed[ids] |= np.sign(xnew[:, 1] - yc) != side0[ids]
             hit = (xold[:, 0] < a.xs) & (xnew[:, 0] >= a.xs)
             f = (a.xs - xold[hit, 0]) / (xnew[hit, 0] - xold[hit, 0])
             hit_y[ids[hit]] = xold[hit, 1] + f * (xnew[hit, 1] - xold[hit, 1])
             hit_t[ids[hit]] = t + f * dt
-            gone = hit | (xnew[:, 0] < a.sponge) | (xnew[:, 1] < a.sponge) | (xnew[:, 1] > a.ny - a.sponge)
+            gone = (
+                hit
+                | (xnew[:, 0] < a.sponge)
+                | (xnew[:, 1] < a.sponge)
+                | (xnew[:, 1] > a.ny - a.sponge)
+            )
             active[ids[gone]] = False
         R, I_half, J, rho = Rn, I_next, Jn, rhon
 
-    print(f"done t={a.t_end} screen flux frac={flux.sum() * a.nz * 2 / norm0:.4f} particles hit={np.isfinite(hit_y).sum() / N:.4f} "
-          f"crossed axis={crossed.sum()} substepped={nclamp} transmitted substepped={(pclamp[np.isfinite(hit_y)] > 1).sum()} max nsub={pclamp.max()} at cap={(pclamp >= a.nsub_max).sum()} hops hex/sq={sw.nhops.sum(0)} wall={time.time() - t0:.0f}s", flush=True)
+    print(
+        f"done t={a.t_end} screen flux frac={flux.sum() * a.nz * 2 / norm0:.4f} particles hit={np.isfinite(hit_y).sum() / N:.4f} "
+        f"crossed axis={crossed.sum()} substepped={nclamp} transmitted substepped={(pclamp[np.isfinite(hit_y)] > 1).sum()} max nsub={pclamp.max()} at cap={(pclamp >= a.nsub_max).sum()} hops hex/sq={sw.nhops.sum(0)} wall={time.time() - t0:.0f}s",
+        flush=True,
+    )
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    np.savez(a.out, flux=flux * a.nz * 2 / norm0, hit_y=hit_y, hit_t=hit_t, x0s=xe, crossed=crossed, side0=side0,
-             traj=np.array(traj), traj_ids=traj_ids, rho_A=rho[0][:, :, 0], rho_B=rho[1][:, :, 0], R0=R[0], R1=R[1],
-             I0=I_half[0], I1=I_half[1], wall_A=wall[0][:, :, 0], args=np.array(str(vars(a))), yc=yc, kx=kx, nhops=sw.nhops, pclamp=pclamp)
+    np.savez(
+        a.out,
+        flux=flux * a.nz * 2 / norm0,
+        hit_y=hit_y,
+        hit_t=hit_t,
+        x0s=xe,
+        crossed=crossed,
+        side0=side0,
+        traj=np.array(traj),
+        traj_ids=traj_ids,
+        rho_A=rho[0][:, :, 0],
+        rho_B=rho[1][:, :, 0],
+        R0=R[0],
+        R1=R[1],
+        I0=I_half[0],
+        I1=I_half[1],
+        wall_A=wall[0][:, :, 0],
+        args=np.array(str(vars(a))),
+        yc=yc,
+        kx=kx,
+        nhops=sw.nhops,
+        pclamp=pclamp,
+    )
 
 
 if __name__ == "__main__":

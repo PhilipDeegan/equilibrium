@@ -40,8 +40,11 @@ def main():
     t0 = time.time()
     o = Ops(a.n)
     lin = Rule(o, "lin")
-    print(f"flow-rule filter: n {a.n}, circular packet lambda 8 sigma 3, t {a.tend}, gamma {a.gamma}, cap {a.cap}. photon limit = |A - A_lin| / |A_lin| "
-          f"(cubic term -> ~amp^2); conservation = relative energy change at dt 0.05 and 0.025 (numerical ~dt^4 shrinks 16x, structural does not)", flush=True)
+    print(
+        f"flow-rule filter: n {a.n}, circular packet lambda 8 sigma 3, t {a.tend}, gamma {a.gamma}, cap {a.cap}. photon limit = |A - A_lin| / |A_lin| "
+        f"(cubic term -> ~amp^2); conservation = relative energy change at dt 0.05 and 0.025 (numerical ~dt^4 shrinks 16x, structural does not)",
+        flush=True,
+    )
     for kind in a.kinds:
         r = Rule(o, kind, a.gamma, a.cap)
         for amp in a.amps:
@@ -50,8 +53,11 @@ def main():
             Ac, e1 = run(r, A0, V0, 0.05, a.tend)
             _, e2 = run(r, A0, V0, 0.025, a.tend)
             dev = np.linalg.norm(Ac - Al) / np.linalg.norm(Al)
-            print(f"  {kind:5s} amp {amp:5.2f}: photon deviation {dev:.2e} | energy change dt .05 {e1:+.2e}, dt .025 {e2:+.2e} "
-                  f"(ratio {e1 / e2 if e2 else float('nan'):.1f}) | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  {kind:5s} amp {amp:5.2f}: photon deviation {dev:.2e} | energy change dt .05 {e1:+.2e}, dt .025 {e2:+.2e} "
+                f"(ratio {e1 / e2 if e2 else float('nan'):.1f}) | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

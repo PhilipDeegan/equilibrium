@@ -24,8 +24,23 @@ def run(mask, n, T, seed_prev):
         on = np.concatenate([CA.ravel(), CB.ravel()]).astype(bool)
         p = pos[on]
         r = np.linalg.norm(p, axis=1) / 2
-        ext = {k: (p @ (np.array(d) / np.linalg.norm(d))).max() / 2 for k, d in DIRS.items()} if len(p) else {}
-        rows.append((t, int(on.sum()), r.max() if len(p) else 0, np.median(r) if len(p) else 0, ext))
+        ext = (
+            {
+                k: (p @ (np.array(d) / np.linalg.norm(d))).max() / 2
+                for k, d in DIRS.items()
+            }
+            if len(p)
+            else {}
+        )
+        rows.append(
+            (
+                t,
+                int(on.sum()),
+                r.max() if len(p) else 0,
+                np.median(r) if len(p) else 0,
+                ext,
+            )
+        )
     return rows
 
 
@@ -40,8 +55,14 @@ if __name__ == "__main__":
     for name, mask in RULES.items():
         for seed_prev in (False, True):
             rows = run(mask, 40, 14, seed_prev)
-            print(f"{name}, seed one cell, previous {'= current' if seed_prev else 'empty'}:", flush=True)
+            print(
+                f"{name}, seed one cell, previous {'= current' if seed_prev else 'empty'}:",
+                flush=True,
+            )
             for t, pop, rmax, rmed, ext in rows:
                 if t in (1, 2, 4, 6, 8, 10, 12, 14):
                     e = " ".join(f"{k}:{v:.2f}" for k, v in ext.items())
-                    print(f"   t={t:2d} on={pop:6d} r_max={rmax:5.2f} r_median={rmed:5.2f} front {e}", flush=True)
+                    print(
+                        f"   t={t:2d} on={pop:6d} r_max={rmax:5.2f} r_median={rmed:5.2f} front {e}",
+                        flush=True,
+                    )

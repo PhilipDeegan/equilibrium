@@ -1,6 +1,8 @@
 """Toroidal shape modes of the spring core over time (saved states): core cells (rho < 0.25) near the structure,
 weights 1 - rho; A_m = |sum w r_c e^{i m th}| / sum w r_c for m = 1, 2, 4 (r_c = cylinder radius of the core cell,
-th = toroidal angle), and the m = 2 orientation. Exponential vs linear growth of A_2 tells instability vs forcing."""
+th = toroidal angle), and the m = 2 orientation. Exponential vs linear growth of A_2 tells instability vs forcing.
+"""
+
 from pathlib import Path
 import numpy as np
 
@@ -20,7 +22,10 @@ for f in sorted(d.glob("state_t*.npz")):
     A = {m: np.abs(np.sum(w * np.exp(1j * m * th[c]))) / w.sum() for m in (1, 2, 3, 4)}
     or2 = np.degrees(np.angle(np.sum(w * np.exp(2j * th[c])))) / 2
     rows.append((int(s["t"]), A[1], A[2], A[3], A[4], or2))
-    print(f"t {int(s['t']):6d}: A1 {A[1]:.4f} A2 {A[2]:.4f} A3 {A[3]:.4f} A4 {A[4]:.4f}  m=2 axis {or2:+6.1f} deg", flush=True)
+    print(
+        f"t {int(s['t']):6d}: A1 {A[1]:.4f} A2 {A[2]:.4f} A3 {A[3]:.4f} A4 {A[4]:.4f}  m=2 axis {or2:+6.1f} deg",
+        flush=True,
+    )
 r = np.array(rows)
 np.save("shape_modes_long.npy", r)
 late = r[:, 0] >= 4000

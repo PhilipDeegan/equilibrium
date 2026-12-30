@@ -52,13 +52,19 @@ def main():
     w = w[w > 1e-6]
     ws = np.array([0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 4.8, 4.9, 5.0])
     nb_cell, allw = bulk_counts(ws)
-    print(f"closed conductor cavity {L} cells (interior volume {V:.0f}), {nb} bonds, {C.shape[0]} loops; {len(w)} oscillating modes, "
-          f"{nz} static; band top {w.max():.3f} (bulk top {allw.max():.3f}) | {time.time() - t0:.0f}s")
-    print("  omega | modes <= omega | V x bulk lattice count | continuum Weyl V w^3/(3 pi^2 c^3) | box - V bulk")
+    print(
+        f"closed conductor cavity {L} cells (interior volume {V:.0f}), {nb} bonds, {C.shape[0]} loops; {len(w)} oscillating modes, "
+        f"{nz} static; band top {w.max():.3f} (bulk top {allw.max():.3f}) | {time.time() - t0:.0f}s"
+    )
+    print(
+        "  omega | modes <= omega | V x bulk lattice count | continuum Weyl V w^3/(3 pi^2 c^3) | box - V bulk"
+    )
     for x, b in zip(ws, nb_cell):
         nbox = (w <= x).sum()
         weyl = V * x**3 / (3 * np.pi**2 * C_LAT**3)
-        print(f"  {x:4.2f} | {nbox:7d} | {V * b:9.1f} | {weyl:9.1f} | {nbox - V * b:+8.1f}")
+        print(
+            f"  {x:4.2f} | {nbox:7d} | {V * b:9.1f} | {weyl:9.1f} | {nbox - V * b:+8.1f}"
+        )
 
 
 if __name__ == "__main__":

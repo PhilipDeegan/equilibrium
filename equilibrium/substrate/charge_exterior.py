@@ -43,7 +43,11 @@ def seed_charge(nb, W, source):
     w = W[fk]
     F = len(fi)
     G = sp.csr_matrix(
-        (np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))), shape=(F, N)
+        (
+            np.concatenate([w, -w]),
+            (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+        ),
+        shape=(F, N),
     )
     A = (G.T @ G).tolil()
     pin = int(np.argmin(source))

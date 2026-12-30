@@ -4,7 +4,13 @@ import numpy as np
 
 from rotor import ORDERS, Lattice, aggregate, hop_ball
 
-DIRS = {"[100]": (1, 0, 0), "[110]": (1, 1, 0), "[111]": (1, 1, 1), "[210]": (2, 1, 0), "[321]": (3, 2, 1)}
+DIRS = {
+    "[100]": (1, 0, 0),
+    "[110]": (1, 1, 0),
+    "[111]": (1, 1, 1),
+    "[210]": (2, 1, 0),
+    "[321]": (3, 2, 1),
+}
 
 
 def extents(lat, occ):
@@ -28,5 +34,9 @@ if __name__ == "__main__":
         rh, eh = extents(lat, hop_ball(lat, n))
         spread = max(e.values()) - min(e.values())
         spread_h = max(eh.values()) - min(eh.values())
-        print(f"n={n:6d} r_ball={rb:5.1f} | rotor extent/r_ball " + " ".join(f"{k}:{v:.3f}" for k, v in e.items())
-              + f" spread {spread:.3f} (x r_ball = {spread * rb:.2f} units) | hop ball spread {spread_h:.3f}", flush=True)
+        print(
+            f"n={n:6d} r_ball={rb:5.1f} | rotor extent/r_ball "
+            + " ".join(f"{k}:{v:.3f}" for k, v in e.items())
+            + f" spread {spread:.3f} (x r_ball = {spread * rb:.2f} units) | hop ball spread {spread_h:.3f}",
+            flush=True,
+        )

@@ -45,7 +45,9 @@ def build(ic, amp):
     if ic == "gauss":
         lat.u[:] = amp * np.exp(-(r**2) / (2 * args.width**2))
     elif ic == "dipole":
-        lat.u[:] = amp * (lat.pos[:, 2] / args.width) * np.exp(-(r**2) / (2 * args.width**2))
+        lat.u[:] = (
+            amp * (lat.pos[:, 2] / args.width) * np.exp(-(r**2) / (2 * args.width**2))
+        )
     elif ic == "ring":
         A, Af, B, Bf = find_toroidal_spheromak(lat, axis="z")
         init_spheromak(lat, A, Af, B, Bf, amplitude=amp, phi_only=True)
@@ -72,16 +74,28 @@ def split_core(lat, core):
     fi, fk, fj = i[once], k[once], j[once]
     w = _W[fk]
     F = len(fi)
-    G = sp.csr_matrix((np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))), shape=(F, lat.N))
+    G = sp.csr_matrix(
+        (
+            np.concatenate([w, -w]),
+            (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+        ),
+        shape=(F, lat.N),
+    )
     f = lat.phi[fi, fk]
     fg = G @ lsqr(G, f, atol=1e-12, btol=1e-12, iter_lim=20000)[0]
     fc = core[fi] & core[fj]
-    return 0.5 * np.sum(lat.u[core] ** 2), 0.5 * np.sum(fg[fc] ** 2), 0.5 * np.sum((f - fg)[fc] ** 2)
+    return (
+        0.5 * np.sum(lat.u[core] ** 2),
+        0.5 * np.sum(fg[fc] ** 2),
+        0.5 * np.sum((f - fg)[fc] ** 2),
+    )
 
 
 rows, curves = [], {}
 for ic, alpha, amp in itertools.product(
-    args.ics.split(","), [float(a) for a in args.alphas.split(",")], [float(a) for a in args.amps.split(",")]
+    args.ics.split(","),
+    [float(a) for a in args.alphas.split(",")],
+    [float(a) for a in args.amps.split(",")],
 ):
     lat, r = build(ic, amp)
     core = r < r_core
@@ -104,10 +118,19 @@ for ic, alpha, amp in itertools.product(
     curves[(ic, alpha, amp)] = (ts, ec)
     eu, eg, es = split_core(lat, core)
     tot = eu + eg + es
-    np.savez(out / f"end_{ic}_a{alpha:g}_A{amp:g}.npz", u=lat.u, phi=lat.phi, lam=lat.lam, pos=lat.pos)
-    print(f"{ic:6s} alpha={alpha:4.1f} amp={amp:3.1f}: core energy late/initial {late:.3e}  "
-          f"lam_max(end) {lam_max:.3e}  total left {e_cell(lat).sum() / E0:.3e}  core split u/grad/sol "
-          f"{eu / tot:.3f}/{eg / tot:.3f}/{es / tot:.3f}", flush=True)
+    np.savez(
+        out / f"end_{ic}_a{alpha:g}_A{amp:g}.npz",
+        u=lat.u,
+        phi=lat.phi,
+        lam=lat.lam,
+        pos=lat.pos,
+    )
+    print(
+        f"{ic:6s} alpha={alpha:4.1f} amp={amp:3.1f}: core energy late/initial {late:.3e}  "
+        f"lam_max(end) {lam_max:.3e}  total left {e_cell(lat).sum() / E0:.3e}  core split u/grad/sol "
+        f"{eu / tot:.3f}/{eg / tot:.3f}/{es / tot:.3f}",
+        flush=True,
+    )
 
 np.save(out / "self_lam_rows.npy", np.array(rows, dtype=object), allow_pickle=True)
 ics = args.ics.split(",")

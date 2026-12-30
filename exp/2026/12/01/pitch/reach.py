@@ -43,7 +43,10 @@ for tt in times:
     # least-squares phase gradient from the 14 neighbours (8 at sqrt3/2, 6 at 1)
     A = vec * nd[..., None] * good[..., None]
     b = dph * good
-    G = np.linalg.solve(np.einsum("nki,nkj->nij", A, A) + 1e-9 * np.eye(3), np.einsum("nki,nk->ni", A, b)[..., None])[..., 0]
+    G = np.linalg.solve(
+        np.einsum("nki,nkj->nij", A, A) + 1e-9 * np.eye(3),
+        np.einsum("nki,nk->ni", A, b)[..., None],
+    )[..., 0]
     speed = np.linalg.norm(G, axis=1)
     defi = 1 - rho[sub]
     bins = np.digitize(dist, edges) - 1
@@ -53,15 +56,31 @@ for tt in times:
         if sel.sum() < 50:
             rows.append((mid[k], sel.sum(), np.nan, np.nan, np.nan))
             continue
-        rows.append((mid[k], sel.sum(), np.mean(defi[sel]), np.median(speed[sel]), np.mean(np.abs(defi[sel]))))
+        rows.append(
+            (
+                mid[k],
+                sel.sum(),
+                np.mean(defi[sel]),
+                np.median(speed[sel]),
+                np.mean(np.abs(defi[sel])),
+            )
+        )
     rows = np.array(rows)
     out[tt] = rows
     fit = (rows[:, 0] >= 2 * XI) & np.isfinite(rows[:, 2])
     sd = np.polyfit(np.log(rows[fit, 0]), np.log(np.abs(rows[fit, 4]) + 1e-12), 1)[0]
     sv = np.polyfit(np.log(rows[fit, 0]), np.log(rows[fit, 3] + 1e-12), 1)[0]
-    print(f"t {tt}: r_in {r_in:.1f}; fit d {rows[fit, 0].min():.0f}-{rows[fit, 0].max():.0f}: |1-rho| ~ d^{sd:+.2f}, "
-          f"speed ~ d^{sv:+.2f}", flush=True)
+    print(
+        f"t {tt}: r_in {r_in:.1f}; fit d {rows[fit, 0].min():.0f}-{rows[fit, 0].max():.0f}: |1-rho| ~ d^{sd:+.2f}, "
+        f"speed ~ d^{sv:+.2f}",
+        flush=True,
+    )
     for row in rows:
-        print(f"   d {row[0]:5.1f} n {int(row[1]):6d}  1-rho {row[2]:+.2e}  |1-rho| {row[4]:.2e}  speed {row[3]:.2e}")
-np.savez(Path(__file__).resolve().parent / f"reach_{name.split('_q1')[0]}.npz", **{f"t{k}": v_ for k, v_ in out.items()},
-         cols="d_mid n mean(1-rho) median(speed) mean|1-rho|")
+        print(
+            f"   d {row[0]:5.1f} n {int(row[1]):6d}  1-rho {row[2]:+.2e}  |1-rho| {row[4]:.2e}  speed {row[3]:.2e}"
+        )
+np.savez(
+    Path(__file__).resolve().parent / f"reach_{name.split('_q1')[0]}.npz",
+    **{f"t{k}": v_ for k, v_ in out.items()},
+    cols="d_mid n mean(1-rho) median(speed) mean|1-rho|",
+)

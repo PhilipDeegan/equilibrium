@@ -80,7 +80,11 @@ def _run(lat, triples, dt, valid, safe_nb, c2, n_steps):
         vals = circ_D(lat.phi, triples, lat.N, _MIRROR)
         psi_new = psi_dense - dt * vals
         extra = scatter_DT(psi_new, lat.phi.shape, triples, _MIRROR)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * c2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * c2 * extra,
+            psi_new,
+        )
 
         B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
         valid_rows = ~np.isnan(B).any(axis=1)
@@ -89,10 +93,14 @@ def _run(lat, triples, dt, valid, safe_nb, c2, n_steps):
 
         pos_v = lat.pos[valid_rows]
         Bsum = float(np.sum(Bmag2))
-        B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+        B_centroid_z = (
+            float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+        )
         e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
         e_tot = float(np.sum(e))
-        u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+        u_centroid_z = (
+            float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+        )
         log.append((B_rms, B_centroid_z - u_centroid_z))
     return log
 
@@ -119,7 +127,12 @@ class TestC2ZeroIsInert(unittest.TestCase):
         when its feedback into phi is switched off."""
         lat, triples = _small_lattice()
         seed_traveling_wave(
-            lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=3.0, z0=Z0_SMALL
+            lat,
+            AXIS,
+            amplitude=1.0,
+            n_cells_per_wavelength=8,
+            envelope_wavelengths=3.0,
+            z0=Z0_SMALL,
         )
         dt = lat.stable_dt()
         valid = lat.nb >= 0
@@ -140,12 +153,19 @@ class TestStabilityAcrossC2Range(unittest.TestCase):
             with self.subTest(c2=c2):
                 lat, triples = _small_lattice()
                 seed_traveling_wave(
-                    lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=3.0, z0=Z0_SMALL
+                    lat,
+                    AXIS,
+                    amplitude=1.0,
+                    n_cells_per_wavelength=8,
+                    envelope_wavelengths=3.0,
+                    z0=Z0_SMALL,
                 )
                 dt = lat.stable_dt()
                 valid = lat.nb >= 0
                 safe_nb = np.where(valid, lat.nb, 0)
-                log = _run(lat, triples, dt, valid, safe_nb, c2=c2, n_steps=N_STEPS_SMALL)
+                log = _run(
+                    lat, triples, dt, valid, safe_nb, c2=c2, n_steps=N_STEPS_SMALL
+                )
                 B_rms_values = np.array([b for b, _ in log])
                 self.assertTrue(np.all(np.isfinite(B_rms_values)))
                 self.assertLess(float(np.max(B_rms_values)), 10.0)
@@ -162,13 +182,20 @@ class TestCalibratedC2GivesPartialCoPropagation(unittest.TestCase):
         lattice, not tuned to force a pass."""
         lat, triples = _small_lattice()
         seed_traveling_wave(
-            lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=3.0, z0=Z0_SMALL
+            lat,
+            AXIS,
+            amplitude=1.0,
+            n_cells_per_wavelength=8,
+            envelope_wavelengths=3.0,
+            z0=Z0_SMALL,
         )
         dt = lat.stable_dt()
         valid = lat.nb >= 0
         safe_nb = np.where(valid, lat.nb, 0)
 
-        log = _run(lat, triples, dt, valid, safe_nb, c2=C2_CALIBRATED, n_steps=N_STEPS_SMALL)
+        log = _run(
+            lat, triples, dt, valid, safe_nb, c2=C2_CALIBRATED, n_steps=N_STEPS_SMALL
+        )
         B_rms_final = log[-1][0]
         gaps = np.array([g for _, g in log])
 

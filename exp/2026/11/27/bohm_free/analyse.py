@@ -11,11 +11,22 @@ here = Path(__file__).parent
 fig, ax = plt.subplots(1, 3, figsize=(15, 4.5))
 for f in sorted(here.glob("run_k*.npz")):
     d = np.load(f)
-    t, x, p0, x0, k0, vg, s0, m = d["t"], d["x"], d["p0"], d["x0"], d["k0"], d["vg"], float(d["sigma0"]), float(d["m"])
+    t, x, p0, x0, k0, vg, s0, m = (
+        d["t"],
+        d["x"],
+        d["p0"],
+        d["x0"],
+        d["k0"],
+        d["vg"],
+        float(d["sigma0"]),
+        float(d["m"]),
+    )
     kh = k0 / np.linalg.norm(k0)
     vc = (x[-1, 0] - x[0, 0]) / t[-1]
     cont = np.sqrt(1 + (t / (2 * m * s0**2)) ** 2)
-    rel = np.linalg.norm(x[:, 1:7] - x[:, :1], axis=2) / np.linalg.norm(p0[1:7] - p0[:1], axis=1)
+    rel = np.linalg.norm(x[:, 1:7] - x[:, :1], axis=2) / np.linalg.norm(
+        p0[1:7] - p0[:1], axis=1
+    )
     para = rel[:, :2].mean(1)
     perp = rel[:, 2:6].mean(1)
     evar = d["ens_var"] / d["S2"]
@@ -33,9 +44,21 @@ for f in sorted(here.glob("run_k*.npz")):
     ax[1].plot(t, (x[:, 0] - x[0, 0]) @ kh - np.linalg.norm(k0) / m * t, label=lab)
     ax[2].plot(t, evar / evar[0] - 1, label=lab)
 ax[0].plot(t, cont, "k:", label="continuum")
-ax[0].set(xlabel="t", ylabel="|x_i - x_centre| / initial", title="Bohm spreading of particle offsets")
-ax[1].set(xlabel="t", ylabel="centre particle lag along k (cells)", title="lag vs continuum k0/m")
-ax[2].set(xlabel="t", ylabel="ensemble var / rho var, rel. to t=0", title="equivariance (500 particles)")
+ax[0].set(
+    xlabel="t",
+    ylabel="|x_i - x_centre| / initial",
+    title="Bohm spreading of particle offsets",
+)
+ax[1].set(
+    xlabel="t",
+    ylabel="centre particle lag along k (cells)",
+    title="lag vs continuum k0/m",
+)
+ax[2].set(
+    xlabel="t",
+    ylabel="ensemble var / rho var, rel. to t=0",
+    title="equivariance (500 particles)",
+)
 for a in ax:
     a.legend(fontsize=7)
 fig.tight_layout()

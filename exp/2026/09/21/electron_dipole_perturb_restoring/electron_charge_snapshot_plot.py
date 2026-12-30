@@ -64,8 +64,15 @@ def run_config(alat, cl, name, pos, deficit, dt, slice_mask):
     else:
         lam_target = {"dipole_lam0": 0.0, "dipole_lam1": 1.0, "dipole_lam2": 2.0}[name]
         init_electron_dipole_ic_vecpot(
-            cl, R_sph=1.0, scale=ELECTRON_SCALE, B0=1.0, lam_target=lam_target, u_bg=0.0,
-            amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+            cl,
+            R_sph=1.0,
+            scale=ELECTRON_SCALE,
+            B0=1.0,
+            lam_target=lam_target,
+            u_bg=0.0,
+            amplitude=1.0,
+            div_clean=True,
+            clean_rtol=1e-8,
         )
         phi0 = np.array(cl.leaf_phi)
         lam0 = np.array(cl.leaf_lam)
@@ -100,7 +107,10 @@ def main():
 
     slice_mask = (np.abs(pos[:, 1]) < SLICE_HALF_WIDTH) & (r_from_center < PLOT_R)
     x_s, z_s = pos[slice_mask, 0], pos[slice_mask, 2]
-    print(f"N={cl.n_leaves}  slice cells={int(slice_mask.sum())}  t_final={N_STEPS*dt:.2f}", flush=True)
+    print(
+        f"N={cl.n_leaves}  slice cells={int(slice_mask.sum())}  t_final={N_STEPS*dt:.2f}",
+        flush=True,
+    )
 
     fig, axes = plt.subplots(2, 2, figsize=(11, 10))
     for col, name in enumerate(CONFIGS):
@@ -108,13 +118,17 @@ def main():
         vmax = max(np.abs(snap_start["u"]).max(), np.abs(snap_end["u"]).max(), 1e-12)
 
         ax = axes[0, col]
-        sc = ax.scatter(x_s, z_s, c=snap_start["u"], cmap="RdBu_r", vmin=-vmax, vmax=vmax, s=6)
+        sc = ax.scatter(
+            x_s, z_s, c=snap_start["u"], cmap="RdBu_r", vmin=-vmax, vmax=vmax, s=6
+        )
         ax.set_title(f"{name}: u at t=0")
         ax.set_aspect("equal")
         plt.colorbar(sc, ax=ax, label="u")
 
         ax = axes[1, col]
-        sc = ax.scatter(x_s, z_s, c=snap_end["u"], cmap="RdBu_r", vmin=-vmax, vmax=vmax, s=6)
+        sc = ax.scatter(
+            x_s, z_s, c=snap_end["u"], cmap="RdBu_r", vmin=-vmax, vmax=vmax, s=6
+        )
         ax.set_title(f"{name}: u at t={N_STEPS*dt:.2f}")
         ax.set_aspect("equal")
         plt.colorbar(sc, ax=ax, label="u")
@@ -124,7 +138,9 @@ def main():
         f"deficit_amp={DEFICIT_AMP}"
     )
     fig.tight_layout()
-    out_path = "exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_start_end.png"
+    out_path = (
+        "exp/2026/09/21/electron_dipole_perturb_restoring/charge_snapshot_start_end.png"
+    )
     fig.savefig(out_path, dpi=130)
     print(f"saved {out_path}", flush=True)
 

@@ -90,7 +90,10 @@ def main():
     vals0 = circ_D(lat.phi, triples)
     phi_mag0 = per_cell_phi_mag(lat.phi, valid)
     circd0 = per_cell_circ_density(vals0, triples, N)
-    print(f"N={N} R={R} sph_frac={SPH_FRAC} dt={dt:.6f} c2=0 snapshot_step={SNAPSHOT_STEP}", flush=True)
+    print(
+        f"N={N} R={R} sph_frac={SPH_FRAC} dt={dt:.6f} c2=0 snapshot_step={SNAPSHOT_STEP}",
+        flush=True,
+    )
 
     t_start = time.time()
     for step in range(SNAPSHOT_STEP):
@@ -103,7 +106,10 @@ def main():
     vals1 = circ_D(lat.phi, triples)
     phi_mag1 = per_cell_phi_mag(lat.phi, valid)
     circd1 = per_cell_circ_density(vals1, triples, N)
-    print(f"snapshot @ t_phys={t_phys:.2f}: max phi_mag={phi_mag1.max():.4f} max circ_density={circd1.max():.4f}", flush=True)
+    print(
+        f"snapshot @ t_phys={t_phys:.2f}: max phi_mag={phi_mag1.max():.4f} max circ_density={circd1.max():.4f}",
+        flush=True,
+    )
 
     np.savez(
         f"{OUT_DIR}/confound_snapshots.npz",

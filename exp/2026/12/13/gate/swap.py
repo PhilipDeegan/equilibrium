@@ -33,7 +33,11 @@ class Swap(Release):
         cb = 2 * ab - 7
         pa, pb = (db, self.d[0]) if self.carry else (self.d[0], db)
         T = pa + pb - ca - cb
-        ok = sel & (self.s[0] != sb) & ((T >= 0) if self.pool else ((pa >= ca) & (pb >= cb)))
+        ok = (
+            sel
+            & (self.s[0] != sb)
+            & ((T >= 0) if self.pool else ((pa >= ca) & (pb >= cb)))
+        )
         na = np.minimum(np.maximum(pa - ca, 0), T)
         s0 = self.s[0].copy()
         self.s[0] = np.where(ok, sb, self.s[0])
@@ -78,13 +82,17 @@ def make(kind, n, E, q, seed):
 def census(g):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
+
     n = g.s[0].shape[0]
     N = n**3
     i = np.indices((n,) * 3).reshape(3, -1)
     A, B = [], []
     for o in HEX_E:
         A.append(np.arange(N))
-        B.append(N + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3))
+        B.append(
+            N
+            + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3)
+        )
     A, B = np.concatenate(A), np.concatenate(B)
     m = np.concatenate([g.s[0].ravel(), g.s[1].ravel()]) == 1
     keep = m[A] & m[B]
@@ -94,7 +102,13 @@ def census(g):
     size = np.zeros(lab.max() + 1, np.int64)
     size[ids] = cnt
     sz = size[lab[m]]
-    return m.sum(), (sz == 1).sum(), ((sz >= 2) & (sz <= 7)).sum(), ((sz >= 8) & (sz < 0.5 * m.sum())).sum(), (sz >= 0.5 * m.sum()).sum()
+    return (
+        m.sum(),
+        (sz == 1).sum(),
+        ((sz >= 2) & (sz <= 7)).sum(),
+        ((sz >= 8) & (sz < 0.5 * m.sum())).sum(),
+        (sz >= 0.5 * m.sum()).sum(),
+    )
 
 
 def main():
@@ -109,8 +123,11 @@ def main():
     ap.add_argument("--pool", type=int, default=0)
     a = ap.parse_args()
     N = 2 * a.n**3
-    print(f"swap: unlike hex neighbours exchange states if each store covers its own wall change; stores topple at 8; "
-          f"n {a.n}, E {a.E}, minority q {a.q}, stores travel with the state {bool(a.carry)}, non-swapping pairs level stores {bool(a.level)}, pair pools its stores {bool(a.pool)}", flush=True)
+    print(
+        f"swap: unlike hex neighbours exchange states if each store covers its own wall change; stores topple at 8; "
+        f"n {a.n}, E {a.E}, minority q {a.q}, stores travel with the state {bool(a.carry)}, non-swapping pairs level stores {bool(a.level)}, pair pools its stores {bool(a.pool)}",
+        flush=True,
+    )
     for kind in a.kinds.split(","):
         g = make(kind, a.n, a.E, a.q, 11)
         if g is not None:
@@ -122,11 +139,14 @@ def main():
         for t in range(1, a.steps + 1):
             rows.append(g.step())
             if t % (a.steps // 4) == 0:
-                w = np.array(rows[-(a.steps // 4):])
+                w = np.array(rows[-(a.steps // 4) :])
                 M, f1, f2, f3, f4 = census(g)
-                print(f"  {kind:6s} t {t}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f}, swaps {w[:, 0].mean() / a.n**3:.4f}, "
-                      f"releases {w[:, 1].mean() / a.n**3:.4f} | minority in: single {f1 / M:.3f}, 2-7 {f2 / M:.3f}, 8+ {f3 / M:.3f}, largest-half {f4 / M:.3f} | "
-                      f"conserved E {g.total() == T0} count {int(g.s[0].sum() + g.s[1].sum()) == M0} | {time.time() - t0:.0f}s", flush=True)
+                print(
+                    f"  {kind:6s} t {t}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f}, swaps {w[:, 0].mean() / a.n**3:.4f}, "
+                    f"releases {w[:, 1].mean() / a.n**3:.4f} | minority in: single {f1 / M:.3f}, 2-7 {f2 / M:.3f}, 8+ {f3 / M:.3f}, largest-half {f4 / M:.3f} | "
+                    f"conserved E {g.total() == T0} count {int(g.s[0].sum() + g.s[1].sum()) == M0} | {time.time() - t0:.0f}s",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

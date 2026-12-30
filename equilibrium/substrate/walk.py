@@ -52,7 +52,10 @@ def real(Mc):
     for i in range(n):
         for j in range(n):
             z = Mc[i, j]
-            R[2 * i : 2 * i + 2, 2 * j : 2 * j + 2] = [[z.real, -z.imag], [z.imag, z.real]]
+            R[2 * i : 2 * i + 2, 2 * j : 2 * j + 2] = [
+                [z.real, -z.imag],
+                [z.imag, z.real],
+            ]
     return R
 
 
@@ -63,7 +66,9 @@ J4 = real(1j * np.eye(2))
 
 def to_real(psi_c):
     """(N, 2) complex -> (N, 4) real (a1, b1, a2, b2)."""
-    return np.stack([psi_c[:, 0].real, psi_c[:, 0].imag, psi_c[:, 1].real, psi_c[:, 1].imag], -1)
+    return np.stack(
+        [psi_c[:, 0].real, psi_c[:, 0].imag, psi_c[:, 1].real, psi_c[:, 1].imag], -1
+    )
 
 
 def to_complex(X):
@@ -102,14 +107,18 @@ def face_of_hops(pos, nb):
     full = np.where((nb[:, :8] >= 0).all(1))[0]
     if not len(full):
         raise ValueError("face_of_hops: no cell with all 8 hex neighbours")
-    j = full[np.argmin(np.linalg.norm(pos[full], axis=1))]  # central: periodic boxes wrap at the edges
+    j = full[
+        np.argmin(np.linalg.norm(pos[full], axis=1))
+    ]  # central: periodic boxes wrap at the edges
     d = pos[nb[j, :8]] - pos[j]
     d /= np.linalg.norm(d, axis=1)[:, None]
     hu = HS / np.sqrt(3)
     kh = np.array([int(np.argmax(d @ h)) for h in hu])
     kmh = np.array([int(np.argmax(-d @ h)) for h in hu])
     if not (np.allclose(d[kh], hu, atol=1e-9) and np.allclose(d[kmh], -hu, atol=1e-9)):
-        raise ValueError("face_of_hops: lattice hex directions do not match the walk hops")
+        raise ValueError(
+            "face_of_hops: lattice hex directions do not match the walk hops"
+        )
     return kh, kmh
 
 
@@ -175,7 +184,10 @@ class Walk(_Base):
     def _hop(self, X, ks, mats, ghost):
         out = np.zeros_like(X)
         for k, A in zip(ks, mats):
-            out += np.where(self.valid[:, k][:, None], X[self.nb[:, k]], ghost[None, :]) @ A.T
+            out += (
+                np.where(self.valid[:, k][:, None], X[self.nb[:, k]], ghost[None, :])
+                @ A.T
+            )
         return out
 
     def step(self, n_steps=1):
@@ -193,7 +205,10 @@ class Walk(_Base):
             if self.beta:
                 sig = 1 + self.beta * (self.rho0 - rho1) / self.rho0
                 ph = ((sig - 1) * self.om0)[:, None]
-                L1, R1 = np.cos(ph) * L1 + np.sin(ph) * R1 @ J4.T, np.sin(ph) * L1 @ J4.T + np.cos(ph) * R1
+                L1, R1 = (
+                    np.cos(ph) * L1 + np.sin(ph) * R1 @ J4.T,
+                    np.sin(ph) * L1 @ J4.T + np.cos(ph) * R1,
+                )
             th = self.g * sig * rho1
             c, s = np.cos(th)[:, None], np.sin(th)[:, None]
             for P in (L1, R1):
@@ -217,9 +232,19 @@ class CppWalk(_Base):
         pos, nb = np.array(cl.leaf_pos), np.array(alat.leaf_nb_j(i))
         super().__init__(pos, nb, **kw)
         gL, gR = self.bg(0)
-        alat.set_walk(i, np.ascontiguousarray(A_REAL), np.ascontiguousarray(A_REAL.transpose(0, 2, 1)),
-                      self.kh.astype(np.int32), self.kmh.astype(np.int32), self.n, self.m, self.g,
-                      np.ascontiguousarray(gL), np.ascontiguousarray(gR), self.mu)
+        alat.set_walk(
+            i,
+            np.ascontiguousarray(A_REAL),
+            np.ascontiguousarray(A_REAL.transpose(0, 2, 1)),
+            self.kh.astype(np.int32),
+            self.kmh.astype(np.int32),
+            self.n,
+            self.m,
+            self.g,
+            np.ascontiguousarray(gL),
+            np.ascontiguousarray(gR),
+            self.mu,
+        )
         if self.f is not None:
             alat.set_walk_sponge(i, np.ascontiguousarray(self.f))
         alat.set_walk_parity(i, self.parity)
@@ -232,8 +257,12 @@ class CppWalk(_Base):
         return np.array(self.alat.walk_L(self.i)), np.array(self.alat.walk_R(self.i))
 
     def set_state(self, L, R, t=None):
-        self.alat.set_walk_state(self.i, np.ascontiguousarray(L, dtype=np.float64),
-                                 np.ascontiguousarray(R, dtype=np.float64), -1 if t is None else int(t))
+        self.alat.set_walk_state(
+            self.i,
+            np.ascontiguousarray(L, dtype=np.float64),
+            np.ascontiguousarray(R, dtype=np.float64),
+            -1 if t is None else int(t),
+        )
 
     def step(self, n_steps=1):
         self.alat.step_walk(self.i, n_steps)
@@ -270,8 +299,15 @@ SEED_APEX = np.array([0.3183, -0.2718, 0.5772])
 
 def solid_angle(P, X, apex=SEED_APEX, shifts=None, n_threads=8):
     """solid angle of the closed polygon P (M, 3) seen from each X (N, 3), summed over P + each shift (S, 3), cone to
-    a generic apex (no lattice cell on the cone), mod 4 pi; C++ threaded (lattice.solid_angle)."""
+    a generic apex (no lattice cell on the cone), mod 4 pi; C++ threaded (lattice.solid_angle).
+    """
     from equilibrium import lattice as _lat
 
     f = lambda a: np.ascontiguousarray(a, dtype=float)
-    return _lat.continuous.solid_angle(f(P), f(X), f(apex), None if shifts is None else f(np.atleast_2d(shifts)), n_threads)
+    return _lat.continuous.solid_angle(
+        f(P),
+        f(X),
+        f(apex),
+        None if shifts is None else f(np.atleast_2d(shifts)),
+        n_threads,
+    )

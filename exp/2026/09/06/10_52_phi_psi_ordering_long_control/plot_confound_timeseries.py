@@ -24,7 +24,9 @@ OUT_DIR = "exp/2026/09/06/10_52_phi_psi_ordering_long_control"
 
 def parse(path):
     t, circ, h = [], [], []
-    pat = re.compile(r"t_phys=\s*([\d.]+)\s+circ_rms/circ_rms0=([\d.]+)\s+.*?H_ratio=([\d.eE+-]+)")
+    pat = re.compile(
+        r"t_phys=\s*([\d.]+)\s+circ_rms/circ_rms0=([\d.]+)\s+.*?H_ratio=([\d.eE+-]+)"
+    )
     with open(path) as f:
         for line in f:
             m = pat.search(line)
@@ -46,7 +48,9 @@ def main():
     ax.plot(t0, circ0, label="c2=0 (plain step(), no psi)", color="tab:blue")
     ax.plot(t1, circ1, label="c2=1e-3 (with (phi,psi) coupling)", color="tab:red")
     ax.set_ylabel("circ_rms / circ_rms0")
-    ax.set_title("Domain-confinement confound check: same IC/domain/steps, coupling on vs off")
+    ax.set_title(
+        "Domain-confinement confound check: same IC/domain/steps, coupling on vs off"
+    )
     ax.legend()
     ax.axhline(1.0, color="k", lw=0.5, ls=":")
 

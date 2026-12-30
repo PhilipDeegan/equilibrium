@@ -37,11 +37,16 @@ for T in (6.0, 12.0):
             cnt += 1
     accE /= cnt
     accB /= cnt
-    print(f"T {T:.0f}, t {tend:.0f} (front at r ~ {1.2247 * tend:.0f}): shell totals (all angles) of E^2 + B^2 times 1 "
-          f"(flux conservation => shell energy per unit r constant in the far zone)", flush=True)
+    print(
+        f"T {T:.0f}, t {tend:.0f} (front at r ~ {1.2247 * tend:.0f}): shell totals (all angles) of E^2 + B^2 times 1 "
+        f"(flux conservation => shell energy per unit r constant in the far zone)",
+        flush=True,
+    )
     for lo, hi in ((3, 5), (5, 8), (8, 12), (12, 16), (16, 20), (20, 24), (24, 28)):
         se = accE[(R >= lo) & (R < hi)].sum() / (hi - lo)
         sb = accB[(Rp >= lo) & (Rp < hi)].sum() / (hi - lo)
         eq = accE[(R >= lo) & (R < hi) & (cos < 0.3)].mean()
-        print(f"   r {lo:2d}-{hi:2d}: shell energy per unit r  E {se:.3e}  B {sb:.3e}; equatorial E^2 per bond {eq:.2e}",
-              flush=True)
+        print(
+            f"   r {lo:2d}-{hi:2d}: shell energy per unit r  E {se:.3e}  B {sb:.3e}; equatorial E^2 per bond {eq:.2e}",
+            flush=True,
+        )

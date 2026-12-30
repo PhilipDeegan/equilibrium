@@ -26,7 +26,9 @@ p.add_argument("--g", type=float, default=100.0)
 p.add_argument("--Es", default="0,0.001,0.003,0.01")
 p.add_argument("--ic", choices=["gauss", "dipole"], required=True)
 p.add_argument("--crossings", type=float, default=30.0)
-p.add_argument("--axis", choices=["x", "z"], default="z", help="E direction (dipole axis is z)")
+p.add_argument(
+    "--axis", choices=["x", "z"], default="z", help="E direction (dipole axis is z)"
+)
 args = p.parse_args()
 
 c = wave_speed()
@@ -73,7 +75,9 @@ for E in [float(x) for x in args.Es.split(",")]:
     x = lat.pos
     core = r < 3.0 * args.width
     inner = r < 0.75 * args.R
-    phi_E, _ = uniform_field(lat.pos, lat.nb, _W, [E, 0.0, 0.0] if args.axis == "x" else [0.0, 0.0, E])
+    phi_E, _ = uniform_field(
+        lat.pos, lat.nb, _W, [E, 0.0, 0.0] if args.axis == "x" else [0.0, 0.0, E]
+    )
     bc = AmbientBC(lat, 0.0, static_phi=phi_E, wave_step=midpoint)
     gss = np.exp(-(r**2) / (2 * args.width**2))
     lat.u = lat.u + (gss if args.ic == "gauss" else (z / args.width) * gss)
@@ -89,16 +93,40 @@ for E in [float(x) for x in args.Es.split(",")]:
             du, dphi = bc.departure()
             e = e_cell(lat.nb, du, dphi)
             ei = e[inner]
-            rec.append(((s + 1) * dt, e[core].sum() / E0, ei.sum() / E0, *(ei @ x[inner] / ei.sum()),
-                        *(e[core] @ x[core] / e[core].sum()), *(du[inner] @ x[inner]),
-                        float(np.mean(lat.lam[core])), float(np.mean(lat.lam[inner & ~core]))))
+            rec.append(
+                (
+                    (s + 1) * dt,
+                    e[core].sum() / E0,
+                    ei.sum() / E0,
+                    *(ei @ x[inner] / ei.sum()),
+                    *(e[core] @ x[core] / e[core].sum()),
+                    *(du[inner] @ x[inner]),
+                    float(np.mean(lat.lam[core])),
+                    float(np.mean(lat.lam[inner & ~core])),
+                )
+            )
     rec = np.array(rec)
     name = f"{args.ic}_g{args.g:g}_E{E:g}{args.axis}"
-    np.savez(out / f"rec_{name}.npz", rec=rec, cols="t Ecore/E0 Einner/E0 xc yc zc(inner) xc yc zc(core) px py pz(u, inner) lam_core lam_shell",
-             E=E, E0=E0)
-    np.savez(bk / f"end_{name}.npz", u=lat.u, phi=lat.phi, lam=lat.lam, static_phi=phi_E, pos=lat.pos)
+    np.savez(
+        out / f"rec_{name}.npz",
+        rec=rec,
+        cols="t Ecore/E0 Einner/E0 xc yc zc(inner) xc yc zc(core) px py pz(u, inner) lam_core lam_shell",
+        E=E,
+        E0=E0,
+    )
+    np.savez(
+        bk / f"end_{name}.npz",
+        u=lat.u,
+        phi=lat.phi,
+        lam=lat.lam,
+        static_phi=phi_E,
+        pos=lat.pos,
+    )
     q = [len(rec) // 4, len(rec) // 2, len(rec) - 1]
     ax = {"x": 0, "z": 2}[args.axis]
-    print(f"{name}: Ecore {' '.join(f'{rec[i, 1]:.3f}' for i in q)}  c_inner[E] {' '.join(f'{rec[i, 3 + ax]:+.4f}' for i in q)}  "
-          f"c_core[E] {' '.join(f'{rec[i, 6 + ax]:+.4f}' for i in q)}  p_u[E] {' '.join(f'{rec[i, 9 + ax]:+.4e}' for i in q)}  "
-          f"lam core/shell {rec[-1, 12]:.3e}/{rec[-1, 13]:.3e}  {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"{name}: Ecore {' '.join(f'{rec[i, 1]:.3f}' for i in q)}  c_inner[E] {' '.join(f'{rec[i, 3 + ax]:+.4f}' for i in q)}  "
+        f"c_core[E] {' '.join(f'{rec[i, 6 + ax]:+.4f}' for i in q)}  p_u[E] {' '.join(f'{rec[i, 9 + ax]:+.4e}' for i in q)}  "
+        f"lam core/shell {rec[-1, 12]:.3e}/{rec[-1, 13]:.3e}  {time.time() - t0:.0f}s",
+        flush=True,
+    )

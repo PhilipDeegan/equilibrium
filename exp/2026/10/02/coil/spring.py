@@ -88,10 +88,18 @@ def solid_angle(P, X, chunk=3000):
         a = APEX[None, None, :] - x_[:, None, :]
         b = A[None] - x_[:, None, :]
         c = B[None] - x_[:, None, :]
-        la, lb, lc = np.linalg.norm(a, axis=2), np.linalg.norm(b, axis=2), np.linalg.norm(c, axis=2)
+        la, lb, lc = (
+            np.linalg.norm(a, axis=2),
+            np.linalg.norm(b, axis=2),
+            np.linalg.norm(c, axis=2),
+        )
         num = np.einsum("nmk,nmk->nm", a, np.cross(b, c))
-        den = (la * lb * lc + np.einsum("nmk,nmk->nm", a, b) * lc + np.einsum("nmk,nmk->nm", a, c) * lb
-               + np.einsum("nmk,nmk->nm", b, c) * la)
+        den = (
+            la * lb * lc
+            + np.einsum("nmk,nmk->nm", a, b) * lc
+            + np.einsum("nmk,nmk->nm", a, c) * lb
+            + np.einsum("nmk,nmk->nm", b, c) * la
+        )
         out[i : i + chunk] = 2 * np.arctan2(num, den).sum(1)
     return out
 
@@ -112,7 +120,10 @@ class GPWalk(DiracWalk):
     def _hop_bg(self, psi, ks, mats, ghost):
         out = np.zeros_like(psi)
         for k, A in zip(ks, mats):
-            out += np.where(self.valid[:, k][:, None], psi[self.nb[:, k]], ghost[None, :]) @ A.T
+            out += (
+                np.where(self.valid[:, k][:, None], psi[self.nb[:, k]], ghost[None, :])
+                @ A.T
+            )
         return out
 
     def step(self, n_steps=1):
@@ -147,7 +158,9 @@ rm = args.a + 3 * xi
 def probes(rc, zc):
     """centre circle and meridional circle (y = 0, x > 0) of the torus centred at (rho, z) = (rc, zc)."""
     pc = tree.query(np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1))[1]
-    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[1]
+    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[
+        1
+    ]
     return pc, pm
 
 
@@ -156,9 +169,12 @@ snap_dir.mkdir(parents=True, exist_ok=True)
 np.save(snap_dir / "pos.npy", pos)
 
 
-print(f"{name}: N_cells={lat.N} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
-      f"(toroidal advance per turn) {2 * np.pi * args.r0 / args.N:.1f} cells at r0, inner-side turn spacing "
-      f"{2 * np.pi * (args.r0 - args.a) / (args.N * args.S):.1f}", flush=True)
+print(
+    f"{name}: N_cells={lat.N} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
+    f"(toroidal advance per turn) {2 * np.pi * args.r0 / args.N:.1f} cells at r0, inner-side turn spacing "
+    f"{2 * np.pi * (args.r0 - args.a) / (args.N * args.S):.1f}",
+    flush=True,
+)
 
 
 def amp():
@@ -200,26 +216,48 @@ def plot(tag, rc=None, zc=0.0):
     G1, G2 = np.meshgrid(gg, gg)
     fig, ax = plt.subplots(1, 3, figsize=(19, 6))
     m_ = (np.abs(z) < 0.3) & (np.abs(x) < lim + 2) & (np.abs(y) < lim + 2)
-    im = ax[0].imshow(griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"), origin="lower",
-                      extent=(-lim, lim, -lim, lim), cmap="viridis")
+    im = ax[0].imshow(
+        griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"),
+        origin="lower",
+        extent=(-lim, lim, -lim, lim),
+        cmap="viridis",
+    )
     ax[0].set_title("density (xy, z = 0)")
     fig.colorbar(im, ax=ax[0], shrink=0.8)
     core = (rho_ < 0.25 * args.rho0) & inner
-    sc = ax[1].scatter(x[core], y[core], c=z[core] - zc, s=1, cmap="coolwarm", vmin=-args.a - xi,
-                    vmax=args.a + xi)
+    sc = ax[1].scatter(
+        x[core],
+        y[core],
+        c=z[core] - zc,
+        s=1,
+        cmap="coolwarm",
+        vmin=-args.a - xi,
+        vmax=args.a + xi,
+    )
     for P in strands:
         ax[1].plot(*P[:, :2].T, "k-", lw=0.3, alpha=0.4)
     ax[1].set_xlim(-lim, lim)
     ax[1].set_ylim(-lim, lim)
     ax[1].set_aspect("equal")
-    ax[1].set_title(f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand")
+    ax[1].set_title(
+        f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand"
+    )
     fig.colorbar(sc, ax=ax[1], shrink=0.8)
     lim2 = args.a + 4 * xi
-    m2 = (np.abs(y) < 0.3) & (x > 0) & (np.abs(x - rc) < lim2 + 2) & (np.abs(z - zc) < lim2 + 2)
+    m2 = (
+        (np.abs(y) < 0.3)
+        & (x > 0)
+        & (np.abs(x - rc) < lim2 + 2)
+        & (np.abs(z - zc) < lim2 + 2)
+    )
     g2 = np.linspace(-lim2, lim2, 201)
     H1, H2 = np.meshgrid(rc + g2, zc + g2)
-    im = ax[2].imshow(griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"), origin="lower",
-                      extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2), cmap="viridis")
+    im = ax[2].imshow(
+        griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"),
+        origin="lower",
+        extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2),
+        cmap="viridis",
+    )
     ax[2].set_title("density, meridional plane y = 0, centred on (rc, zc)")
     fig.colorbar(im, ax=ax[2], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}")
@@ -237,8 +275,11 @@ for t in range(args.T + 1):
         st = state()
         rec.append([t] + st)
         if t % (plot_every // 2) == 0:
-            print(f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
-                  f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f})", flush=True)
+            print(
+                f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
+                f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f})",
+                flush=True,
+            )
         if t % plot_every == 0:
             np.savez(snap_dir / f"state_t{t:05d}.npz", t=t, L=w.L, R=w.R)
         if t and t % plot_every == 0:

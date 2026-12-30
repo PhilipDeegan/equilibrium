@@ -6,7 +6,10 @@ from pathlib import Path
 import numpy as np
 
 W_HEX, W_SQ = 2 / 3, 1 / 3
-SQ = [np.array(v, float) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+SQ = [
+    np.array(v, float)
+    for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+]
 HEX_S = [np.array(s) for s in itertools.product((0, -1), repeat=3)]
 HEX_T = [np.array(t) for t in itertools.product((0, 1), repeat=3)]
 OFFS = [s + 0.5 for s in HEX_S] + SQ
@@ -58,7 +61,14 @@ class Lattice:
     def __init__(self, n):
         self.n = n
         self.offs = {s: [hex_vec(s, k) for k in range(8)] + SQ for s in (0, 1)}
-        self.pinv = {s: np.linalg.pinv(np.array([quad_basis(np.zeros(3))] + [quad_basis(c) for c in self.offs[s]])) for s in (0, 1)}
+        self.pinv = {
+            s: np.linalg.pinv(
+                np.array(
+                    [quad_basis(np.zeros(3))] + [quad_basis(c) for c in self.offs[s]]
+                )
+            )
+            for s in (0, 1)
+        }
 
     def centre(self, s, idx):
         return np.array(idx, float) + 0.5 * s
@@ -108,7 +118,12 @@ class Particle:
 
 
 def velocity(lat, J, rho, s, idx, r):
-    jv = np.array([quad_grad_eval(lat.pinv[s] @ lat.gather([J[0][a], J[1][a]], s, idx), r) for a in range(3)])
+    jv = np.array(
+        [
+            quad_grad_eval(lat.pinv[s] @ lat.gather([J[0][a], J[1][a]], s, idx), r)
+            for a in range(3)
+        ]
+    )
     return jv / quad_grad_eval(lat.pinv[s] @ lat.gather(rho, s, idx), r)
 
 
@@ -140,7 +155,9 @@ def run(n, kn, sigma0, m, dt, t_end, offsets, out, ens, seed):
 
     cs = [np.dot(c, k0) for c in OFFS]
     vg = sum(WTS[i] * OFFS[i] * np.sin(cs[i]) for i in range(14)) / (2 * m)
-    D = sum(WTS[i] * np.outer(OFFS[i], OFFS[i]) * np.cos(cs[i]) for i in range(14)) / (2 * m)
+    D = sum(WTS[i] * np.outer(OFFS[i], OFFS[i]) * np.cos(cs[i]) for i in range(14)) / (
+        2 * m
+    )
     dev, E = np.linalg.eigh(D)
 
     perp1 = np.cross(khat, [0.3, 0.7, 0.1])
@@ -164,16 +181,29 @@ def run(n, kn, sigma0, m, dt, t_end, offsets, out, ens, seed):
     J, rho = fields(R, I_cur, m)
     rec_t, rec_x, rec_X, rec_S = [], [], [], []
     t0 = time.time()
-    print(f"k={kn} |k0|={np.linalg.norm(k0):.4f} vg={vg} k0/m={k0 / m} D eig={dev} steps={steps}", flush=True)
+    print(
+        f"k={kn} |k0|={np.linalg.norm(k0):.4f} vg={vg} k0/m={k0 / m} D eig={dev} steps={steps}",
+        flush=True,
+    )
     for step in range(steps + 1):
         t = step * dt
         if step % max(1, steps // 20) == 0:
             tot = sum(rho[s].sum() for s in (0, 1))
             X = sum((rho[s][None] * pos[s]).reshape(3, -1).sum(1) for s in (0, 1)) / tot
-            S2 = sum((rho[s] * sum((pos[s][a] - X[a]) ** 2 for a in range(3))).sum() for s in (0, 1)) / tot
+            S2 = (
+                sum(
+                    (rho[s] * sum((pos[s][a] - X[a]) ** 2 for a in range(3))).sum()
+                    for s in (0, 1)
+                )
+                / tot
+            )
             xs = np.array([p.pos() for p in parts])
-            el = np.max([np.linalg.norm(xs[i] - ref_lat(p0[i], t)) for i in range(len(parts))])
-            ec = np.max([np.linalg.norm(xs[i] - ref_cont(p0[i], t)) for i in range(len(parts))])
+            el = np.max(
+                [np.linalg.norm(xs[i] - ref_lat(p0[i], t)) for i in range(len(parts))]
+            )
+            ec = np.max(
+                [np.linalg.norm(xs[i] - ref_cont(p0[i], t)) for i in range(len(parts))]
+            )
             rec_t.append(t)
             rec_x.append(xs)
             rec_X.append(X)
@@ -205,20 +235,42 @@ def run(n, kn, sigma0, m, dt, t_end, offsets, out, ens, seed):
             hs = [0, 0]
             s2, i2, r2, _ = lat.locate(p.s, p.idx, p.r + dt * v1, np.zeros(3), hs)
             v2 = velocity(lat, Jn, rhon, s2, i2, r2)
-            p.s, p.idx, p.r, p.hop_sum = lat.locate(p.s, p.idx, p.r + dt * (v1 + v2) / 2, p.hop_sum, p.hops)
+            p.s, p.idx, p.r, p.hop_sum = lat.locate(
+                p.s, p.idx, p.r + dt * (v1 + v2) / 2, p.hop_sum, p.hops
+            )
         R, I_half, I_cur, J, rho = Rn, I_next, In, Jn, rhon
 
     print("hops (hex, sq) per particle:", [tuple(p.hops) for p in parts], flush=True)
     Path(out).parent.mkdir(parents=True, exist_ok=True)
     np.savez(
         out,
-        t=np.array(rec_t), x=np.array(rec_x), X=np.array(rec_X), S2=np.array(rec_S),
-        p0=np.array(p0), x0=x0, k0=k0, vg=vg, D=D, sigma0=sigma0, m=m, dt=dt, n=n,
+        t=np.array(rec_t),
+        x=np.array(rec_x),
+        X=np.array(rec_X),
+        S2=np.array(rec_S),
+        p0=np.array(p0),
+        x0=x0,
+        k0=k0,
+        vg=vg,
+        D=D,
+        sigma0=sigma0,
+        m=m,
+        dt=dt,
+        n=n,
         hops=np.array([p.hops for p in parts]),
-        ens_mean=np.array(rec_em), ens_var=np.array(rec_es), ens_x=np.array([p.pos() for p in eparts]),
-        R0=R[0], R1=R[1], I0=I_cur[0], I1=I_cur[1],
-        ref_lat=np.array([[ref_lat(p0[i], t) for i in range(len(parts))] for t in rec_t]),
-        ref_cont=np.array([[ref_cont(p0[i], t) for i in range(len(parts))] for t in rec_t]),
+        ens_mean=np.array(rec_em),
+        ens_var=np.array(rec_es),
+        ens_x=np.array([p.pos() for p in eparts]),
+        R0=R[0],
+        R1=R[1],
+        I0=I_cur[0],
+        I1=I_cur[1],
+        ref_lat=np.array(
+            [[ref_lat(p0[i], t) for i in range(len(parts))] for t in rec_t]
+        ),
+        ref_cont=np.array(
+            [[ref_cont(p0[i], t) for i in range(len(parts))] for t in rec_t]
+        ),
     )
 
 
@@ -234,7 +286,17 @@ def main():
     ap.add_argument("--ens", type=int, default=0)
     ap.add_argument("--seed", type=int, default=1)
     a = ap.parse_args()
-    offsets = [(0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1), (1.5, 1, 0.5), (-0.7, -1.2, 1.1)]
+    offsets = [
+        (0, 0, 0),
+        (1, 0, 0),
+        (-1, 0, 0),
+        (0, 1, 0),
+        (0, -1, 0),
+        (0, 0, 1),
+        (0, 0, -1),
+        (1.5, 1, 0.5),
+        (-0.7, -1.2, 1.1),
+    ]
     run(a.n, a.k, a.sigma0, a.m, a.dt, a.t_end, offsets, a.out, a.ens, a.seed)
 
 

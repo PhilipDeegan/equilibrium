@@ -86,17 +86,28 @@ def main():
 
     t = zeta_zeros(a.n_zeros, a.workers)
     uz = unfold_zeros(t)
-    zeros = [uz[len(uz) // 10 :]]  # skip the lowest zeros, where the log density is still changing fast
+    zeros = [
+        uz[len(uz) // 10 :]
+    ]  # skip the lowest zeros, where the log density is still changing fast
     gue = matrix_levels(a.N, 2, a.n_mat, rng)
     goe = matrix_levels(a.N, 1, a.n_mat, rng)
     poisson = [np.cumsum(rng.exponential(size=sum(len(u) for u in gue)))]
 
-    sets = {"zeta zeros": zeros, "GUE eigenvalues": gue, "GOE eigenvalues": goe, "Poisson (uncorrelated)": poisson}
+    sets = {
+        "zeta zeros": zeros,
+        "GUE eigenvalues": gue,
+        "GOE eigenvalues": goe,
+        "Poisson (uncorrelated)": poisson,
+    }
     print(f"{'':24s} {'n':>6s} {'mean s':>7s} {'var s':>6s} {'P(s<0.1)':>9s}")
     for k, v in sets.items():
         s = spacings(v)
-        print(f"{k:24s} {len(s):6d} {s.mean():7.3f} {s.var():6.3f} {np.mean(s < 0.1):9.4f}")
-    print("Wigner surmise var s: GUE 0.178, GOE 0.273; Poisson 1. P(s<0.1): GUE ~0.0011, GOE ~0.0078, Poisson 0.095")
+        print(
+            f"{k:24s} {len(s):6d} {s.mean():7.3f} {s.var():6.3f} {np.mean(s < 0.1):9.4f}"
+        )
+    print(
+        "Wigner surmise var s: GUE 0.178, GOE 0.273; Poisson 1. P(s<0.1): GUE ~0.0011, GOE ~0.0078, Poisson 0.095"
+    )
 
     # figure 1: the two objects
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.5))
@@ -115,7 +126,9 @@ def main():
     ax[1].set_title(r"Z(t): real, $|Z(t)| = |\zeta(1/2+it)|$")
     ax[1].legend()
     lam = np.linalg.eigvalsh(random_matrix(2000, 2, rng)) / np.sqrt(2 * 2000)
-    ax[2].hist(lam, bins=60, density=True, alpha=0.6, label="eigenvalues, one 2000x2000 GUE")
+    ax[2].hist(
+        lam, bins=60, density=True, alpha=0.6, label="eigenvalues, one 2000x2000 GUE"
+    )
     x = np.linspace(-1, 1, 400)
     ax[2].plot(x, 2 / np.pi * np.sqrt(1 - x * x), "k", label="semicircle")
     ax[2].set_xlabel(r"$\lambda / \sqrt{2N}$")
@@ -128,9 +141,30 @@ def main():
     fig, ax = plt.subplots(1, 3, figsize=(16, 4.5))
     s = np.linspace(0, 3.5, 400)
     for k, c in zip(sets, ("C3", "C0", "C2", "C7")):
-        ax[0].hist(spacings(sets[k]), bins=50, range=(0, 3.5), density=True, histtype="step", lw=1.5, color=c, label=k)
-    ax[0].plot(s, 32 / np.pi**2 * s**2 * np.exp(-4 * s**2 / np.pi), "C0--", lw=1, label=r"GUE surmise $\propto s^2$")
-    ax[0].plot(s, np.pi / 2 * s * np.exp(-np.pi * s**2 / 4), "C2--", lw=1, label=r"GOE surmise $\propto s$")
+        ax[0].hist(
+            spacings(sets[k]),
+            bins=50,
+            range=(0, 3.5),
+            density=True,
+            histtype="step",
+            lw=1.5,
+            color=c,
+            label=k,
+        )
+    ax[0].plot(
+        s,
+        32 / np.pi**2 * s**2 * np.exp(-4 * s**2 / np.pi),
+        "C0--",
+        lw=1,
+        label=r"GUE surmise $\propto s^2$",
+    )
+    ax[0].plot(
+        s,
+        np.pi / 2 * s * np.exp(-np.pi * s**2 / 4),
+        "C2--",
+        lw=1,
+        label=r"GOE surmise $\propto s$",
+    )
     ax[0].plot(s, np.exp(-s), "C7--", lw=1, label=r"Poisson $e^{-s}$")
     ax[0].set_xlabel("spacing s (unfolded: mean 1)")
     ax[0].set_title("nearest-neighbour spacings")
@@ -139,7 +173,9 @@ def main():
     for k, c in zip(sets, ("C3", "C0", "C2", "C7")):
         sp = np.sort(spacings(sets[k]))
         ax[1].plot(sp, np.arange(1, len(sp) + 1) / len(sp), color=c, label=k)
-    ax[1].plot(ss, 32 / (3 * np.pi**2) * ss**3, "C0:", lw=1, label=r"$\propto s^3$ (GUE)")
+    ax[1].plot(
+        ss, 32 / (3 * np.pi**2) * ss**3, "C0:", lw=1, label=r"$\propto s^3$ (GUE)"
+    )
     ax[1].plot(ss, np.pi / 4 * ss**2, "C2:", lw=1, label=r"$\propto s^2$ (GOE)")
     ax[1].set_xscale("log")
     ax[1].set_yscale("log")
@@ -149,10 +185,20 @@ def main():
     ax[1].set_title("P(spacing < s): how hard levels repel")
     ax[1].legend(fontsize=7)
     u = np.linspace(1e-3, 3, 400)
-    for k, c in (("zeta zeros", "C3"), ("GUE eigenvalues", "C0"), ("Poisson (uncorrelated)", "C7")):
+    for k, c in (
+        ("zeta zeros", "C3"),
+        ("GUE eigenvalues", "C0"),
+        ("Poisson (uncorrelated)", "C7"),
+    ):
         x, r = pair_corr(sets[k])
         ax[2].plot(x, r, "o-", ms=2.5, lw=0.8, color=c, label=k)
-    ax[2].plot(u, 1 - (np.sin(np.pi * u) / (np.pi * u)) ** 2, "k", lw=1.2, label=r"Montgomery $1-(\sin\pi u/\pi u)^2$")
+    ax[2].plot(
+        u,
+        1 - (np.sin(np.pi * u) / (np.pi * u)) ** 2,
+        "k",
+        lw=1.2,
+        label=r"Montgomery $1-(\sin\pi u/\pi u)^2$",
+    )
     ax[2].set_xlabel("distance u between any two levels")
     ax[2].set_title("pair correlation")
     ax[2].legend(fontsize=7)

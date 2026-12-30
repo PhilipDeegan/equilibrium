@@ -21,10 +21,17 @@ def catalog(J, pmax):
     return rows
 
 
-for name, J in (("columnar (1,1,1)", jumps("hex", COLS[0])),
-                ("mixed (all 4 orientations, 26 jumps)", sorted(set().union(*[set(jumps("hex", c)) for c in COLS])))):
+for name, J in (
+    ("columnar (1,1,1)", jumps("hex", COLS[0])),
+    (
+        "mixed (all 4 orientations, 26 jumps)",
+        sorted(set().union(*[set(jumps("hex", c)) for c in COLS])),
+    ),
+):
     print(f"background {name}: {len(J)} jumps per event", flush=True)
     for P, nseq, nspeed, smin, smax, K in catalog(J, 3):
-        print(f"  period {P}: {nseq} jump sequences, {nspeed} distinct nonzero speeds, "
-              f"{smin:.3f}-{smax:.3f} cells/event; switches per cycle K = {K}, energy per event 2 -> E/nu = K = {K}",
-              flush=True)
+        print(
+            f"  period {P}: {nseq} jump sequences, {nspeed} distinct nonzero speeds, "
+            f"{smin:.3f}-{smax:.3f} cells/event; switches per cycle K = {K}, energy per event 2 -> E/nu = K = {K}",
+            flush=True,
+        )

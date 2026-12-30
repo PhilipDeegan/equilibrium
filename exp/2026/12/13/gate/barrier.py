@@ -44,7 +44,10 @@ def main():
     ap.add_argument("--kinds", default="random,ordered")
     a = ap.parse_args()
     N = 2 * a.n**3
-    print(f"barrier: build-and-release, a switch also needs the cell's store >= {a.B} (pays only the cost); n {a.n}, E {a.E}", flush=True)
+    print(
+        f"barrier: build-and-release, a switch also needs the cell's store >= {a.B} (pays only the cost); n {a.n}, E {a.E}",
+        flush=True,
+    )
     for kind in a.kinds.split(","):
         g = make(kind, a.n, a.E, 11, a.B)
         if g is None:
@@ -54,12 +57,15 @@ def main():
         for t in range(1, a.steps + 1):
             rows.append(g.step())
             if t % (a.steps // 4) == 0:
-                w = np.array(rows[-(a.steps // 4):])
+                w = np.array(rows[-(a.steps // 4) :])
                 m = np.mean([2 * x.mean() - 1 for x in g.s])
                 xi = np.mean([corr_length(x)[0] for x in g.s])
-                print(f"  {kind:7s} t {t}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f}, |m| {abs(m):.3f}, "
-                      f"switches {w[:, 0].mean() / a.n**3:.4f}, releases {w[:, 1].mean() / a.n**3:.4f}, island length {xi:.1f}, "
-                      f"conserved {g.total() == T0} | {time.time() - t0:.0f}s", flush=True)
+                print(
+                    f"  {kind:7s} t {t}: walls {g.bonds() / N:.3f}, stores {(g.d[0].mean() + g.d[1].mean()) / 2:.3f}, |m| {abs(m):.3f}, "
+                    f"switches {w[:, 0].mean() / a.n**3:.4f}, releases {w[:, 1].mean() / a.n**3:.4f}, island length {xi:.1f}, "
+                    f"conserved {g.total() == T0} | {time.time() - t0:.0f}s",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

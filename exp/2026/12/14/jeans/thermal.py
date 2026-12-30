@@ -59,9 +59,14 @@ def main():
         return 0.5 * (E @ E + B @ B), S.sum(), 0.5 * (v @ v + (w0 * x) @ (w0 * x))
 
     tot0 = sum(ledger())
-    probes = np.where(cav & ~near)[0][rng.choice((cav & ~near).sum(), 256, replace=False)]
-    print(f"thermal JeansCube (closed): cavity {L.astype(int).tolist()}, {K} wall elements (store -> own cycle), intake |E|^{a.p} x {a.gamma}, "
-          f"own rates {a.wlo}-{a.whi}, emission step h x rate (h {a.h}), coupling {a.qc}; seed omega ~0.5-3 | setup {time.time() - t0:.0f}s", flush=True)
+    probes = np.where(cav & ~near)[0][
+        rng.choice((cav & ~near).sum(), 256, replace=False)
+    ]
+    print(
+        f"thermal JeansCube (closed): cavity {L.astype(int).tolist()}, {K} wall elements (store -> own cycle), intake |E|^{a.p} x {a.gamma}, "
+        f"own rates {a.wlo}-{a.whi}, emission step h x rate (h {a.h}), coupling {a.qc}; seed omega ~0.5-3 | setup {time.time() - t0:.0f}s",
+        flush=True,
+    )
     nstep = int(a.t / dt)
     wstep = int(a.win / dt)
     rec = []
@@ -91,12 +96,24 @@ def main():
         if (s + 1) % wstep == 0:
             X = np.array(rec)
             f = np.fft.rfftfreq(len(X), d=dt) * 2 * np.pi
-            sp = (np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2).sum(1)
-            band = np.array([sp[(f >= edges[i]) & (f < edges[i + 1])].sum() for i in range(len(edges) - 1)])
+            sp = (
+                np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2
+            ).sum(1)
+            band = np.array(
+                [
+                    sp[(f >= edges[i]) & (f < edges[i + 1])].sum()
+                    for i in range(len(edges) - 1)
+                ]
+            )
             band /= band.sum()
             fe, se, oe = ledger()
-            print(f"  t {(s + 1) * dt:6.0f}: field {fe:.1f} store {se:.1f} cycles {oe:.1f} (total drift {(fe + se + oe) / tot0 - 1:+.1e}), fires "
-                  f"{fires.sum()} | spectrum " + " ".join(f"{edges[i]:.2f}:{band[i]:.3f}" for i in range(len(band))) + f" | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {(s + 1) * dt:6.0f}: field {fe:.1f} store {se:.1f} cycles {oe:.1f} (total drift {(fe + se + oe) / tot0 - 1:+.1e}), fires "
+                f"{fires.sum()} | spectrum "
+                + " ".join(f"{edges[i]:.2f}:{band[i]:.3f}" for i in range(len(band)))
+                + f" | {time.time() - t0:.0f}s",
+                flush=True,
+            )
             rec = []
 
 
