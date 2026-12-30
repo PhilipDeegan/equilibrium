@@ -132,7 +132,7 @@ if __name__ == "__main__":
     for delta, radius in [(0.5, 10.0), (0.3, 10.0), (0.2, 10.0)]:
         eigs = solve(delta=delta, radius=radius, n_eig=24)
 
-        def lv(n):
+        def lv(n, eigs=eigs):
             return float(eigs[np.argmin(np.abs(eigs + 1.0 / (2 * n**2)))])
 
         e1, e2, e3 = lv(1), lv(2), lv(3)

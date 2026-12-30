@@ -213,7 +213,7 @@ def run(args):
             vmax=max(float(phi_vmax), 1e-12),
         )
         # label each ring tile with its index in the ring
-        for idx, (t, angle) in enumerate(zip(ordered_tiles, ordered_angles)):
+        for idx, (t, _angle) in enumerate(zip(ordered_tiles, ordered_angles)):
             ax2.annotate(
                 str(idx),
                 (pos[t, perp[0]], pos[t, perp[1]]),

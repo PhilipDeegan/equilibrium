@@ -210,7 +210,7 @@ def main():
     # neighbour lookup: which of the 14 neighbours actually exist in the sphere
     neighbours = []  # list of (present_idx_list, present_slot_list) per cell
     n_interior = 0
-    for i, p in enumerate(idx0):
+    for _i, p in enumerate(idx0):
         present = []
         slots = []
         for k, d in enumerate(ALL_DELTA):

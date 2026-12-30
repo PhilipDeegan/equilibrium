@@ -348,7 +348,7 @@ class TestStructuredInjection(unittest.TestCase):
         # Sanity floor: none of the structured variants should blow up the
         # way reciprocal-alone (no sponge at all) did (~40x) — that would
         # indicate a bug in the kernel construction, not a real effect.
-        for kw, (seam, bnd, rms) in results.items():
+        for kw, (seam, _bnd, _rms) in results.items():
             self.assertLess(
                 seam,
                 seam_u * 5.0,

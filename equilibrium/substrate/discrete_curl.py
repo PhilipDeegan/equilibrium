@@ -132,6 +132,6 @@ def circulation_from_scalar(u, nb, idx=None):
     real phi array that may not be any scalar's discrete derivative.
     """
     out = []
-    for (h1, h2, sqk), a, b, c in triangle_triples(nb, idx):
+    for (_h1, _h2, _sqk), a, b, c in triangle_triples(nb, idx):
         out.append((u[b] - u[a]) + (u[c] - u[b]) + (u[a] - u[c]))
     return np.concatenate(out) if out else np.array([])

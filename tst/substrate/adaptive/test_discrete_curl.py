@@ -96,7 +96,7 @@ class TestDiscreteCurl(unittest.TestCase):
         triples = triangle_triples(nb, idx)
         total_candidates = 0
         total_matched = 0
-        for (h1, h2, sqk), a, b, c in triples:
+        for (h1, h2, _sqk), a, _b, _c in triples:
             # Recompute the candidate count (before the identity filter) to
             # get a real match-rate denominator: re-walk h1 then h2 from idx.
             bstep = nb[idx, h1]

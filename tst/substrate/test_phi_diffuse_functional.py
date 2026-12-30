@@ -28,7 +28,10 @@ import unittest
 import numpy as np
 
 from equilibrium.substrate.lattice import SubstrateLattice, _K_REV
-from equilibrium.substrate.mhd import W_HEX, W_SQ  # the diffusion's weights: the Kelvin star 3:1
+from equilibrium.substrate.mhd import (
+    W_HEX,
+    W_SQ,
+)  # the diffusion's weights: the Kelvin star 3:1
 from equilibrium.substrate.mhd import step_phi_diffuse
 
 DT = 1e-3
@@ -93,8 +96,14 @@ class TestPhiDiffuseLaplacianExactValue(unittest.TestCase):
         for k in range(14):
             if k in (M, rev):
                 continue
-            self.assertEqual(float(self.lat.phi[self.i0, k]), 0.0, f"face {k} of the centre cell moved")
-        self.assertAlmostEqual(float(self.lat.phi[self.i0, rev]), -ETA * DT * W_HEX * self.A, places=12)
+            self.assertEqual(
+                float(self.lat.phi[self.i0, k]),
+                0.0,
+                f"face {k} of the centre cell moved",
+            )
+        self.assertAlmostEqual(
+            float(self.lat.phi[self.i0, rev]), -ETA * DT * W_HEX * self.A, places=12
+        )
 
     def test_neighbours_other_face_channels_are_untouched(self):
         j_hex = int(self.lat.nb[self.i0, 0])
@@ -160,7 +169,10 @@ class TestPhiDiffusePerCellDivergence(unittest.TestCase):
         w = np.array([W_HEX**0.5] * 8 + [W_SQ**0.5] * 6)[fk]  # step()'s per-leg W
         F = len(fi)
         G = sp.csr_matrix(
-            (np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))),
+            (
+                np.concatenate([w, -w]),
+                (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+            ),
             shape=(F, lat.N),
         )
         f = phi[fi, fk]
@@ -176,7 +188,9 @@ class TestPhiDiffusePerCellDivergence(unittest.TestCase):
         div = lambda: (W * np.where(lat.nb >= 0, lat.phi, 0.0)).sum(axis=1)
         self.assertLess(np.abs(div()).max(), 1e-10)
         full = lat._valid.all(axis=1)
-        interior = full & np.array([full[lat.nb[c]].all() if full[c] else False for c in range(lat.N)])
+        interior = full & np.array(
+            [full[lat.nb[c]].all() if full[c] else False for c in range(lat.N)]
+        )
         before = lat.phi.copy()
         step_phi_diffuse(lat, DT, eta=ETA)
         self.assertGreater(np.abs(lat.phi - before).max(), 0.0)
@@ -187,7 +201,9 @@ class TestPhiDiffusePerCellDivergence(unittest.TestCase):
         _spike(lat, i0, M, 1.0)
         step_phi_diffuse(lat, DT, eta=ETA)
         i, k = np.nonzero(lat.nb >= 0)
-        self.assertEqual(float(np.max(np.abs(lat.phi[i, k] + lat.phi[lat.nb[i, k], _K_REV[k]]))), 0.0)
+        self.assertEqual(
+            float(np.max(np.abs(lat.phi[i, k] + lat.phi[lat.nb[i, k], _K_REV[k]]))), 0.0
+        )
 
 
 if __name__ == "__main__":

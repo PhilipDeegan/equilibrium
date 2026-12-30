@@ -24,7 +24,7 @@ mid = (51, 51, 51)
 dl = (0.1, 0.1, 0.1)
 dx, dy, dz = dl
 
-diag_outputs = f"phare_outputs/test/plasmoses"
+diag_outputs = "phare_outputs/test/plasmoses"
 
 time_step = 0.001
 final_time = 0.01
@@ -144,11 +144,11 @@ def update(postOp):
         return
     # print("ts++", ts)
     hier = None
-    for i, c in enumerate(["x", "y", "z"]):
+    for _i, c in enumerate(["x", "y", "z"]):
         hier = hierarchy_from_sim(live, qty=f"EM_B_{c}", hier=hier)
     # for lvl_nbr, level in hier.levels(hier.times()[0]).items():
     L0 = hier.level(0, hier.times()[0])
-    for ip, patch in enumerate(L0.patches):
+    for _ip, patch in enumerate(L0.patches):
         pdata_names = list(patch.patch_datas.keys())
         for i, name in enumerate(pdata_names):
             pd = patch.patch_datas[name]
@@ -241,7 +241,7 @@ def plot():
     for time in times:
         B = run.GetB(time, all_primal=False)
         B = B.magnitude()
-        B.finest().plot(filename=plot_file_for_qty(plot_dir, f"Bmag", time))
+        B.finest().plot(filename=plot_file_for_qty(plot_dir, "Bmag", time))
 
     cmd = shlex.split(
         f"ffmpeg -r 10 -y -pattern_type glob -i '{plot_dir}/Bmag_t*.png' -c:v libx264 -crf 0 Bmagg.mp4"

@@ -1,6 +1,7 @@
 name: format
 
-# changed lines and files only: the code that predates these gates is not yet clean
+# C++: changed lines only (the code that predates these gates is not yet clean); Python: black on
+#  changed files, ruff on the whole tree (warnings and errors, see the python job)
 
 on:
   pull_request: # not drafts (each job's if): a draft's pushes cost no Actions minutes, being
@@ -48,7 +49,10 @@ jobs:
 
   python:
     if: ${{ !github.event.pull_request.draft }}
-    # changed Python files pass black and ruff (versions pinned: results differ between versions)
+    # black on the Python files a PR changes; ruff on the whole tree (both configs are clean, so
+    #  any finding is the PR's): ruff.toml's findings warn on the PR, ruff-errors.toml's (bugs,
+    #  misreadable code such as l/I/O names) fail the job. Versions pinned: results differ between
+    #  versions
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -62,16 +66,22 @@ jobs:
 
     - run: python -m pip install black==26.5.1 ruff==0.17.0
 
-    - run: |
+    - name: black
+      run: |
         mb=$(git merge-base "origin/${{ github.base_ref }}" HEAD)
         mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$mb" HEAD -- '*.py')
         [ "${#files[@]}" -gt 0 ] || { echo "no Python changes"; exit 0; }
-        printf '%s\n' "${files[@]}"
-        rc=0
-        python -m black --check --diff "${files[@]}" || rc=1
-        python -m ruff check --output-format github "${files[@]}" || rc=1
-        [ "$rc" -eq 0 ] || echo "run: ./sh/lint.sh (or black / ruff check --fix on the files above)"
-        exit "$rc"
+        python -m black --check --diff "${files[@]}" \
+          || { echo "run: python3 -m black ${files[*]}"; exit 1; }
+
+    - name: ruff
+      if: success() || failure() # whatever black's gives
+      run: |
+        ruff check --exit-zero --config ruff-errors.toml --output-format=github . > ruff-errors.txt
+        ruff check --exit-zero --output-format=github . | grep -vxFf ruff-errors.txt \
+          | sed 's/^::error/::warning/'
+        cat ruff-errors.txt
+        [ ! -s ruff-errors.txt ] || { echo "run: ruff check --config ruff-errors.toml ."; exit 1; }
 
   iwyu:
     if: ${{ !github.event.pull_request.draft }}

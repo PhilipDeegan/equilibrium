@@ -7,8 +7,8 @@ Lx = Ly = 15
 w1, w2 = 0.2, 1.0
 
 
-def S(y, y0, l):
-    return 0.5 * (1.0 + np.tanh((y - y0) / l))
+def S(y, y0, width):
+    return 0.5 * (1.0 + np.tanh((y - y0) / width))
 
 
 def bx(x, y):

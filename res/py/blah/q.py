@@ -57,7 +57,7 @@ def eval_wavefunctions(xmin, xmax, Nx, Vfun, params, neigs):
     plt.show()
 
 
-def sho_wavefunctions_plot(xmin=-10, xmax=10, Nx=250, neigs=20, params=[1]):
+def sho_wavefunctions_plot(xmin=-10, xmax=10, Nx=250, neigs=20, params=(1,)):
     def Vfun(x, params):
         V = params[0] * x**2
         return V

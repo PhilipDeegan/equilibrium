@@ -101,7 +101,7 @@ def main():
         diff = float(np.abs(snaps_c[step] - (snaps_p[step] + snaps_n[step])).max())
         print(f"{step:6d} {step*dt:8.2f} {rc:14.4e} {diff:22.4e}")
 
-    print(f"\n=== fully co-located (z_sep=0) -- exact permanent cancellation ===")
+    print("\n=== fully co-located (z_sep=0) -- exact permanent cancellation ===")
     args0 = argparse.Namespace(**vars(args))
     args0.z_sep = 0.0
     u_c0 = bump(pos0, [0, 0, 0], args.width, args.amp) + bump(

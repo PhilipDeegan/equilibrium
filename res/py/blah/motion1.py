@@ -1,7 +1,6 @@
 import numpy as np
 import equilibrium as eq
 import matplotlib.pyplot as plt
-import matplotlib.animation as animation
 
 # %matplotlib inline
 plt.ioff()  # do not show image also
@@ -37,8 +36,6 @@ class E:
 
     def __call__(self, j):
         i = j + 1
-        X = self.X
-        Y = self.Y
         self.mov(i)
         # Y = self.Y
         # self.Y[i] = Y[j] * X[j] * (1 - Y[j])

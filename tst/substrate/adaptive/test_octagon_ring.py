@@ -19,7 +19,6 @@ import numpy as np
 from equilibrium import lattice as _lat
 from tst.substrate.adaptive.adaptive_flux_tube import (
     _octagon_face_seq,
-    _square_face_seq,
     find_toroidal_ring,
     winding_number,
 )
@@ -61,7 +60,9 @@ class TestOctagonRingOnRealLattice(unittest.TestCase):
         for several sizes."""
         alat, cl = _build()
         for hops in (1, 2, 3, 4):
-            ring_js, ring_faces = find_toroidal_ring(cl, axis="z", mode="octagon", hops=hops)
+            ring_js, ring_faces = find_toroidal_ring(
+                cl, axis="z", mode="octagon", hops=hops
+            )
             self.assertIsNotNone(ring_js, f"hops={hops}: no ring found")
             self.assertEqual(len(ring_js), 16 * hops)
             w = winding_number(cl, ring_js, axis="z")

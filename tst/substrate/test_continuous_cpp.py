@@ -35,7 +35,6 @@ from equilibrium.substrate import continuous as C
 _N_THREADS = int(os.environ.get("EQ_TEST_N_THREADS", 1))
 
 
-
 def _random_state(ac, seed):
     rng = np.random.default_rng(seed)
     u = rng.standard_normal(ac.N)
@@ -91,7 +90,11 @@ class TestAnchorOperatorsMatchNumpy(unittest.TestCase):
         ac = C.anchor_cluster(self.R, self.H, n_threads=_N_THREADS)
         u, phi = _random_state(ac, 3)
         e0 = C._antisym(ac, np.random.default_rng(4).standard_normal((ac.N, 14)))
-        J = C._antisym(ac, np.random.default_rng(5).standard_normal((ac.N, 14))) if with_J else None
+        J = (
+            C._antisym(ac, np.random.default_rng(5).standard_normal((ac.N, 14)))
+            if with_J
+            else None
+        )
         dt = C.stable_dt(ac)
 
         class Ref:
@@ -122,15 +125,17 @@ class TestAnchorOperatorsMatchNumpy(unittest.TestCase):
         self._check(with_J=True)
 
 
-
-
 def _rot_gauss(X):
     g = np.exp(-0.5 * np.sum(X**2, -1))
     return np.stack([X[..., 1] * g, -X[..., 0] * g, 0 * g], -1)
 
 
 def _face_sample(ac, h, A_fn):
-    return np.where(ac.nb >= 0, np.einsum("k,nkc,kc->nk", C.W, A_fn(C.face_midpoints(ac)), C.D_HAT * h), 0.0)
+    return np.where(
+        ac.nb >= 0,
+        np.einsum("k,nkc,kc->nk", C.W, A_fn(C.face_midpoints(ac)), C.D_HAT * h),
+        0.0,
+    )
 
 
 class TestStepAEEnergy(unittest.TestCase):
@@ -204,7 +209,9 @@ class TestCurlCurlOfGradient(unittest.TestCase):
         self.assertGreater(np.abs(ac.curl_curl_sym(g)).max() / np.abs(g).max(), 0.1)
 
 
-def _packet_dc_c(h, mode, n=(1.0, 0.0, 0.0), R=10.0, travel=3.0, lam=4.0, s=1.2, rho_m=3.0, curl="ls"):
+def _packet_dc_c(
+    h, mode, n=(1.0, 0.0, 0.0), R=10.0, travel=3.0, lam=4.0, s=1.2, rho_m=3.0, curl="ls"
+):
     """Phase-speed error dc/c of a plane-wave packet on step_ae: transverse
     (T, from E) or longitudinal/step() sector (L, from u). Returns (measured,
     exact leapfrog step() prediction for L)."""
@@ -218,7 +225,11 @@ def _packet_dc_c(h, mode, n=(1.0, 0.0, 0.0), R=10.0, travel=3.0, lam=4.0, s=1.2,
     def f(xi, d=0):
         ch = xi - xi0
         g = np.exp(-0.5 * ch**2 / s**2)
-        return np.cos(k * ch) * g if d == 0 else (-k * np.sin(k * ch) - ch / s**2 * np.cos(k * ch)) * g
+        return (
+            np.cos(k * ch) * g
+            if d == 0
+            else (-k * np.sin(k * ch) - ch / s**2 * np.cos(k * ch)) * g
+        )
 
     ac = C.anchor_cluster(R, h, n_threads=_N_THREADS)
     ac.set_curl(curl)
@@ -317,12 +328,21 @@ class TestDecCurl(unittest.TestCase):
         _, phi = _random_state(ac, 11)
         for star in ("dec", "dec_geo"):
             r, _ = C.dec_star(star)
-            div_w = np.where(np.arange(14) < 8, r, 1.0) / C.W  # sum_k (*1_k / W_k) out_k
+            div_w = (
+                np.where(np.arange(14) < 8, r, 1.0) / C.W
+            )  # sum_k (*1_k / W_k) out_k
             if star == "dec":
-                np.testing.assert_allclose(div_w, C.W, rtol=1e-14)  # = step()'s divergence
-            self.assertLess(np.abs(ac.curl_curl_dec(g, star)[inn]).max() / np.abs(g[inn]).max(), 1e-12)
+                np.testing.assert_allclose(
+                    div_w, C.W, rtol=1e-14
+                )  # = step()'s divergence
+            self.assertLess(
+                np.abs(ac.curl_curl_dec(g, star)[inn]).max() / np.abs(g[inn]).max(),
+                1e-12,
+            )
             cc = ac.curl_curl_dec(phi, star)
-            self.assertLess(np.abs((cc @ div_w)[inn]).max() / np.abs(cc[inn]).max(), 1e-12)
+            self.assertLess(
+                np.abs((cc @ div_w)[inn]).max() / np.abs(cc[inn]).max(), 1e-12
+            )
 
     def test_transverse_dispersion(self):
         a, _ = _packet_dc_c(0.5, "T", curl="dec")
@@ -358,7 +378,9 @@ class TestFaceMedium(unittest.TestCase):
 
     def test_uniform_sigma_matches_lam(self):
         d = -0.3
-        self._close(self._run(lam=1.0 / (1.0 + d) - 1.0), self._run(medium=(d, 0.0)), 1e-13)
+        self._close(
+            self._run(lam=1.0 / (1.0 + d) - 1.0), self._run(medium=(d, 0.0)), 1e-13
+        )
 
     def test_sigma_over_n(self):
         self._close(self._run(medium=(0.2, 0.0)), self._run(medium=(0.44, 0.2)), 1e-13)
@@ -374,7 +396,7 @@ class TestFaceMedium(unittest.TestCase):
         ac = C.anchor_cluster(self.R, self.H, n_threads=1)
         ac.set_face_medium(0.1, 0.0)
         ac.cl.set_leaf_lam(np.full(ac.N, 0.5))
-        with self.assertRaises(Exception):
+        with self.assertRaises(RuntimeError):  # std::logic_error
             ac.alat.step(0, 0.01)
 
 
@@ -396,7 +418,9 @@ class TestCartanTransport(unittest.TestCase):
         out = ac.cartan_transport(phi)
         nb = ac.nb
         back = out[np.maximum(nb, 0), C.K_MIRROR[None, :]]
-        self.assertLess(np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14)
+        self.assertLess(
+            np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14
+        )
         self.assertLess(abs(np.sum(phi * out)) / np.sum(np.abs(phi * out)), 1e-13)
 
     def test_sigma_weighted(self):
@@ -406,16 +430,23 @@ class TestCartanTransport(unittest.TestCase):
         _, phi = _random_state(ac, 16)
         plain = ac.cartan_transport(phi)
         ac.set_face_medium(0.3, 0.0)
-        self.assertLess(np.abs(ac.cartan_transport(phi) - plain).max(), 1e-14 * np.abs(plain).max())
+        self.assertLess(
+            np.abs(ac.cartan_transport(phi) - plain).max(), 1e-14 * np.abs(plain).max()
+        )
         ac.alat.set_cartan_sigma(True)
-        self.assertLess(np.abs(ac.cartan_transport(phi) - 1.3 * plain).max(), 1e-13 * np.abs(plain).max())
+        self.assertLess(
+            np.abs(ac.cartan_transport(phi) - 1.3 * plain).max(),
+            1e-13 * np.abs(plain).max(),
+        )
         fm = C.face_midpoints(ac)
         ac.set_face_medium(0.4 * np.sin(fm[..., 0]) * np.cos(0.7 * fm[..., 1]), 0.0)
         out = ac.cartan_transport(phi)
         nb = ac.nb
         back = out[np.maximum(nb, 0), C.K_MIRROR[None, :]]
         self.assertGreater(np.abs(out - plain).max(), 1e-2 * np.abs(plain).max())
-        self.assertLess(np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14)
+        self.assertLess(
+            np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14
+        )
         self.assertLess(abs(np.sum(phi * out)) / np.sum(np.abs(phi * out)), 1e-13)
 
     def test_vcap(self):
@@ -425,13 +456,17 @@ class TestCartanTransport(unittest.TestCase):
         _, phi = _random_state(ac, 17)
         plain = ac.cartan_transport(phi)
         ac.alat.set_cartan_vcap(1e8)
-        self.assertLess(np.abs(ac.cartan_transport(phi) - plain).max(), 1e-12 * np.abs(plain).max())
+        self.assertLess(
+            np.abs(ac.cartan_transport(phi) - plain).max(), 1e-12 * np.abs(plain).max()
+        )
         ac.alat.set_cartan_vcap(0.3 * np.abs(phi / C.W).max())
         out = ac.cartan_transport(phi)
         nb = ac.nb
         back = out[np.maximum(nb, 0), C.K_MIRROR[None, :]]
         self.assertGreater(np.abs(out - plain).max(), 1e-1 * np.abs(plain).max())
-        self.assertLess(np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14)
+        self.assertLess(
+            np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14
+        )
         self.assertLess(abs(np.sum(phi * out)) / np.sum(np.abs(phi * out)), 1e-13)
 
     def test_cell_capacity(self):
@@ -446,7 +481,9 @@ class TestCartanTransport(unittest.TestCase):
         S = 0.25 * np.sum(np.where(m, phi, 0.0) ** 2, 1)
         plain = ac.cartan_transport(phi)
         ac.alat.set_cell_capacity(1e12 * S.max())
-        self.assertLess(np.abs(ac.cartan_transport(phi) - plain).max(), 1e-10 * np.abs(plain).max())
+        self.assertLess(
+            np.abs(ac.cartan_transport(phi) - plain).max(), 1e-10 * np.abs(plain).max()
+        )
         Sc = 0.3 * S.max()
         ac.alat.set_cell_capacity(Sc, 2)
         g = 1 + (S / Sc) ** 2
@@ -454,7 +491,9 @@ class TestCartanTransport(unittest.TestCase):
         out = ac.cartan_transport(phi)
         back = out[np.maximum(nb, 0), C.K_MIRROR[None, :]]
         self.assertGreater(np.abs(out - plain).max(), 1e-1 * np.abs(plain).max())
-        self.assertLess(np.abs(np.where(m, out + back, 0.0)).max() / np.abs(out).max(), 1e-14)
+        self.assertLess(
+            np.abs(np.where(m, out + back, 0.0)).max() / np.abs(out).max(), 1e-14
+        )
         self.assertLess(abs(np.sum(Fp * out)) / np.sum(np.abs(Fp * out)), 1e-13)
         self.assertGreater(abs(np.sum(phi * out)) / np.sum(np.abs(phi * out)), 1e-5)
         dt = 0.1 * C.stable_dt(ac)
@@ -463,7 +502,9 @@ class TestCartanTransport(unittest.TestCase):
             ac.u, ac.phi = u, phi
             ac.alat.step(ac.i, dt)
             du_ref = -dt * np.sum(C.W[None, :] / 0.5 * F, 1)
-            self.assertLess(np.abs((ac.u - u) - du_ref).max() / np.abs(du_ref).max(), 1e-12)
+            self.assertLess(
+                np.abs((ac.u - u) - du_ref).max() / np.abs(du_ref).max(), 1e-12
+            )
 
         def H(ph_prev, ph):
             S = 0.25 * np.sum(np.where(m, ph_prev * ph, 0.0), 1)
@@ -485,7 +526,8 @@ class TestCartanTransport(unittest.TestCase):
 
     def test_hold(self):
         """set_cartan_hold: kappa 1 == off bit-identical; random kappa == numpy, antisymmetric,
-        energy-orthogonal, zero on gradients; kappa 0 changes the output (exp/2026/10/22/depression)."""
+        energy-orthogonal, zero on gradients; kappa 0 changes the output (exp/2026/10/22/depression).
+        """
         ac = C.anchor_cluster(5.0, 0.5, n_threads=_N_THREADS)
         u, phi = _random_state(ac, 19)
         nb = ac.nb
@@ -499,10 +541,14 @@ class TestCartanTransport(unittest.TestCase):
         self.assertLess(np.abs(out - ref).max() / np.abs(ref).max(), 1e-13)
         self.assertGreater(np.abs(out - plain).max(), 1e-2 * np.abs(plain).max())
         back = out[np.maximum(nb, 0), C.K_MIRROR[None, :]]
-        self.assertLess(np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14)
+        self.assertLess(
+            np.abs(np.where(nb >= 0, out + back, 0.0)).max() / np.abs(out).max(), 1e-14
+        )
         self.assertLess(abs(np.sum(phi * out)) / np.sum(np.abs(phi * out)), 1e-13)
         g = np.where(nb >= 0, C.W[None, :] * (u[np.maximum(nb, 0)] - u[:, None]), 0.0)
-        self.assertLess(np.abs(ac.cartan_transport(g)).max(), 1e-12 * np.abs(g).max() ** 2)
+        self.assertLess(
+            np.abs(ac.cartan_transport(g)).max(), 1e-12 * np.abs(g).max() ** 2
+        )
         ac.set_cartan_hold(None)
         self.assertTrue(np.array_equal(ac.cartan_transport(phi), plain))
 
@@ -513,7 +559,9 @@ class TestCartanTransport(unittest.TestCase):
         rng = np.random.default_rng(14)
         u = rng.standard_normal(ac.N)
         g = np.where(nb >= 0, C.W[None, :] * (u[np.maximum(nb, 0)] - u[:, None]), 0.0)
-        self.assertLess(np.abs(ac.cartan_transport(g)).max(), 1e-12 * np.abs(g).max() ** 2)
+        self.assertLess(
+            np.abs(ac.cartan_transport(g)).max(), 1e-12 * np.abs(g).max() ** 2
+        )
         r = np.linalg.norm(ac.pos, axis=1)
         near = (r < 1.0)[:, None] | (r[np.maximum(nb, 0)] < 1.0)
         v = C._antisym(ac, np.where(near, rng.standard_normal((ac.N, 14)), 0.0))

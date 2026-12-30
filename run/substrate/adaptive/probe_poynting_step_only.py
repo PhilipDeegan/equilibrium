@@ -48,9 +48,7 @@ from tst.substrate.adaptive.adaptive_flux_tube import (
     find_toroidal_ring,
     init_toroidal_winding,
     leaf_nb_j,
-    winding_number,
 )
-
 
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -96,7 +94,6 @@ def main():
     if ring_js is None:
         print("ERROR: no toroidal ring found")
         sys.exit(1)
-    w = winding_number(cl, ring_js, axis=args.axis)
     omega = init_toroidal_winding(
         cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True
     )

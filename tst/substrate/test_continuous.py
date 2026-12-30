@@ -171,7 +171,11 @@ class TestTransverseWaveNeedsE(_Discrete):
             C.advance(lat, dt, n, n_threads=_N_THREADS)
         m = np.linalg.norm(lat.pos, axis=1) < cls.R - c * cls.T - 1.5
         Ae = A_fn(lat.pos, cls.T + 0.5 * dt)
-        return float(np.sqrt(np.mean((C.reconstruct_A(lat)[m] - Ae[m]) ** 2) / np.mean(Ae[m] ** 2)))
+        return float(
+            np.sqrt(
+                np.mean((C.reconstruct_A(lat)[m] - Ae[m]) ** 2) / np.mean(Ae[m] ** 2)
+            )
+        )
 
     def test_step_freezes_transverse(self):
         """A frozen pulse vs the exact one shifted by d = cT: relative L2
@@ -204,7 +208,9 @@ class TestTransverseWaveIso(unittest.TestCase):
     ISO_LS, ISO_DEC = (4.1813e-2, 1.0654e-2), (2.5771e-3, 6.4616e-4)
 
     def _check(self, curl, ref):
-        e = [TestTransverseWaveNeedsE._err(h, use_E=True, curl=curl) for h in (0.5, 0.25)]
+        e = [
+            TestTransverseWaveNeedsE._err(h, use_E=True, curl=curl) for h in (0.5, 0.25)
+        ]
         self.assertAlmostEqual(e[0] / ref[0], 1.0, delta=0.02)
         self.assertAlmostEqual(e[1] / ref[1], 1.0, delta=0.02)
 
@@ -242,7 +248,9 @@ class TestStaticCurrentBalance(unittest.TestCase):
 
         def J_fn(p):
             rh = np.maximum(np.hypot(p[:, 0], p[:, 1]), 1e-12)
-            g = np.exp(-0.5 * ((rh - a) ** 2 + p[:, 2] ** 2) / s**2) / (2 * np.pi * s**2)
+            g = np.exp(-0.5 * ((rh - a) ** 2 + p[:, 2] ** 2) / s**2) / (
+                2 * np.pi * s**2
+            )
             return np.stack([-p[:, 1] / rh * g, p[:, 0] / rh * g, 0 * g], 1)
 
         shape = lat.phi.shape
@@ -279,7 +287,9 @@ class TestCartanTransport(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.lats = {h: SubstrateLattice(radius_cells=6.0, spacing=h) for h in (0.5, 0.25)}
+        cls.lats = {
+            h: SubstrateLattice(radius_cells=6.0, spacing=h) for h in (0.5, 0.25)
+        }
         cls.rng = np.random.default_rng(3)
 
     def _inner(self, lat):
@@ -302,10 +312,18 @@ class TestCartanTransport(unittest.TestCase):
     def test_zero_on_irrotational(self):
         lat = self.lats[0.5]
         u = self.rng.standard_normal(lat.N)
-        grad = np.where(lat.nb >= 0, C.W[None, :] * (u[np.where(lat.nb >= 0, lat.nb, 0)] - u[:, None]), 0.0)
+        grad = np.where(
+            lat.nb >= 0,
+            C.W[None, :] * (u[np.where(lat.nb >= 0, lat.nb, 0)] - u[:, None]),
+            0.0,
+        )
         self.assertLess(np.abs(C.cartan_transport(lat, grad)).max(), 1e-12)
         r = np.linalg.norm(lat.pos, axis=1)
-        local = np.where((r < 1.0)[:, None] | (r[np.where(lat.nb >= 0, lat.nb, 0)] < 1.0), self._random(lat), 0.0)
+        local = np.where(
+            (r < 1.0)[:, None] | (r[np.where(lat.nb >= 0, lat.nb, 0)] < 1.0),
+            self._random(lat),
+            0.0,
+        )
         out = C.cartan_transport(lat, C._antisym(lat, 0.5 * local) + grad)
         far = (r > 1.0 + 4 * C.spacing_of(lat))[:, None] & np.ones((1, 14), bool)
         self.assertGreater(np.abs(out).max(), 1e-3)

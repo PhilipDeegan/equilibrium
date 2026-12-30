@@ -43,7 +43,6 @@ scale; not a fully realistic spheromak field.
 import numpy as np
 
 from tst.substrate.adaptive.adaptive_flux_tube import (
-    _TOROIDAL_PATTERNS,
     _AXIS_DIR_CYCLE,
     _REF_DIR,
     _MIRROR,

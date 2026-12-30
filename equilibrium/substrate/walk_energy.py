@@ -75,6 +75,6 @@ def minus_branch(psi, ix, P, m):
 def deg_norm(psi, ix, P, m):
     """norm at the k with Om ~ pi (no branch distinction there)."""
     nd = 0.0
-    for F, i, Om, G in _slabs(psi, ix, P, m):
+    for F, i, Om, _G in _slabs(psi, ix, P, m):
         nd += np.sum(np.abs(F[:, i].transpose(1, 2, 0)[np.sin(Om) < 1e-7]) ** 2)
     return nd / P**3

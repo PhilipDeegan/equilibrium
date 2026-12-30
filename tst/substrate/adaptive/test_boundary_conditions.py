@@ -365,7 +365,11 @@ class TestDirichletBC(unittest.TestCase):
         def H():
             u = np.asarray(cl.leaf_u)
             ph = np.asarray(cl.leaf_phi).T
-            return 0.5 * np.sum((u - target) ** 2) + 0.25 * np.sum(ph[inter] ** 2) + 0.5 * np.sum(ph[~inter] ** 2)
+            return (
+                0.5 * np.sum((u - target) ** 2)
+                + 0.25 * np.sum(ph[inter] ** 2)
+                + 0.5 * np.sum(ph[~inter] ** 2)
+            )
 
         h0 = H()
         _run(evolver)

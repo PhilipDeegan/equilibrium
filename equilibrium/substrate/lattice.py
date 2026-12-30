@@ -66,6 +66,7 @@ def wave_speed(spacing: float = 1.0) -> float:
     d = KelvinLattice(lattice_spacing=1.0).all_offsets
     return float(np.sqrt(0.5 * np.sum(_W**2 * d[:, 0] ** 2))) * spacing
 
+
 # Face adjacency — faces that share an edge on the Kelvin cell (truncated octahedron).
 # Hex face (sx,sy,sz) is adjacent to:
 #   3 sq faces: one per sign component (sx→face8/9, sy→face10/11, sz→face12/13)
@@ -505,7 +506,9 @@ class SubstrateLattice:
         valid = nb_idx >= 0
         safe_nb = np.where(valid, nb_idx, 0)
         sigma = 1.0 / (1.0 + self.lam)
-        face_w = np.where(valid, W_STAR[None, :], 0.0)  # scalar -> scalar operator: the star
+        face_w = np.where(
+            valid, W_STAR[None, :], 0.0
+        )  # scalar -> scalar operator: the star
         u_nb = np.where(valid, self.u[safe_nb], self.u[:, None])
 
         # Pull toward higher-u neighbors (gravity toward mass)
@@ -900,7 +903,15 @@ class DampedLattice(SubstrateLattice):
     ):
         super().__init__(radius_cells=radius_cells, spacing=spacing)
         r = np.linalg.norm(self.pos, axis=1)
-        self._init_damping(r, self._sponge_depth(r, sponge_fraction), damp_max, gamma_max, power, u_bg, phi_bg)
+        self._init_damping(
+            r,
+            self._sponge_depth(r, sponge_fraction),
+            damp_max,
+            gamma_max,
+            power,
+            u_bg,
+            phi_bg,
+        )
 
     @staticmethod
     def _sponge_depth(x: np.ndarray, sponge_fraction: float) -> np.ndarray:
@@ -917,12 +928,18 @@ class DampedLattice(SubstrateLattice):
                 gamma_max = -np.log1p(-damp_max) / self.stable_dt()
             else:
                 i, k = np.nonzero(self.nb[:, :8] >= 0)
-                d1 = float(np.linalg.norm(self.pos[self.nb[i[0], k[0]]] - self.pos[i[0]]))
+                d1 = float(
+                    np.linalg.norm(self.pos[self.nb[i[0], k[0]]] - self.pos[i[0]])
+                )
                 width = float(x[t > 0].max() - x[t > 0].min()) if np.any(t > 0) else d1
                 gamma_max = 10.0 * wave_speed(d1) / max(width, d1)
         self._gamma = (gamma_max * t**power).astype(np.float64)
         self._u_bg = u_bg
-        self.phi_bg = np.zeros_like(self.phi) if phi_bg is None else np.array(phi_bg, dtype=np.float64)
+        self.phi_bg = (
+            np.zeros_like(self.phi)
+            if phi_bg is None
+            else np.array(phi_bg, dtype=np.float64)
+        )
         self._last_dt = self.stable_dt()
 
     @property
@@ -933,7 +950,11 @@ class DampedLattice(SubstrateLattice):
     def _gamma(self, g):
         self._gamma_cell = np.asarray(g, dtype=np.float64)
         valid = self.nb >= 0
-        gn = np.where(valid, self._gamma_cell[np.where(valid, self.nb, 0)], self._gamma_cell[:, None])
+        gn = np.where(
+            valid,
+            self._gamma_cell[np.where(valid, self.nb, 0)],
+            self._gamma_cell[:, None],
+        )
         self._gamma_face = 0.5 * (self._gamma_cell[:, None] + gn)
 
     @property
@@ -972,7 +993,9 @@ class DampedLattice(SubstrateLattice):
         t_r = cls._sponge_depth(r_perp, sponge_fraction)
         t_z = cls._sponge_depth(z, sponge_fraction)
         x = np.where(t_r >= t_z, r_perp, z)
-        lat._init_damping(x, np.maximum(t_r, t_z), damp_max, gamma_max, power, u_bg, phi_bg)
+        lat._init_damping(
+            x, np.maximum(t_r, t_z), damp_max, gamma_max, power, u_bg, phi_bg
+        )
         return lat
 
     def step(self, dt: float, n_threads: int = 1):
@@ -1019,7 +1042,15 @@ class DampedLattice(SubstrateLattice):
         r = np.linalg.norm(lat.pos, axis=1)
         if gamma_max is not None:
             damp_max = None
-        lat._init_damping(r, cls._sponge_depth(r, sponge_fraction), damp_max, gamma_max, power, u_bg, phi_bg)
+        lat._init_damping(
+            r,
+            cls._sponge_depth(r, sponge_fraction),
+            damp_max,
+            gamma_max,
+            power,
+            u_bg,
+            phi_bg,
+        )
         return lat
 
 

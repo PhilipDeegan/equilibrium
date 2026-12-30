@@ -22,8 +22,8 @@ def main():
     E = 1
     m = 1
     v = 1
-    λ = h / m * v
-    f = E / h
+    λ = h / m * v  # noqa: F841 (a sketch: de Broglie, Planck)
+    f = E / h  # noqa: F841 (a sketch: de Broglie, Planck)
 
 
 if __name__ == "__main__":

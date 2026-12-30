@@ -52,8 +52,11 @@ from scipy.special import spherical_jn
 
 from equilibrium.substrate.dipole_mode_ic import K_FACTOR, seed_dipole_ic
 
+_ORIGIN = np.zeros(3)  # the default centre, shared: read-only
+_ORIGIN.flags.writeable = False
 
-def toroidal_envelope(pos, scale, centre=np.zeros(3)):
+
+def toroidal_envelope(pos, scale, centre=_ORIGIN):
     """B_phi(r,theta) = j1(K*r)*sin(theta), z the polar axis (matches
     dipole_mode_ic's U=z*g(r) convention). Zero on-axis (rho=0) and at
     r=1 (K=4.493 is j1's first zero, same eigenvalue as the poloidal mode).
@@ -67,7 +70,7 @@ def toroidal_envelope(pos, scale, centre=np.zeros(3)):
     return spherical_jn(1, K_FACTOR * r_safe) * sin_theta
 
 
-def _phihat(pos, centre=np.zeros(3)):
+def _phihat(pos, centre=_ORIGIN):
     """Unit azimuthal direction (-y,x,0)/rho about the z-axis -- zero
     on-axis. Same primitive as adaptive_flux_tube.apply_toroidal_rotation.
     """
@@ -107,7 +110,7 @@ def seed_curl_full_dipole_ic(
     scale,
     face_hop,
     face_norm,
-    centre=np.zeros(3),
+    centre=_ORIGIN,
     r_sph=1.0,
     u_max=1.0,
     amplitude_pol=1.0,

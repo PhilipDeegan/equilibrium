@@ -404,9 +404,7 @@ def main():
         ax.axhline(0, color="gray", lw=0.4)
         ax.axvline(0, color="gray", lw=0.4)
         ax.add_patch(
-            plt.Circle(
-                (0, 0), args.core_r, fill=False, ec="cyan", lw=1.2, ls="--"
-            )
+            plt.Circle((0, 0), args.core_r, fill=False, ec="cyan", lw=1.2, ls="--")
         )
     axes2[0].set_ylabel("xyz"[res["ax_i"]] + " (kick axis)")
     plt.tight_layout()

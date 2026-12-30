@@ -106,7 +106,6 @@ def main():
 
     pos0 = np.array(cl.leaf_pos)
     r_all = np.linalg.norm(pos0, axis=1)
-    r_max = float(r_all.max())
     r_inner = args.R * (1.0 - args.sponge_frac)
     cl.set_bc(
         _lat.BoundaryCondition.quadratic_sponge(

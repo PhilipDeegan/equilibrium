@@ -70,7 +70,11 @@ def plate_energy(
     k = np.arange(nxy) * dk - np.pi / a + dk / 2.0
     Kx, Ky = np.meshgrid(k, k, indexing="ij")
     Kx, Ky = Kx.ravel(), Ky.ravel()
-    D0 = 8 * w_hex**2 + 2 * w_sq**2 + w_sq**2 * (4 - 2 * np.cos(a * Kx) - 2 * np.cos(a * Ky))
+    D0 = (
+        8 * w_hex**2
+        + 2 * w_sq**2
+        + w_sq**2 * (4 - 2 * np.cos(a * Kx) - 2 * np.cos(a * Ky))
+    )
     t1 = 4 * w_hex**2 * np.cos(h * Kx) * np.cos(h * Ky)
 
     m = n_layers - 1

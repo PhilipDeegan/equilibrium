@@ -75,7 +75,7 @@ def _run(lat, triples, dt, valid, safe_nb, c2, n_steps):
     returning per-log-point (B_rms, gap) traces."""
     psi_dense = np.zeros((lat.N, N_FAMILIES))
     log = []
-    for step in range(n_steps):
+    for _step in range(n_steps):
         u_new, dphi_base = _base_step(lat, dt, valid, safe_nb)
         vals = circ_D(lat.phi, triples, lat.N, _MIRROR)
         psi_new = psi_dense - dt * vals

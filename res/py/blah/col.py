@@ -120,20 +120,20 @@ class Simulation:
         """
 
         try:
-            iterator = iter(radius)
+            iter(radius)  # TypeError if radius is a scalar
             assert n == len(radius)
         except TypeError:
             # r isn't iterable: turn it into a generator that returns the
             # same value n times.
             def r_gen(n, radius):
-                for i in range(n):
+                for _i in range(n):
                     yield radius
 
             radius = r_gen(n, radius)
 
         self.n = n
         self.particles = []
-        for i, rad in enumerate(radius):
+        for _i, rad in enumerate(radius):
             # Try to find a random initial position for this particle.
             while True:
                 # Choose x, y so that the Particle is entirely inside the
@@ -198,7 +198,7 @@ class Simulation:
 
     def advance(self, dt):
         """Advance the animation by dt."""
-        for i, p in enumerate(self.particles):
+        for _i, p in enumerate(self.particles):
             p.advance(dt)
         self.handle_collisions()
 

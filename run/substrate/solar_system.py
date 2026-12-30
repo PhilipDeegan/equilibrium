@@ -218,7 +218,7 @@ def main():
     def apply_lam_field(cl):
         pos = np.array(cl.leaf_pos)  # (N,3)
         chi = np.zeros(cl.n_leaves)
-        for name, p in body_params.items():
+        for _name, p in body_params.items():
             centre = p["centre"]
             R_b = p["radius_cells"]
             chi0 = p["chi0"]
@@ -293,7 +293,7 @@ def main():
             # Find cells at this level that are within split_r of any body.
             at_level = levs == level
             to_split = np.zeros(cl.n_leaves, dtype=bool)
-            for name, p in body_params.items():
+            for _name, p in body_params.items():
                 split_r = max(p["radius_cells"] * split_r_factor, D1 * 2.0)
                 dists = np.linalg.norm(pos - p["centre"], axis=1)
                 to_split |= at_level & (dists < split_r)

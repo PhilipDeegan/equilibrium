@@ -175,7 +175,7 @@ def main():
             outer = r_all > args.R * 0.5
             chi_out = float(np.mean(chi_arr[outer]))
 
-            def chi_at(r):
+            def chi_at(r, chi_arr=chi_arr):
                 m = np.abs(r_all - r) < 0.8
                 return float(np.mean(chi_arr[m])) if m.any() else 0.0
 

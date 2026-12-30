@@ -225,7 +225,7 @@ def main():
     if n_a == 1:
         axes = axes.reshape(2, 1)
 
-    for ai, (c, alpha) in enumerate(zip(cmap, args.alphas)):
+    for ai, (_c, alpha) in enumerate(zip(cmap, args.alphas)):
         ax_phi = axes[0, ai]
         ax_lam = axes[1, ai]
         lam_slice = results[alpha]["lam"][xz_mask]

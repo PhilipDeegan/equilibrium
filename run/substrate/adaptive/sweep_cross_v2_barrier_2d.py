@@ -25,9 +25,7 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from run.substrate.adaptive.probe_cross_v2_gates import (
-    build_lattice,
     run_arm,
-    seed_ic,
 )
 
 parser = argparse.ArgumentParser()

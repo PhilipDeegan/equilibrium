@@ -123,7 +123,10 @@ parser.add_argument(
 )
 parser.add_argument("--R", type=float, default=40.0)
 parser.add_argument(
-    "--amplitude", type=float, default=1.0, help="winding amplitude for a freshly built IC"
+    "--amplitude",
+    type=float,
+    default=1.0,
+    help="winding amplitude for a freshly built IC",
 )
 parser.add_argument(
     "--sph-frac",
@@ -137,11 +140,18 @@ parser.add_argument(
     "anchored to ring A's centroid, not a point on its own path, so a "
     "scaled-up ring's small linked loop no longer threaded it at all)",
 )
-parser.add_argument("--B0", type=float, default=1.0, help="field amplitude for a freshly built IC")
 parser.add_argument(
-    "--lam-target", type=float, default=1.0, help="lam ∝ |B| peak for a freshly built IC"
+    "--B0", type=float, default=1.0, help="field amplitude for a freshly built IC"
 )
-parser.add_argument("--u-max", type=float, default=1.0, help="u ∝ |B| peak for a freshly built IC")
+parser.add_argument(
+    "--lam-target",
+    type=float,
+    default=1.0,
+    help="lam ∝ |B| peak for a freshly built IC",
+)
+parser.add_argument(
+    "--u-max", type=float, default=1.0, help="u ∝ |B| peak for a freshly built IC"
+)
 parser.add_argument(
     "--sigma",
     type=float,
@@ -601,7 +611,9 @@ def main(args):
                 f"(retained={retained[eval_idx]:.1%}):"
             )
             print(f"  Δ(spin+1) = {d1:+.6f}   Δ(spin-1) = {d2:+.6f}")
-            print(f"  isolated ratio = {iso_ratio:.4f}  (expected ≈ -1.0 for opposite deflection)")
+            print(
+                f"  isolated ratio = {iso_ratio:.4f}  (expected ≈ -1.0 for opposite deflection)"
+            )
             if iso_ratio < -0.5:
                 print(
                     "RESULT: OPPOSITE DEFLECTION (isolated) — substrate responds to spin handedness."
@@ -609,7 +621,9 @@ def main(args):
             elif abs(d1) < 1e-6 and abs(d2) < 1e-6:
                 print("RESULT: NO DEFLECTION (isolated) — no signal above noise floor.")
             else:
-                print("RESULT: UNEXPECTED (isolated) — same-direction or asymmetric deflection.")
+                print(
+                    "RESULT: UNEXPECTED (isolated) — same-direction or asymmetric deflection."
+                )
         else:
             print(
                 "\n[--skip-bg-control was set -- no isolated verdict available; "
@@ -618,43 +632,97 @@ def main(args):
 
     if args.data_out:
         payload = dict(
-            steps=steps, pos=pos,
-            czc1=czc1, rms1=rms1, tc1=tc1, lzc1=lzc1, lzc1_0=lzc1_0,
-            phi1=final1_state["phi"], u1=final1_state["u"], lam1=final1_state["lam"],
-            omega=args.omega, gradient=args.gradient, sustain_spin=args.sustain_spin,
-            R=args.R, sph_frac=args.sph_frac,
+            steps=steps,
+            pos=pos,
+            czc1=czc1,
+            rms1=rms1,
+            tc1=tc1,
+            lzc1=lzc1,
+            lzc1_0=lzc1_0,
+            phi1=final1_state["phi"],
+            u1=final1_state["u"],
+            lam1=final1_state["lam"],
+            omega=args.omega,
+            gradient=args.gradient,
+            sustain_spin=args.sustain_spin,
+            R=args.R,
+            sph_frac=args.sph_frac,
         )
         if czc2 is not None:
             payload.update(
-                czc2=czc2, rms2=rms2, tc2=tc2, lzc2=lzc2, lzc2_0=lzc2_0,
-                phi2=final2_state["phi"], u2=final2_state["u"], lam2=final2_state["lam"],
+                czc2=czc2,
+                rms2=rms2,
+                tc2=tc2,
+                lzc2=lzc2,
+                lzc2_0=lzc2_0,
+                phi2=final2_state["phi"],
+                u2=final2_state["u"],
+                lam2=final2_state["lam"],
             )
         if czc_bg is not None:
             payload.update(
-                czc_bg=czc_bg, rms_bg=rms_bg, tc_bg=tc_bg, lzc_bg=lzc_bg, lzc_bg_0=lzc_bg_0,
-                phi_bg=final_bg["phi"], u_bg=final_bg["u"], lam_bg=final_bg["lam"],
+                czc_bg=czc_bg,
+                rms_bg=rms_bg,
+                tc_bg=tc_bg,
+                lzc_bg=lzc_bg,
+                lzc_bg_0=lzc_bg_0,
+                phi_bg=final_bg["phi"],
+                u_bg=final_bg["u"],
+                lam_bg=final_bg["lam"],
             )
         if delta1 is not None:
-            payload.update(delta1=delta1, delta2=delta2, eval_step=eval_step, iso_ratio=iso_ratio)
+            payload.update(
+                delta1=delta1, delta2=delta2, eval_step=eval_step, iso_ratio=iso_ratio
+            )
         os.makedirs(os.path.dirname(args.data_out) or ".", exist_ok=True)
         np.savez(args.data_out, **payload)
         print(f"data → {args.data_out}")
 
     if not args.no_plot:
         make_plot(
-            steps, czc1, czc2, czc_bg, lzc1, lzc2, rms1, rms2, delta1, delta2,
+            steps,
+            czc1,
+            czc2,
+            czc_bg,
+            lzc1,
+            lzc2,
+            rms1,
+            rms2,
+            delta1,
+            delta2,
             eval_step if delta1 is not None else None,
-            args.omega, args.gradient, args.sustain_spin, args.plot_out,
+            args.omega,
+            args.gradient,
+            args.sustain_spin,
+            args.plot_out,
         )
         plot_field_snapshots(
-            pos, final1_state, final2_state, final_bg,
+            pos,
+            final1_state,
+            final2_state,
+            final_bg,
             ring_r=args.R * args.sph_frac,
             plot_dir=os.path.dirname(args.plot_out) or "tmp",
         )
 
 
-def make_plot(steps, czc1, czc2, czc_bg, lzc1, lzc2, rms1, rms2, delta1, delta2,
-              eval_step, omega, gradient, sustain_spin, plot_out):
+def make_plot(
+    steps,
+    czc1,
+    czc2,
+    czc_bg,
+    lzc1,
+    lzc2,
+    rms1,
+    rms2,
+    delta1,
+    delta2,
+    eval_step,
+    omega,
+    gradient,
+    sustain_spin,
+    plot_out,
+):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -673,7 +741,9 @@ def make_plot(steps, czc1, czc2, czc_bg, lzc1, lzc2, rms1, rms2, delta1, delta2,
     if czc2 is not None:
         ax0.plot(steps, czc2, label="spin −1", color="tab:orange", linestyle="--")
     if czc_bg is not None:
-        ax0.plot(steps, czc_bg, label="background only", color="tab:gray", linestyle=":")
+        ax0.plot(
+            steps, czc_bg, label="background only", color="tab:gray", linestyle=":"
+        )
     ax0.axhline(0, color="k", lw=0.5)
     ax0.set_ylabel("circ_z_com  (raw, background-dominated)")
     ax0.legend()
@@ -696,10 +766,24 @@ def make_plot(steps, czc1, czc2, czc_bg, lzc1, lzc2, rms1, rms2, delta1, delta2,
 
     if delta1 is not None:
         ax3 = axes[3]
-        ax3.plot(steps, delta1, label="Δ(spin+1) = circ_z_com − background", color="tab:blue")
-        ax3.plot(steps, delta2, label="Δ(spin-1) = circ_z_com − background", color="tab:orange", linestyle="--")
+        ax3.plot(
+            steps, delta1, label="Δ(spin+1) = circ_z_com − background", color="tab:blue"
+        )
+        ax3.plot(
+            steps,
+            delta2,
+            label="Δ(spin-1) = circ_z_com − background",
+            color="tab:orange",
+            linestyle="--",
+        )
         ax3.axhline(0, color="k", lw=0.5)
-        ax3.axvline(eval_step, color="tab:red", lw=1, linestyle=":", label=f"eval step ({eval_step})")
+        ax3.axvline(
+            eval_step,
+            color="tab:red",
+            lw=1,
+            linestyle=":",
+            label=f"eval step ({eval_step})",
+        )
         ax3.set_ylabel("isolated Δcirc_z_com")
         ax3.set_xlabel("step")
         ax3.legend(fontsize=8)
@@ -725,7 +809,9 @@ def plot_field_snapshots(pos, final1_state, final2_state, final_bg, ring_r, plot
         snaps.append(dict(pos=pos, label="spin −1", ring_r=ring_r, **final2_state))
     if final_bg is not None:
         snaps.append(dict(pos=pos, label="background only", ring_r=ring_r, **final_bg))
-    plot_snapshots(snaps, zoom=max(4.0 * ring_r, 10.0), plot_dir=plot_dir, tag="sg_final")
+    plot_snapshots(
+        snaps, zoom=max(4.0 * ring_r, 10.0), plot_dir=plot_dir, tag="sg_final"
+    )
 
 
 def plot_from_data(data_path, plot_out):
@@ -736,11 +822,21 @@ def plot_from_data(data_path, plot_out):
         return d[name] if name in d.files else None
 
     make_plot(
-        d["steps"], d["czc1"], _get("czc2"), _get("czc_bg"),
-        d["lzc1"], _get("lzc2"), d["rms1"], _get("rms2"),
-        _get("delta1"), _get("delta2"),
+        d["steps"],
+        d["czc1"],
+        _get("czc2"),
+        _get("czc_bg"),
+        d["lzc1"],
+        _get("lzc2"),
+        d["rms1"],
+        _get("rms2"),
+        _get("delta1"),
+        _get("delta2"),
         int(d["eval_step"]) if "eval_step" in d.files else None,
-        float(d["omega"]), float(d["gradient"]), bool(d["sustain_spin"]), plot_out,
+        float(d["omega"]),
+        float(d["gradient"]),
+        bool(d["sustain_spin"]),
+        plot_out,
     )
 
     if "phi1" in d.files:
@@ -754,7 +850,10 @@ def plot_from_data(data_path, plot_out):
             else None
         )
         plot_field_snapshots(
-            d["pos"], final1, final2, final_bg,
+            d["pos"],
+            final1,
+            final2,
+            final_bg,
             ring_r=float(d["R"]) * float(d["sph_frac"]),
             plot_dir=os.path.dirname(plot_out) or "tmp",
         )
