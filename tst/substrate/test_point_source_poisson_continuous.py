@@ -15,7 +15,11 @@ import unittest
 import numpy as np
 
 from equilibrium.substrate import continuous as C
-from equilibrium.substrate.charge_exterior import capacitor_source, divergence, seed_charge
+from equilibrium.substrate.charge_exterior import (
+    capacitor_source,
+    divergence,
+    seed_charge,
+)
 from tst.substrate._charge_exterior import Q, ChargeExteriorChecks
 
 _N_THREADS = int(os.environ.get("EQ_TEST_N_THREADS", 1))
@@ -46,7 +50,11 @@ class TestChargeExteriorContinuous(unittest.TestCase, ChargeExteriorChecks):
         core_div = []
         for _ in range(int(round(t_end / dt))):
             ac.alat.step(0, dt)
-            core_div.append(divergence(ac.phi_rows([self.core])[None, 0], self.nb[[self.core]], self.W)[0])
+            core_div.append(
+                divergence(
+                    ac.phi_rows([self.core])[None, 0], self.nb[[self.core]], self.W
+                )[0]
+            )
         return ac.phi, ac.u, core_div
 
 

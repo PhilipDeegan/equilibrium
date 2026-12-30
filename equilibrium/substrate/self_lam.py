@@ -31,7 +31,7 @@ def step_midpoint_numpy(lat, alpha, dt, eps=0.0, tol=1e-13, max_iter=200):
     u0, p0 = lat.u, lat.phi
     du, dp, _ = rhs(lat, alpha, u0, p0, eps)
     u1, p1 = u0 + dt * du, p0 + dt * dp
-    for it in range(max_iter):
+    for it in range(max_iter):  # noqa: B007 (the count is returned after the loop)
         du, dp, lam = rhs(lat, alpha, 0.5 * (u0 + u1), 0.5 * (p0 + p1), eps)
         un, pn = u0 + dt * du, p0 + dt * dp
         err = max(np.abs(un - u1).max(), np.abs(pn - p1).max())

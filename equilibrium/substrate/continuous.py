@@ -153,9 +153,16 @@ def curl_A_at(lat, idx, rows):
     A = reconstruct_A_at(lat, need, rows(need))
     Ai = A[np.searchsorted(need, idx)]
     Aj = A[np.searchsorted(need, np.where(valid, nb, idx[:, None]))]
-    grad = np.einsum("ndk,nke->nde", _recon_rows(lat, idx), Aj - Ai[:, None, :]) / spacing_of(lat)
+    grad = np.einsum(
+        "ndk,nke->nde", _recon_rows(lat, idx), Aj - Ai[:, None, :]
+    ) / spacing_of(lat)
     return np.stack(
-        [grad[:, 1, 2] - grad[:, 2, 1], grad[:, 2, 0] - grad[:, 0, 2], grad[:, 0, 1] - grad[:, 1, 0]], axis=1
+        [
+            grad[:, 1, 2] - grad[:, 2, 1],
+            grad[:, 2, 0] - grad[:, 0, 2],
+            grad[:, 0, 1] - grad[:, 1, 0],
+        ],
+        axis=1,
     )
 
 
@@ -204,14 +211,18 @@ def energy_density(lat):
     sigma = 1.0 / (1.0 + lat.lam)
     s_nb = np.where(valid, sigma[np.where(valid, nb, 0)], sigma[:, None])
     s_face = 0.5 * (sigma[:, None] + s_nb)
-    return lat.u**2 / (2 * sigma) + 0.25 * np.sum(np.where(valid, lat.phi**2 / s_face, 0.0), axis=1)
+    return lat.u**2 / (2 * sigma) + 0.25 * np.sum(
+        np.where(valid, lat.phi**2 / s_face, 0.0), axis=1
+    )
 
 
 def advance(lat, dt, n_steps, n_threads=1):
     """n_steps of the discrete step() at physical dt (lattice dt = dt / h);
     needs set_weights("discrete") (the anchor mapping of step()'s W)."""
     if WEIGHTS_NAME != "discrete":
-        raise ValueError('advance() runs the discrete step(): call set_weights("discrete") first')
+        raise ValueError(
+            'advance() runs the discrete step(): call set_weights("discrete") first'
+        )
     # (legacy runs of advance() need a pre-2026-09-28 checkout: step() is W = sqrt3 now)
     dt_l = lattice_dt(lat, dt)
     step = lat.step if isinstance(lat, DampedLattice) else lat.step_cpp
@@ -332,7 +343,11 @@ class AE:
     def __init__(self, lat, e=None, clean=False, edge_mask=False, curl="dec"):
         self.lat = lat
         self.clean = clean
-        self._cc = curl_curl_sym if curl == "ls" else (lambda lat_: curl_curl_dec(lat_, star=curl))
+        self._cc = (
+            curl_curl_sym
+            if curl == "ls"
+            else (lambda lat_: curl_curl_dec(lat_, star=curl))
+        )
         self._psi = None
         nb = lat.nb
         safe = np.where(nb >= 0, nb, 0)
@@ -353,8 +368,13 @@ class AE:
         u_new = np.where(lat.fixed_u, lat.u, lat.u + du)
         cc = self._cc(lat)
         if self.clean:
-            cc, self._psi = project_div_free(lat, np.where(self.e_mask, cc, 0.0), tol=1e-10,
-                                             x0=self._psi, return_psi=True)
+            cc, self._psi = project_div_free(
+                lat,
+                np.where(self.e_mask, cc, 0.0),
+                tol=1e-10,
+                x0=self._psi,
+                return_psi=True,
+            )
         de = dt * C0SQ * cc
         if J_faces is not None:
             de = de - dt * J_faces
@@ -384,7 +404,9 @@ def _graph_laplacian(lat):
     j = nb[valid]
     w2 = np.broadcast_to(W**2, nb.shape)[valid]
     L = coo_matrix((w2, (i, j)), shape=(lat.N, lat.N)).tocsr()
-    L = L - coo_matrix((np.asarray(L.sum(axis=1)).ravel(), (np.arange(lat.N),) * 2), shape=L.shape)
+    L = L - coo_matrix(
+        (np.asarray(L.sum(axis=1)).ravel(), (np.arange(lat.N),) * 2), shape=L.shape
+    )
     return _store(lat, "_cont_lap", L.tocsr())
 
 
@@ -399,15 +421,20 @@ def project_div_free(lat, faces, tol=1e-12, x0=None, return_psi=False):
     rhs = rhs - rhs.mean()
     L = _graph_laplacian(lat)
     scale = max(float(np.abs(rhs).max()), 1e-300)
-    psi, info = cg(-L, -rhs / scale, x0=None if x0 is None else x0 / scale, rtol=tol, atol=0.0, maxiter=20000)
+    psi, info = cg(
+        -L,
+        -rhs / scale,
+        x0=None if x0 is None else x0 / scale,
+        rtol=tol,
+        atol=0.0,
+        maxiter=20000,
+    )
     if info != 0:
         raise RuntimeError(f"project_div_free: cg did not converge ({info})")
     psi *= scale
     grad = np.where(valid, W[None, :] * (_gather(lat, psi) - psi[:, None]), 0.0)
     out = np.where(valid, f - grad, 0.0)
     return (out, psi) if return_psi else out
-
-
 
 
 def _recon_ops_w(lat):
@@ -436,7 +463,10 @@ def _antisym(lat, x):
 
 
 def _curl_of_grad(G):
-    return np.stack([G[:, 1, 2] - G[:, 2, 1], G[:, 2, 0] - G[:, 0, 2], G[:, 0, 1] - G[:, 1, 0]], axis=1)
+    return np.stack(
+        [G[:, 1, 2] - G[:, 2, 1], G[:, 2, 0] - G[:, 0, 2], G[:, 0, 1] - G[:, 1, 0]],
+        axis=1,
+    )
 
 
 def curl_K(lat, phi):
@@ -482,8 +512,13 @@ def curl_curl_sym(lat, phi=None):
     return C0SQ * _antisym(lat, curl_K_adjoint(lat, curl_K(lat, phi)))
 
 
-_DEC_TRIS = [(s, k, m) for s in (9, 11, 13) for k in range(8) for m in range(8)
-             if np.allclose(D_HAT[k] + D_HAT[m], D_HAT[s])]
+_DEC_TRIS = [
+    (s, k, m)
+    for s in (9, 11, 13)
+    for k in range(8)
+    for m in range(8)
+    if np.allclose(D_HAT[k] + D_HAT[m], D_HAT[s])
+]
 
 
 def _dec_ops(lat):
@@ -506,9 +541,16 @@ def _dec_ops(lat):
         r = t + np.arange(len(i))
         rows += [r, r, r]
         cols += [i * 14 + k, j * 14 + m, i * 14 + s]
-        vals += [np.full(len(i), h / W[k]), np.full(len(i), h / W[m]), np.full(len(i), -h / W[s])]
+        vals += [
+            np.full(len(i), h / W[k]),
+            np.full(len(i), h / W[m]),
+            np.full(len(i), -h / W[s]),
+        ]
         t += len(i)
-    D1 = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(t, lat.N * 14))
+    D1 = sp.csr_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+        shape=(t, lat.N * 14),
+    )
     return _store(lat, "_cont_dec", (D1, D1.T.tocsr()))
 
 
@@ -544,7 +586,9 @@ def curl_curl_dec(lat, phi=None, star="dec"):
     h = spacing_of(lat)
     ac = 2 * h / 3**0.5
     star1 = np.where(np.arange(14) < 8, r * ac / 8, ac / 8)
-    y = (D1T @ (D1 @ np.where(lat.nb >= 0, phi, 0.0).ravel()) * (s2 / ac)).reshape(-1, 14)
+    y = (D1T @ (D1 @ np.where(lat.nb >= 0, phi, 0.0).ravel()) * (s2 / ac)).reshape(
+        -1, 14
+    )
     y = _antisym(lat, y) / star1[None, :]
     return np.where(lat.nb >= 0, (W / h)[None, :] ** 2 * y, 0.0)
 
@@ -612,21 +656,32 @@ class AnchorCluster:
 
     def __init__(self, alat, i=0):
         if alat.weights != WEIGHTS_NAME:
-            raise ValueError(f"AnchorCluster: C++ weights {alat.weights!r} != continuous.set_weights({WEIGHTS_NAME!r})")
+            raise ValueError(
+                f"AnchorCluster: C++ weights {alat.weights!r} != continuous.set_weights({WEIGHTS_NAME!r})"
+            )
         self.alat, self.i = alat, i
         self.cl = alat[i]
         self.pos = np.array(self.cl.leaf_pos)
         self.nb = np.array(alat.leaf_nb_j(i))
         self.N = len(self.pos)
 
-    u = property(lambda s: np.array(s.cl.leaf_u), lambda s, v: s.cl.set_leaf_u(np.ascontiguousarray(v, dtype=np.float64)))
+    u = property(
+        lambda s: np.array(s.cl.leaf_u),
+        lambda s, v: s.cl.set_leaf_u(np.ascontiguousarray(v, dtype=np.float64)),
+    )
     phi = property(
         lambda s: np.array(s.cl.leaf_phi).T.copy(),
-        lambda s, v: s.cl.set_leaf_phi(np.ascontiguousarray(np.asarray(v, dtype=np.float64).T)),
+        lambda s, v: s.cl.set_leaf_phi(
+            np.ascontiguousarray(np.asarray(v, dtype=np.float64).T)
+        ),
     )
     lam = property(lambda s: np.array(s.cl.leaf_lam))
     fixed_u = property(lambda s: np.array(s.cl.leaf_fixed_u).astype(bool))
-    fixed_phi = property(lambda s: ((np.array(s.cl.leaf_fixed_phi)[:, None] >> np.arange(14)) & 1).astype(bool))
+    fixed_phi = property(
+        lambda s: (
+            (np.array(s.cl.leaf_fixed_phi)[:, None] >> np.arange(14)) & 1
+        ).astype(bool)
+    )
 
     @property
     def e(self):
@@ -634,25 +689,36 @@ class AnchorCluster:
 
     @e.setter
     def e(self, v):
-        self.alat.set_leaf_e(self.i, np.ascontiguousarray(np.asarray(v, dtype=np.float64).T))
+        self.alat.set_leaf_e(
+            self.i, np.ascontiguousarray(np.asarray(v, dtype=np.float64).T)
+        )
 
     def curl_curl_sym(self, phi=None):
         phi = self.phi if phi is None else phi
-        return np.array(self.alat.curl_curl_sym(self.i, np.ascontiguousarray(phi.T))).T.copy()
+        return np.array(
+            self.alat.curl_curl_sym(self.i, np.ascontiguousarray(phi.T))
+        ).T.copy()
 
     def curl_curl_dec(self, phi=None, star="dec"):
         phi = self.phi if phi is None else phi
-        return np.array(self.alat.curl_curl_dec(self.i, np.ascontiguousarray(phi.T), star)).T.copy()
+        return np.array(
+            self.alat.curl_curl_dec(self.i, np.ascontiguousarray(phi.T), star)
+        ).T.copy()
 
     def cartan_transport(self, phi=None):
         phi = self.phi if phi is None else phi
-        return np.array(self.alat.cartan_transport(self.i, np.ascontiguousarray(phi.T))).T.copy()
+        return np.array(
+            self.alat.cartan_transport(self.i, np.ascontiguousarray(phi.T))
+        ).T.copy()
 
     def set_cartan_hold(self, kappa):
         """Per-leaf hold kappa of the Cartan vorticity (None clears); see continuous.cartan_transport(hold=)."""
         if kappa is None:
             return self.alat.clear_cartan_hold(self.i)
-        self.alat.set_cartan_hold(self.i, np.array(np.broadcast_to(np.asarray(kappa, dtype=np.float64), (self.N,))))
+        self.alat.set_cartan_hold(
+            self.i,
+            np.array(np.broadcast_to(np.asarray(kappa, dtype=np.float64), (self.N,))),
+        )
 
     def set_curl(self, curl):
         """'ls' (curl_curl_sym), 'dec' or 'dec_geo' (curl_curl_dec stars) for step_ae."""
@@ -661,7 +727,9 @@ class AnchorCluster:
     def set_face_medium(self, dsig, dn):
         """Medium at the face anchors, (N, 14): deviations of sigma (tick rate)
         and n = L/h (coarse size / mean size of the discrete cells covered)."""
-        f = lambda v: np.ascontiguousarray(np.broadcast_to(np.asarray(v, dtype=np.float64), (self.N, 14)).T)
+        f = lambda v: np.ascontiguousarray(
+            np.broadcast_to(np.asarray(v, dtype=np.float64), (self.N, 14)).T
+        )
         self.alat.set_face_medium(self.i, f(dsig), f(dn))
 
     def phi_rows(self, idx):
@@ -677,7 +745,11 @@ class AnchorCluster:
 
     def step_ae(self, dt, J_faces=None, scale=1.0, J_T=None):
         """J = scale * J_faces; pass J_T = faces_T(J) instead to reuse one layout."""
-        J = J_T if J_T is not None else (None if J_faces is None else self.faces_T(J_faces))
+        J = (
+            J_T
+            if J_T is not None
+            else (None if J_faces is None else self.faces_T(J_faces))
+        )
         self.alat.step_ae(self.i, dt, J, scale)
 
 

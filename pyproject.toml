@@ -1,7 +1,0 @@
-[tool.ruff]
-# Exclude a variety of commonly ignored directories.
-exclude = [
-    "*.ipynb",
-]
-extend-exclude = ["exp"]
-force-exclude = true

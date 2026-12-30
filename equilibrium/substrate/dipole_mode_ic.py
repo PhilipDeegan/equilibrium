@@ -31,10 +31,13 @@ for tst/ to depend on directly.
 import numpy as np
 from scipy.special import spherical_jn
 
+_ORIGIN = np.zeros(3)  # the default centre, shared: read-only
+_ORIGIN.flags.writeable = False
+
 K_FACTOR = 4.493  # first zero of j1 -- U vanishes at r=R_SPH by construction
 
 
-def U_and_gradU(pos, scale, centre=np.zeros(3)):
+def U_and_gradU(pos, scale, centre=_ORIGIN):
     """pos: (N,3) array, absolute units. scale: R_SPH in absolute units.
     Returns (U, gradU) with gradU shape (N,3), both zero outside r<=1
     (normalized radius) is NOT applied here -- caller masks separately.
@@ -74,7 +77,7 @@ def seed_dipole_ic(
     scale,
     face_hop,
     face_norm,
-    centre=np.zeros(3),
+    centre=_ORIGIN,
     r_sph=1.0,
     u_max=1.0,
     amplitude=1.0,

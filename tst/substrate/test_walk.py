@@ -3,8 +3,19 @@ import unittest
 
 import numpy as np
 
-from equilibrium.substrate.walk import (AS, HS, CppWalk, Walk, cpp_box, cpp_sphere, healing_g, solid_angle, sponge_factor,
-                                        to_complex, to_real)
+from equilibrium.substrate.walk import (
+    AS,
+    HS,
+    CppWalk,
+    Walk,
+    cpp_box,
+    cpp_sphere,
+    healing_g,
+    solid_angle,
+    sponge_factor,
+    to_complex,
+    to_real,
+)
 
 _N_THREADS = int(os.environ.get("EQ_TEST_N_THREADS", 1))
 
@@ -23,14 +34,16 @@ def _periodic_bcc(nn):
     pos = g[(g % 2 == g[:, :1] % 2).all(1)]
     idx = {tuple(p): i for i, p in enumerate(pos)}
     nb = np.array([[idx[tuple((p + h) % nn)] for h in HS.astype(int)] for p in pos])
-    return (pos - nn // 2).astype(float), nb  # centred: face_of_hops reads the most central cell
+    return (pos - nn // 2).astype(
+        float
+    ), nb  # centred: face_of_hops reads the most central cell
 
 
 def _symbol(k, m, sign_k=1.0):
     n = np.sqrt(1 - m * m)
     Wk = np.einsum("h,hij->ij", np.exp(1j * sign_k * (k @ HS.T)), AS)
-    I = np.eye(2)
-    return np.block([[n * Wk, 1j * m * I], [1j * m * I, n * Wk.conj().T]])
+    Id = np.eye(2)
+    return np.block([[n * Wk, 1j * m * Id], [1j * m * Id, n * Wk.conj().T]])
 
 
 class TestWalkSymbol(unittest.TestCase):
@@ -38,26 +51,38 @@ class TestWalkSymbol(unittest.TestCase):
         """periodic box, g = 0: one plain tick = S(k); plain + parity tick = B S(-k) B S(k) (B = L / R swap)."""
         nn, m = 8, 0.8
         pos, nb = _periodic_bcc(nn)
-        Z, I = np.zeros((2, 2)), np.eye(2)
-        B = np.block([[Z, I], [I, Z]])
+        Z, Id = np.zeros((2, 2)), np.eye(2)
+        B = np.block([[Z, Id], [Id, Z]])
         rng = np.random.default_rng(0)
         for q in [(1, 0, 0), (1, 2, 0), (1, 1, 3), (2, -1, 1)]:
             k = 2 * np.pi * np.array(q, float) / nn
             u = rng.normal(size=4) + 1j * rng.normal(size=4)
             psi = np.exp(1j * pos @ k)[:, None] * u[None, :]
-            for parity, ticks, U in [(False, 1, _symbol(k, m)), (True, 2, B @ _symbol(k, m, -1) @ B @ _symbol(k, m))]:
+            for parity, ticks, U in [
+                (False, 1, _symbol(k, m)),
+                (True, 2, B @ _symbol(k, m, -1) @ B @ _symbol(k, m)),
+            ]:
                 w = Walk(pos, nb, m=m, parity=parity)
                 w.set_state(to_real(psi[:, :2]), to_real(psi[:, 2:]), t=0)
                 w.step(ticks)
                 out = np.concatenate([to_complex(w.L), to_complex(w.R)], 1)
-                np.testing.assert_allclose(out, np.exp(1j * pos @ k)[:, None] * (U @ u)[None, :], rtol=0, atol=1e-12)
+                np.testing.assert_allclose(
+                    out,
+                    np.exp(1j * pos @ k)[:, None] * (U @ u)[None, :],
+                    rtol=0,
+                    atol=1e-12,
+                )
 
 
 class TestSolidAngle(unittest.TestCase):
     @staticmethod
     def _numpy(P, X, apex):
         A, B = P, np.roll(P, -1, 0)
-        a, b, c = apex[None, None] - X[:, None], A[None] - X[:, None], B[None] - X[:, None]
+        a, b, c = (
+            apex[None, None] - X[:, None],
+            A[None] - X[:, None],
+            B[None] - X[:, None],
+        )
         la, lb, lc = (np.linalg.norm(v, axis=2) for v in (a, b, c))
         num = np.einsum("nmk,nmk->nm", a, np.cross(b, c))
         dot = lambda u, v: np.einsum("nmk,nmk->nm", u, v)
@@ -67,13 +92,30 @@ class TestSolidAngle(unittest.TestCase):
     def test_matches_numpy_with_shifts(self):
         rng = np.random.default_rng(3)
         s = np.linspace(0, 2 * np.pi, 97, endpoint=False)
-        P = np.stack([(9 + 3 * np.cos(5 * s)) * np.cos(s), (9 + 3 * np.cos(5 * s)) * np.sin(s), 3 * np.sin(5 * s)], 1)
+        P = np.stack(
+            [
+                (9 + 3 * np.cos(5 * s)) * np.cos(s),
+                (9 + 3 * np.cos(5 * s)) * np.sin(s),
+                3 * np.sin(5 * s),
+            ],
+            1,
+        )
         X = (rng.random((500, 3)) - 0.5) * 40
         apex = np.array([0.3183, -0.2718, 0.5772])
         shifts = np.array([[0, 0, 0], [40.0, 0, 0], [0, -40.0, 0], [13.0, 7.0, -40.0]])
         ref = sum(self._numpy(P + d, X, apex) for d in shifts)
-        np.testing.assert_allclose(solid_angle(P, X, apex, shifts, n_threads=_N_THREADS), ref, rtol=0, atol=1e-11)
-        np.testing.assert_allclose(solid_angle(P, X, apex, n_threads=_N_THREADS), self._numpy(P, X, apex), rtol=0, atol=1e-11)
+        np.testing.assert_allclose(
+            solid_angle(P, X, apex, shifts, n_threads=_N_THREADS),
+            ref,
+            rtol=0,
+            atol=1e-11,
+        )
+        np.testing.assert_allclose(
+            solid_angle(P, X, apex, n_threads=_N_THREADS),
+            self._numpy(P, X, apex),
+            rtol=0,
+            atol=1e-11,
+        )
 
     def test_circle_on_axis(self):
         R, z = 5.0, np.array([-7.0, -1.5, 2.0, 11.0])
@@ -94,8 +136,8 @@ class TestWalkBox(unittest.TestCase):
         pos, nb = np.array(alat[0].leaf_pos), np.array(alat.leaf_nb_j(0))
         self.assertEqual(len(pos), 2 * (P // 2) ** 3)
         self.assertTrue((nb >= 0).all())
-        Z, I = np.zeros((2, 2)), np.eye(2)
-        B = np.block([[Z, I], [I, Z]])
+        Z, Id = np.zeros((2, 2)), np.eye(2)
+        B = np.block([[Z, Id], [Id, Z]])
         x = pos * np.sqrt(3)  # integer grid coordinates
         k = 2 * np.pi * np.array([1.0, 2.0, -1.0]) / P
         u = np.array([0.3 + 0.1j, -0.2 + 0.5j, 0.7 - 0.4j, 0.1 + 0.2j])
@@ -106,7 +148,9 @@ class TestWalkBox(unittest.TestCase):
         L, R = w.state()
         out = np.concatenate([to_complex(L), to_complex(R)], 1)
         U = B @ _symbol(k, m, -1) @ B @ _symbol(k, m)
-        np.testing.assert_allclose(out, np.exp(1j * x @ k)[:, None] * (U @ u)[None, :], rtol=0, atol=1e-12)
+        np.testing.assert_allclose(
+            out, np.exp(1j * x @ k)[:, None] * (U @ u)[None, :], rtol=0, atol=1e-12
+        )
         w2 = CppWalk(cpp_box(P, n_threads=1), 0, m=m, g=0.05, parity=True)
         w2.seed(np.ones(len(pos), complex))
         w2.step(101)
@@ -173,7 +217,8 @@ class TestWalkClock(unittest.TestCase):
 
     def test_matches_numpy(self):
         """C++ == numpy with the clock on (hop, mass, clock coin, scaled density turn, ghosts, sponge, parity). 12 ticks:
-        beta 0.5 makes the background focusing (d omega / d rho = g - beta (om0 + g) < 0), round-off grows ~0.3 / tick."""
+        beta 0.5 makes the background focusing (d omega / d rho = g - beta (om0 + g) < 0), round-off grows ~0.3 / tick.
+        """
         for beta in (0.5, -0.5):
             alat = cpp_sphere(10.0, n_threads=max(2, _N_THREADS))
             pos, nb = np.array(alat[0].leaf_pos), np.array(alat.leaf_nb_j(0))
@@ -213,7 +258,11 @@ class TestWalkClock(unittest.TestCase):
         a0 = w.amp()[0]
         w.step(3)
         sig = 1 + beta * (1 - rho)
-        np.testing.assert_allclose(np.angle(w.amp()[0] / a0), np.angle(np.exp(-3j * sig * (w.om0 + g * rho))), atol=1e-12)
+        np.testing.assert_allclose(
+            np.angle(w.amp()[0] / a0),
+            np.angle(np.exp(-3j * sig * (w.om0 + g * rho))),
+            atol=1e-12,
+        )
         np.testing.assert_allclose(w.density(), rho, rtol=0, atol=1e-12)
 
 

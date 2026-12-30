@@ -52,7 +52,7 @@ def _set_solenoid(lat: SubstrateLattice, sol_idx: np.ndarray, flux_quanta: int):
     for i in range(lat.N):
         x, y = lat.pos[i, 0], lat.pos[i, 1]
         theta_i = np.arctan2(y, x)
-        for k, off in enumerate(offsets):
+        for k, _off in enumerate(offsets):
             j = lat.nb[i, k]
             if j < 0:
                 continue

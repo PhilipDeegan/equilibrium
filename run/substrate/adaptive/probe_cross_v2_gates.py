@@ -56,6 +56,9 @@ from tst.substrate.adaptive.adaptive_flux_tube import (
     phi_toroidal_scan,
 )
 
+_ORIGIN = np.zeros(3)  # the default centre, shared: read-only
+_ORIGIN.flags.writeable = False
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--R", type=float, default=15.0)
 parser.add_argument("--sph-frac", type=float, default=0.2, help="knot scale = R*frac")
@@ -129,7 +132,7 @@ def seed_ic(cl, ic, args, scale):
             amplitude=1.0,
         )
 
-        def winding(centre=np.zeros(3)):
+        def winding(centre=_ORIGIN):
             mid, n_hat, phi_f = face_flux_geometry(cl, centre)
             pol = phi_poloidal_scan(mid, n_hat, phi_f, r_axis, s_scan)
             return float(np.abs(pol).max())
@@ -145,7 +148,7 @@ def seed_ic(cl, ic, args, scale):
             amplitude=1.0,
         )
 
-        def winding(centre=np.zeros(3)):
+        def winding(centre=_ORIGIN):
             mid, n_hat, phi_f = face_flux_geometry(cl, centre)
             tor = phi_toroidal_scan(mid, n_hat, phi_f, s_scan)
             return float(np.abs(tor).max())

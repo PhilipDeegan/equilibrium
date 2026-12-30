@@ -35,9 +35,7 @@ import numpy as np
 
 from equilibrium.substrate.lattice import (
     W_HEX,
-    W_SQ,
     SubstrateLattice,
-    _FACE_ADJ,
     _K_REV,
 )
 

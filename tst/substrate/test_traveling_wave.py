@@ -21,8 +21,12 @@ AXIS = 2
 
 class TestTravelingWaveShift(unittest.TestCase):
     def test_one_wavelength_shift(self):
-        lat = DampedLattice.cylinder(R, HALF_LEN, axis=AXIS, sponge_fraction=0.15, damp_max=0.003)
-        p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0)
+        lat = DampedLattice.cylinder(
+            R, HALF_LEN, axis=AXIS, sponge_fraction=0.15, damp_max=0.003
+        )
+        p = seed_traveling_wave(
+            lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0
+        )
         wavelength, T = p["wavelength"], p["T"]
 
         u0, phi0 = lat.u.copy(), lat.phi.copy()
@@ -34,7 +38,9 @@ class TestTravelingWaveShift(unittest.TestCase):
 
         z_all = lat.pos[:, AXIS]
         r_perp = np.linalg.norm(np.delete(lat.pos, AXIS, axis=1), axis=1)
-        axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (np.abs(z_all + wavelength) < 0.5 * HALF_LEN)
+        axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (
+            np.abs(z_all + wavelength) < 0.5 * HALF_LEN
+        )
         core = (r_perp < 0.5 * R) & axial_ok
 
         tree = cKDTree(lat.pos)

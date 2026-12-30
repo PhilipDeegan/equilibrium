@@ -42,7 +42,9 @@ def _a_phi(rho, z, a):
     safe_rho = np.where(rho > 1e-9, rho, 1.0)
     k2 = np.clip(_k2(safe_rho, z, a), 0.0, 1.0 - 1e-12)
     K, E = ellipk(k2), ellipe(k2)
-    val = (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
+    val = (
+        (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
+    )
     return np.where(rho > 1e-6, val, 0.0)
 
 
@@ -56,7 +58,11 @@ def _b_field(rho, z, a):
     denom_pm = np.where(denom_pm > 1e-9, denom_pm, 1e-9)
     root = np.sqrt((a + safe_rho) ** 2 + z**2)
     prefactor = 1.0 / (2.0 * np.pi)
-    b_rho = prefactor * (z / (safe_rho * root)) * (-K + (a**2 + safe_rho**2 + z**2) / denom_pm * E)
+    b_rho = (
+        prefactor
+        * (z / (safe_rho * root))
+        * (-K + (a**2 + safe_rho**2 + z**2) / denom_pm * E)
+    )
     b_z = prefactor * (1.0 / root) * (K + (a**2 - safe_rho**2 - z**2) / denom_pm * E)
     b_rho = np.where(rho > 1e-6, b_rho, 0.0)
     return b_rho, b_z
@@ -103,7 +109,9 @@ class TestCurlCircularLoop(unittest.TestCase):
         _, rho, z, Bx, By, Bz, b_phi_meas, have, d_loop = _measure()
         mask = have & (d_loop > 2.0) & (rho > 0.5)
         b_phi_rms = float(np.sqrt(np.mean(b_phi_meas[mask] ** 2)))
-        signal_rms = float(np.sqrt(np.mean(Bx[mask] ** 2 + By[mask] ** 2 + Bz[mask] ** 2)))
+        signal_rms = float(
+            np.sqrt(np.mean(Bx[mask] ** 2 + By[mask] ** 2 + Bz[mask] ** 2))
+        )
         self.assertLess(b_phi_rms, 0.1 * signal_rms)
 
     def test_bz_axis_matches_classical_loop_profile(self):
@@ -156,7 +164,9 @@ class TestCurlCircularLoop(unittest.TestCase):
                 saw_sign_flip = True
             prev_sign = sign
             ratios.append(bz_m / bz_t)
-        self.assertTrue(saw_sign_flip, "expected a near-field sign reversal outside the loop")
+        self.assertTrue(
+            saw_sign_flip, "expected a near-field sign reversal outside the loop"
+        )
         self.assertGreaterEqual(len(ratios), 10, "not enough populated equatorial bins")
         ratios = np.array(ratios)
         self.assertAlmostEqual(float(ratios.std()), 0.0, delta=0.05)

@@ -23,7 +23,7 @@ import numpy as np
 
 from equilibrium.math.geo.kelvin import KelvinLattice
 
-from equilibrium.substrate.lattice import W_HEX as _W_HEX, W_SQ as _W_SQ, _W  # noqa: E402  (sqrt3 : 1)
+from equilibrium.substrate.lattice import _W  # noqa: E402  (sqrt3 : 1)
 
 N_SAGA: int = 2880  # Sgr A* tick ratio — S2 periapsis anchor
 LAM_MAX: float = N_SAGA - 1  # = 2879 — BH core; sigma = 1/2880

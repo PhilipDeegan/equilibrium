@@ -71,7 +71,11 @@ class ReciprocalBC(_Reciprocal):
 class ReciprocalBCCluster(_Reciprocal):
     def __init__(self, cl, u_target: float = None, rng=None):
         super().__init__(
-            np.array(cl.leaf_u), np.array(cl.leaf_nb), np.array(cl.leaf_fixed_u).astype(bool), u_target, rng
+            np.array(cl.leaf_u),
+            np.array(cl.leaf_nb),
+            np.array(cl.leaf_fixed_u).astype(bool),
+            u_target,
+            rng,
         )
 
     def compensate(self, cl):

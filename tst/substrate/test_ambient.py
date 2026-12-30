@@ -44,9 +44,13 @@ class TestThermalState(unittest.TestCase):
     def test_initial_moments(self):
         lat = SubstrateLattice(radius_cells=R)
         u, phi = thermal_state(lat.nb, T, np.random.default_rng(2))
-        self.assertAlmostEqual(float(np.mean(u**2)) / T, 1.0, delta=4 * np.sqrt(2 / lat.N))
+        self.assertAlmostEqual(
+            float(np.mean(u**2)) / T, 1.0, delta=4 * np.sqrt(2 / lat.N)
+        )
         i, k = np.nonzero(lat.nb >= 0)
-        self.assertEqual(float(np.max(np.abs(phi[i, k] + phi[lat.nb[i, k], _K_REV[k]]))), 0.0)
+        self.assertEqual(
+            float(np.max(np.abs(phi[i, k] + phi[lat.nb[i, k], _K_REV[k]]))), 0.0
+        )
         self.assertEqual(float(np.abs(phi[lat.nb < 0]).max()), 0.0)
 
     def test_stationary_variance(self):
@@ -71,7 +75,11 @@ class TestThermalState(unittest.TestCase):
         for z in (0.5, 1.0, 2.0):
             p = 0.5 * erfc(z / np.sqrt(2))
             f = float(np.mean(u > z))
-            self.assertLess(abs(f - p), 3 * np.sqrt(p * (1 - p) / self.N), f"z={z}: {f:.4f} vs {p:.4f}")
+            self.assertLess(
+                abs(f - p),
+                3 * np.sqrt(p * (1 - p) / self.N),
+                f"z={z}: {f:.4f} vs {p:.4f}",
+            )
 
 
 if __name__ == "__main__":

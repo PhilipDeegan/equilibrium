@@ -2,7 +2,6 @@
 import numpy as np
 import equilibrium as eq
 import matplotlib.pyplot as plt
-import matplotlib.animation as animation
 
 # %matplotlib inline
 plt.ioff()  # do not show image also

@@ -33,6 +33,6 @@ try:
             print(a4[0], a4[-1])
 
 except ImportError as e:
-    raise ValueError(str(e))
+    raise ValueError(str(e)) from e
 finally:
     ...

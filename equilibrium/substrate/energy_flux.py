@@ -30,7 +30,7 @@ the pure-Python SubstrateLattice and the C++ AdaptiveLattice leaf arrays
 
 import numpy as np
 
-from equilibrium.substrate.lattice import W_HEX, W_SQ, _W as W_FACE  # step()'s per-leg W (sqrt3 : 1)
+from equilibrium.substrate.lattice import _W as W_FACE  # step()'s per-leg W (sqrt3 : 1)
 
 
 def face_unit_vectors(pos, nb, pos_own=None):
@@ -68,7 +68,15 @@ def face_unit_vectors(pos, nb, pos_own=None):
 
 
 def local_energy_flux_vector(
-    pos, nb, phi, u, w_face=W_FACE, n_hat=None, u_own=None, pos_own=None, sigma_face=None
+    pos,
+    nb,
+    phi,
+    u,
+    w_face=W_FACE,
+    n_hat=None,
+    u_own=None,
+    pos_own=None,
+    sigma_face=None,
 ):
     """
     Per-cell local energy-flux (Poynting-analogue) 3-vector:

@@ -4,7 +4,11 @@ import unittest
 import numpy as np
 
 from equilibrium.substrate.lattice import DampedLattice, SubstrateLattice
-from equilibrium.substrate.self_lam import SelfLamMidpoint, energy_cell, step_midpoint_numpy
+from equilibrium.substrate.self_lam import (
+    SelfLamMidpoint,
+    energy_cell,
+    step_midpoint_numpy,
+)
 
 _N_THREADS = int(os.environ.get("EQ_TEST_N_THREADS", 1))
 
@@ -19,11 +23,13 @@ class TestSelfLamMidpointCpp(unittest.TestCase):
     def test_matches_numpy(self):
         """C++ kernel == numpy reference (same iterates, same convergence test), with and without threads."""
         for n_threads in sorted({1, max(2, _N_THREADS)}):
-            ref, lat = SubstrateLattice(radius_cells=6.0), SubstrateLattice(radius_cells=6.0)
+            ref, lat = SubstrateLattice(radius_cells=6.0), SubstrateLattice(
+                radius_cells=6.0
+            )
             _dipole(ref), _dipole(lat)
             stepper = SelfLamMidpoint(lat, alpha=30.0, eps=0.01, n_threads=n_threads)
             dt = lat.stable_dt()
-            for s in range(150):
+            for _s in range(150):
                 it_ref = step_midpoint_numpy(ref, 30.0, dt, eps=0.01)
                 it = stepper.step(dt)
                 self.assertEqual(it, it_ref)
@@ -46,7 +52,9 @@ class TestSelfLamMidpointCpp(unittest.TestCase):
 
     def test_with_sponge(self):
         """Buffer swap survives an external sponge between steps (DampedLattice.apply_sponge reassigns u / phi)."""
-        ref, lat = (DampedLattice(radius_cells=6.0, sponge_fraction=0.25) for _ in range(2))
+        ref, lat = (
+            DampedLattice(radius_cells=6.0, sponge_fraction=0.25) for _ in range(2)
+        )
         _dipole(ref), _dipole(lat)
         stepper = SelfLamMidpoint(lat, alpha=10.0, n_threads=_N_THREADS)
         dt = lat.stable_dt()

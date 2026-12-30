@@ -262,7 +262,7 @@ def comparison_plot(configs, out_dir):
     u_pick = u_vals[len(u_vals) // 2]
 
     groups = {}  # (B0, lam_bg, lam_peak, lam_relax_rate, lam_alpha) → (cfg, d)
-    for label, (cfg, d) in diags.items():
+    for _label, (cfg, d) in diags.items():
         if abs(cfg.get("u_bg", 0.4) - u_pick) > 1e-6:
             continue
         key = (
@@ -308,7 +308,7 @@ def comparison_plot(configs, out_dir):
             for ri, col in enumerate(plot_cols):
                 ax = axes[ri, ci]
                 ax.set_title(f"B0={b0}", fontsize=8)
-                for (B0, lam_bg, lp, rr, la), (cfg, d) in sorted(groups.items()):
+                for (B0, lam_bg, lp, rr, la), (_cfg, d) in sorted(groups.items()):
                     if abs(B0 - b0) > 1e-6 or abs(lam_bg - lb) > 1e-6:
                         continue
                     if col not in d:

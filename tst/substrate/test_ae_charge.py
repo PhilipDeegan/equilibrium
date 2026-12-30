@@ -18,7 +18,11 @@ import numpy as np
 
 from equilibrium.substrate import continuous as C
 from equilibrium.substrate.ambient import thermal_state
-from equilibrium.substrate.charge_exterior import capacitor_source, divergence, seed_charge
+from equilibrium.substrate.charge_exterior import (
+    capacitor_source,
+    divergence,
+    seed_charge,
+)
 
 
 def _random(curl, seed=0):
@@ -38,7 +42,9 @@ class TestChargeConservation(unittest.TestCase):
         dt = C.stable_dt(ac)
         for _ in range(200):
             ac.step_ae(dt)
-        self.assertLess(np.abs(divergence(ac.e, ac.nb, C.W) - d0).max(), 1e-11 * np.abs(d0).max())
+        self.assertLess(
+            np.abs(divergence(ac.e, ac.nb, C.W) - d0).max(), 1e-11 * np.abs(d0).max()
+        )
 
     def test_continuity_with_current(self):
         ac, rng = _random("dec", seed=1)
@@ -57,7 +63,9 @@ class TestChargeConservation(unittest.TestCase):
         dt = C.stable_dt(ac)
         for _ in range(200):
             ac.step_ae(dt)
-        self.assertGreater(np.abs(divergence(ac.e, ac.nb, C.W) - d0).max(), 0.1 * np.abs(d0).max())
+        self.assertGreater(
+            np.abs(divergence(ac.e, ac.nb, C.W) - d0).max(), 0.1 * np.abs(d0).max()
+        )
 
 
 class TestBareChargeBuildsPotential(unittest.TestCase):

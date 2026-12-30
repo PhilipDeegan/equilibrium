@@ -39,9 +39,9 @@ def transitions(sign=+1):
         4: (zc * np.array([[1, 0], [-1, 0]]), zeta * np.array([[0, 1], [0, 1]])),
     }
     hs, As = [], []
-    for l in range(1, 5):
-        hs += [_H[l - 1], -_H[l - 1]]
-        As += [M[l][0], M[l][1]]
+    for leg in range(1, 5):
+        hs += [_H[leg - 1], -_H[leg - 1]]
+        As += [M[leg][0], M[leg][1]]
     return np.array(hs), np.array(As, dtype=complex)
 
 
@@ -81,8 +81,8 @@ def symbol_dirac(k, m):
     n = np.sqrt(1 - m * m)
     ph = np.exp(1j * (np.asarray(k) / np.sqrt(3)) @ HS.T)
     Wk = np.einsum("h,hij->ij", ph, AS)
-    I = np.eye(2)
-    return np.block([[n * Wk, 1j * m * I], [1j * m * I, n * Wk.conj().T]])
+    Id = np.eye(2)
+    return np.block([[n * Wk, 1j * m * Id], [1j * m * Id, n * Wk.conj().T]])
 
 
 def rest_state(m):

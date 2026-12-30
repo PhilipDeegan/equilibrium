@@ -260,7 +260,7 @@ def main():
             xytext=(5, 5),
             textcoords="offset points",
         )
-    for name, (cx_, cy_) in com_positions.items():
+    for _name, (cx_, cy_) in com_positions.items():
         ax.plot(cx_, cy_, "+", color="lime", ms=8, mew=1.5)
 
     # --- panel 2: u field (planet blobs) ---

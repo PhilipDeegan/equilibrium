@@ -1,11 +1,7 @@
-import sys
-import logging
 import numpy as np
-import random as rand
 import equilibrium as eq
 from itertools import combinations
 from equilibrium.log import getLogger
-
 
 logger = getLogger(__name__)
 
@@ -52,7 +48,7 @@ def cloud_points_velocity(n: Nuke):
 
 
 def place_electron_cloud_points(n: Nuke, diff=1e-1):
-    s = sign = np.random.uniform(low=-1, high=1, size=n.ep.shape)
+    s = np.random.uniform(low=-1, high=1, size=n.ep.shape)
     n.ep = np.random.uniform(low=-n.r - diff, high=n.r + diff, size=n.ep.shape)
     n.ep *= s / abs(s)
     return cloud_points_energy(cloud_points_velocity(n))

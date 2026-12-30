@@ -77,7 +77,7 @@ class Fig:
             try:
                 import matplotlib
 
-                get_ipython().__class__.__name__
+                get_ipython()  # NameError outside IPython
 
                 if matplotlib.get_backend() != "inline":
                     logger.warning(
@@ -199,7 +199,7 @@ class Animation:
 
     def show(self):
         try:
-            get_ipython().__class__.__name__
+            get_ipython()  # NameError outside IPython
 
             from IPython.display import HTML
 

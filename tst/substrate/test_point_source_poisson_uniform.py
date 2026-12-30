@@ -11,9 +11,12 @@ grows), and that profile only settled through the old sponge's hidden sink
 
 import unittest
 
-import numpy as np
 
-from equilibrium.substrate.charge_exterior import capacitor_source, divergence, seed_charge
+from equilibrium.substrate.charge_exterior import (
+    capacitor_source,
+    divergence,
+    seed_charge,
+)
 from equilibrium.substrate.lattice import _W, SubstrateLattice, wave_speed
 from tst.substrate._charge_exterior import Q, ChargeExteriorChecks
 

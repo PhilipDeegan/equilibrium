@@ -150,7 +150,7 @@ def main():
         lam_bg = galactic_lam(pos)
         chi_exc = np.maximum(lam_act - lam_bg, 0.0)  # lam-excess as weight
         angles = []
-        for r_blob, chi_blob in _blobs:
+        for r_blob, _chi_blob in _blobs:
             window = args.blob_sigma * 4.0
             # widen search window as blob may have drifted — use r-shell
             r_xy = np.linalg.norm(pos[:, :2], axis=1)
@@ -296,7 +296,7 @@ def main():
             r_bins, v_curve = rotation_curve(cl)
 
             # Sample at a few representative radii
-            def v_at(r_target):
+            def v_at(r_target, r_bins=r_bins, v_curve=v_curve):
                 idx = int(np.argmin(np.abs(r_bins - r_target)))
                 return v_curve[idx] if idx < len(v_curve) else float("nan")
 

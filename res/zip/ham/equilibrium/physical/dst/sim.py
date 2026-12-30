@@ -91,7 +91,9 @@ def h2_scan(
     results = []
     print(f"\n{'sep (a0)':>10}  {'grad_var':>14}  {'N_cells':>8}")
     for d in separations:
-        lat = DSTLattice(cell_size=cell_size, radius_cells=radius_cells, K=K, alpha=alpha)
+        lat = DSTLattice(
+            cell_size=cell_size, radius_cells=radius_cells, K=K, alpha=alpha
+        )
         c1 = np.array([-d / 2.0, 0.0, 0.0])
         c2 = np.array([+d / 2.0, 0.0, 0.0])
         lat.set_proton_at(c1, proton_u)
@@ -114,7 +116,9 @@ def convergence_table(cell_sizes=(0.15, 0.10, 0.07), radius_cells=60.0, n_steps=
     Print the moat equilibrium radius for decreasing cell sizes.
     Expected: moat_radius → 1.0 a_0 as cell_size → 0.
     """
-    print(f"\n{'cell_size':>12}  {'N_cells':>8}  {'r_moat (a0)':>14}  {'err vs 1.0':>12}")
+    print(
+        f"\n{'cell_size':>12}  {'N_cells':>8}  {'r_moat (a0)':>14}  {'err vs 1.0':>12}"
+    )
     for cs in cell_sizes:
         r, lat = bohr(cell_size=cs, radius_cells=radius_cells, n_steps=n_steps)
         err = abs(r - 1.0)

@@ -69,7 +69,9 @@ class DSTLattice:
         d   (N, 14)  centre-to-centre distance (Planck lengths)
     """
 
-    def __init__(self, cell_size: float, radius_cells: float, K: float = 1.0, alpha: float = 0.0):
+    def __init__(
+        self, cell_size: float, radius_cells: float, K: float = 1.0, alpha: float = 0.0
+    ):
         """
         cell_size    : L  — Planck lengths per cell
         radius_cells : sphere radius in cell units
@@ -146,7 +148,9 @@ class DSTLattice:
         )
         self.u[mask] = u_val
 
-    def set_proton_at(self, centre: np.ndarray, u_val: float, radius_cells: float = 0.0):
+    def set_proton_at(
+        self, centre: np.ndarray, u_val: float, radius_cells: float = 0.0
+    ):
         """Fix cells near centre as a proton knot."""
         r = np.linalg.norm(self.pos - np.asarray(centre, dtype=float), axis=1)
         mask = r <= radius_cells * self.cell_size
@@ -208,7 +212,13 @@ class DSTLattice:
         self.u[mask] += u_wind[mask] + u_charge[mask]
         self.lam[mask] = lam_knot
 
-    def set_moat_at(self, centre: np.ndarray, u_val: float, radius_cells: float, width_cells: float = 1.0):
+    def set_moat_at(
+        self,
+        centre: np.ndarray,
+        u_val: float,
+        radius_cells: float,
+        width_cells: float = 1.0,
+    ):
         """Place a moat shell at radius_cells from centre."""
         r = np.linalg.norm(self.pos - np.asarray(centre, dtype=float), axis=1)
         L = self.cell_size

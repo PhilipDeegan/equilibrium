@@ -62,6 +62,7 @@ _SQ_AXIS_PAIRS = [(8, 9), (10, 11), (12, 13)]  # (forward, backward) for x, y, z
 # Kelvin Hodge star 3:1, not step()'s per-leg W = sqrt3.
 from equilibrium.substrate.lattice import W_STAR as _W  # noqa: E402
 from equilibrium.substrate.lattice import _K_REV  # noqa: E402
+
 W_HEX, W_SQ = float(_W[0]), float(_W[8])
 
 
