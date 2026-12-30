@@ -1,0 +1,111 @@
+--m 240 --t 80 --kind lin --depth 0.1 pinchrun/p_lin_d0.1.log
+--m 240 --t 80 --kind lin --depth 0.2 pinchrun/p_lin_d0.2.log
+--m 240 --t 80 --kind lin --depth 0.4 pinchrun/p_lin_d0.4.log
+--m 240 --t 80 --kind lin --depth 0.6 pinchrun/p_lin_d0.6.log
+--m 240 --t 80 --kind lin --depth 0.8 pinchrun/p_lin_d0.8.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.05 --depth 0.02 pinchrun/a_lin_f0.05_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.05 --depth 0.05 pinchrun/a_lin_f0.05_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.05 --depth 0.1 pinchrun/a_lin_f0.05_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.05 --depth 0.2 pinchrun/a_lin_f0.05_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.1 --depth 0.02 pinchrun/a_lin_f0.1_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.1 --depth 0.05 pinchrun/a_lin_f0.1_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.1 --depth 0.1 pinchrun/a_lin_f0.1_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.1 --depth 0.2 pinchrun/a_lin_f0.1_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.15 --depth 0.02 pinchrun/a_lin_f0.15_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.15 --depth 0.05 pinchrun/a_lin_f0.15_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.15 --depth 0.1 pinchrun/a_lin_f0.15_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.15 --depth 0.2 pinchrun/a_lin_f0.15_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.2 --depth 0.02 pinchrun/a_lin_f0.2_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.2 --depth 0.05 pinchrun/a_lin_f0.2_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.2 --depth 0.1 pinchrun/a_lin_f0.2_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.2 --depth 0.2 pinchrun/a_lin_f0.2_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.3 --depth 0.02 pinchrun/a_lin_f0.3_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.3 --depth 0.05 pinchrun/a_lin_f0.3_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.3 --depth 0.1 pinchrun/a_lin_f0.3_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.3 --depth 0.2 pinchrun/a_lin_f0.3_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.4 --depth 0.02 pinchrun/a_lin_f0.4_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.4 --depth 0.05 pinchrun/a_lin_f0.4_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.4 --depth 0.1 pinchrun/a_lin_f0.4_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.4 --depth 0.2 pinchrun/a_lin_f0.4_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.5 --depth 0.02 pinchrun/a_lin_f0.5_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.5 --depth 0.05 pinchrun/a_lin_f0.5_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.5 --depth 0.1 pinchrun/a_lin_f0.5_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.5 --depth 0.2 pinchrun/a_lin_f0.5_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.6 --depth 0.02 pinchrun/a_lin_f0.6_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.6 --depth 0.05 pinchrun/a_lin_f0.6_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.6 --depth 0.1 pinchrun/a_lin_f0.6_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind lin --f 0.6 --depth 0.2 pinchrun/a_lin_f0.6_d0.2.log
+--m 240 --t 80 --kind stiff --depth 0.1 pinchrun/p_stiff_d0.1.log
+--m 240 --t 80 --kind stiff --depth 0.2 pinchrun/p_stiff_d0.2.log
+--m 240 --t 80 --kind stiff --depth 0.4 pinchrun/p_stiff_d0.4.log
+--m 240 --t 80 --kind stiff --depth 0.6 pinchrun/p_stiff_d0.6.log
+--m 240 --t 80 --kind stiff --depth 0.8 pinchrun/p_stiff_d0.8.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.05 --depth 0.02 pinchrun/a_stiff_f0.05_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.05 --depth 0.05 pinchrun/a_stiff_f0.05_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.05 --depth 0.1 pinchrun/a_stiff_f0.05_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.05 --depth 0.2 pinchrun/a_stiff_f0.05_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.1 --depth 0.02 pinchrun/a_stiff_f0.1_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.1 --depth 0.05 pinchrun/a_stiff_f0.1_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.1 --depth 0.1 pinchrun/a_stiff_f0.1_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.1 --depth 0.2 pinchrun/a_stiff_f0.1_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.15 --depth 0.02 pinchrun/a_stiff_f0.15_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.15 --depth 0.05 pinchrun/a_stiff_f0.15_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.15 --depth 0.1 pinchrun/a_stiff_f0.15_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.15 --depth 0.2 pinchrun/a_stiff_f0.15_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.2 --depth 0.02 pinchrun/a_stiff_f0.2_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.2 --depth 0.05 pinchrun/a_stiff_f0.2_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.2 --depth 0.1 pinchrun/a_stiff_f0.2_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.2 --depth 0.2 pinchrun/a_stiff_f0.2_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.3 --depth 0.02 pinchrun/a_stiff_f0.3_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.3 --depth 0.05 pinchrun/a_stiff_f0.3_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.3 --depth 0.1 pinchrun/a_stiff_f0.3_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.3 --depth 0.2 pinchrun/a_stiff_f0.3_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.4 --depth 0.02 pinchrun/a_stiff_f0.4_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.4 --depth 0.05 pinchrun/a_stiff_f0.4_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.4 --depth 0.1 pinchrun/a_stiff_f0.4_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.4 --depth 0.2 pinchrun/a_stiff_f0.4_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.5 --depth 0.02 pinchrun/a_stiff_f0.5_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.5 --depth 0.05 pinchrun/a_stiff_f0.5_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.5 --depth 0.1 pinchrun/a_stiff_f0.5_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.5 --depth 0.2 pinchrun/a_stiff_f0.5_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.6 --depth 0.02 pinchrun/a_stiff_f0.6_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.6 --depth 0.05 pinchrun/a_stiff_f0.6_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.6 --depth 0.1 pinchrun/a_stiff_f0.6_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind stiff --f 0.6 --depth 0.2 pinchrun/a_stiff_f0.6_d0.2.log
+--m 240 --t 80 --kind levels --depth 0.1 pinchrun/p_levels_d0.1.log
+--m 240 --t 80 --kind levels --depth 0.2 pinchrun/p_levels_d0.2.log
+--m 240 --t 80 --kind levels --depth 0.4 pinchrun/p_levels_d0.4.log
+--m 240 --t 80 --kind levels --depth 0.6 pinchrun/p_levels_d0.6.log
+--m 240 --t 80 --kind levels --depth 0.8 pinchrun/p_levels_d0.8.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.05 --depth 0.02 pinchrun/a_levels_f0.05_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.05 --depth 0.05 pinchrun/a_levels_f0.05_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.05 --depth 0.1 pinchrun/a_levels_f0.05_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.05 --depth 0.2 pinchrun/a_levels_f0.05_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.1 --depth 0.02 pinchrun/a_levels_f0.1_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.1 --depth 0.05 pinchrun/a_levels_f0.1_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.1 --depth 0.1 pinchrun/a_levels_f0.1_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.1 --depth 0.2 pinchrun/a_levels_f0.1_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.15 --depth 0.02 pinchrun/a_levels_f0.15_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.15 --depth 0.05 pinchrun/a_levels_f0.15_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.15 --depth 0.1 pinchrun/a_levels_f0.15_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.15 --depth 0.2 pinchrun/a_levels_f0.15_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.2 --depth 0.02 pinchrun/a_levels_f0.2_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.2 --depth 0.05 pinchrun/a_levels_f0.2_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.2 --depth 0.1 pinchrun/a_levels_f0.2_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.2 --depth 0.2 pinchrun/a_levels_f0.2_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.3 --depth 0.02 pinchrun/a_levels_f0.3_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.3 --depth 0.05 pinchrun/a_levels_f0.3_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.3 --depth 0.1 pinchrun/a_levels_f0.3_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.3 --depth 0.2 pinchrun/a_levels_f0.3_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.4 --depth 0.02 pinchrun/a_levels_f0.4_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.4 --depth 0.05 pinchrun/a_levels_f0.4_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.4 --depth 0.1 pinchrun/a_levels_f0.4_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.4 --depth 0.2 pinchrun/a_levels_f0.4_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.5 --depth 0.02 pinchrun/a_levels_f0.5_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.5 --depth 0.05 pinchrun/a_levels_f0.5_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.5 --depth 0.1 pinchrun/a_levels_f0.5_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.5 --depth 0.2 pinchrun/a_levels_f0.5_d0.2.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.6 --depth 0.02 pinchrun/a_levels_f0.6_d0.02.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.6 --depth 0.05 pinchrun/a_levels_f0.6_d0.05.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.6 --depth 0.1 pinchrun/a_levels_f0.6_d0.1.log
+--m 160 --t 60 --wid 2 --ring 25 --kind levels --f 0.6 --depth 0.2 pinchrun/a_levels_f0.6_d0.2.log

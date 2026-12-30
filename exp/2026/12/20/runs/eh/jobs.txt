@@ -1,0 +1,7 @@
+--m 48 --lam 6 runs/eh/lam6.log
+--m 64 --lam 8 runs/eh/lam8.log
+--m 96 --lam 12 runs/eh/lam12.log
+--m 64 --lam 8 --wid 0.4 runs/eh/lam8_w0.4.log
+--m 96 --lam 8 --wid 1.0 runs/eh/lam8_w1.0.log
+--m 64 --lam 8 --dt 0.2 runs/eh/lam8_dt0.2.log
+--m 128 --lam 16 runs/eh/lam16.log

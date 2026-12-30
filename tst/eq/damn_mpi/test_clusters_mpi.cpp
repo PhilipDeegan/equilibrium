@@ -5,7 +5,8 @@
 
 #include "tst/eq/damn/clusters_test.hpp"
 
-#include "damn/mpi/mpi_utils.hpp"
+#include "damn/comm/comm.hpp"
+#include "damn/comm/gather.hpp"
 #include "mkn/kul/fail.hpp"
 
 #include <mpi.h>
@@ -38,7 +39,7 @@ struct Mpi {
 void run(KeyBox const& keys, std::vector<std::array<int, 3>> const& patch_sizes) {
   auto const ref = reference(keys);
   for (auto const& patch_cells : patch_sizes) {
-    auto const counts = damn::mpi::collect(compare<Mpi>(keys, patch_cells, ref));
+    auto const counts = damn::comm::all_gather(compare<Mpi>(keys, patch_cells, ref));
     std::size_t total = 0;
     for (auto const n : counts) total += n;
     MKN_KUL_TEST_CHECK(total == ref.size(), "every site once over the ranks");

@@ -1,0 +1,7 @@
+--f 0.1 run3d/dip_f0.1.log
+--f 0.15 run3d/dip_f0.15.log
+--f 0.2 run3d/dip_f0.2.log
+--f 0.3 run3d/dip_f0.3.log
+--f 0.4 run3d/dip_f0.4.log
+--f 0.5 run3d/dip_f0.5.log
+--f 0.6 run3d/dip_f0.6.log

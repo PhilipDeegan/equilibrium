@@ -72,3 +72,17 @@ GUE read as no circulation sense vs a sense in the context.
 7/2, 9/2 knots and the 4/1 two-strand control all lose every turn at t 2000-3000 (followed centre line; probe
 winding by 6500), independent of iota. The resonance prediction is not supported. Common factor: each threads the
 meridian twice; every earlier (held) seed threaded it once. Details in pitch/README.md.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-1. 2026-11-29 (notes: `exp/2026/11/29/status.md`)
+
+- Pitch scan (`exp/2026/11/29/pitch/`, README has results): the torus-knot coils 7/2 and 9/2 and the 4/1 two-strand
+  control all lose every turn at t 2000-3000, whatever their winding ratio. Each passes through the tube's
+  cross-section twice; the October seeds passed once and held.
+- **Done 11-30 (held 8 turns to 13k, `exp/2026/11/30/pitch`):** sanity run of `knot_cpp.py` as a single-strand 8-turn coil (`--p 8 --Qt 1 --S 1`, otherwise
+  `scan.sh` settings: a 20, r0 60, R125, m 0.8, xi 3.9, walk_xi, T 13000, recentre 500). It should reproduce
+  10-02 N 8 (8 turns past t 11000, `exp/2026/10/02/coil`); if it does not, the copied script is at fault, not the
+  double pass. ~45-60 min at 3 threads. Then count turns with `turns_followed.py ... 0.8 $PWD/state $(seq 0 1000 13000)`.
+- Also today: hydrogen_pair M = 10 swarm (confirms mean-field), zeta_gue, ihara, cavity (deterministic Poisson ->
+  GOE -> GUE). Philip: proton bounded, electron diffuse; no negatives / irrationals / time reversal (memories).

@@ -1,0 +1,12 @@
+--d 4 --cap -1 --seed 1 runs/saha/cap_d4_c-1_s1.log
+--d 4 --cap -1 --seed 2 runs/saha/cap_d4_c-1_s2.log
+--d 4 --cap -1 --seed 3 runs/saha/cap_d4_c-1_s3.log
+--d 4 --cap 2 --seed 1 runs/saha/cap_d4_c2_s1.log
+--d 4 --cap 2 --seed 2 runs/saha/cap_d4_c2_s2.log
+--d 4 --cap 2 --seed 3 runs/saha/cap_d4_c2_s3.log
+--d 8 --cap -1 --seed 1 runs/saha/cap_d8_c-1_s1.log
+--d 8 --cap -1 --seed 2 runs/saha/cap_d8_c-1_s2.log
+--d 8 --cap -1 --seed 3 runs/saha/cap_d8_c-1_s3.log
+--d 8 --cap 2 --seed 1 runs/saha/cap_d8_c2_s1.log
+--d 8 --cap 2 --seed 2 runs/saha/cap_d8_c2_s2.log
+--d 8 --cap 2 --seed 3 runs/saha/cap_d8_c2_s3.log

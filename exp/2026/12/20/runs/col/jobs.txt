@@ -1,0 +1,5 @@
+--s 0.25 --rc 3 --kc 0.25 --swirl 1 /home/p/git/eq/exp/2026/12/20/runs/col/k25_s0.25.log
+--s 0.5 --rc 3 --kc 0.25 --swirl 1 /home/p/git/eq/exp/2026/12/20/runs/col/k25_s0.5.log
+--s 0.5 --rc 3 --kc 0.5 --swirl 1 /home/p/git/eq/exp/2026/12/20/runs/col/k50_s0.5.log
+--s 1.0 --rc 3 --kc 0.5 --swirl 1 /home/p/git/eq/exp/2026/12/20/runs/col/k50_s1.0.log
+--s 0.5 --swirl 1 /home/p/git/eq/exp/2026/12/20/runs/col/uni_s0.5.log

@@ -1,0 +1,2 @@
+--dist 60 /home/p/git/eq/exp/2026/12/19/runs/long2_d60.log
+--dist 45 /home/p/git/eq/exp/2026/12/19/runs/long2_d45.log

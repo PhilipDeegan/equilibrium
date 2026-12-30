@@ -1,0 +1,12 @@
+--kind scatter --d 4 --seed 1 --Lx 1536 --n 1000 runs/saha/avg_d4_s1.log
+--kind scatter --d 4 --seed 2 --Lx 1536 --n 1000 runs/saha/avg_d4_s2.log
+--kind scatter --d 4 --seed 3 --Lx 1536 --n 1000 runs/saha/avg_d4_s3.log
+--kind scatter --d 4 --seed 4 --Lx 1536 --n 1000 runs/saha/avg_d4_s4.log
+--kind scatter --d 8 --seed 1 --Lx 1536 --n 1000 runs/saha/avg_d8_s1.log
+--kind scatter --d 8 --seed 2 --Lx 1536 --n 1000 runs/saha/avg_d8_s2.log
+--kind scatter --d 8 --seed 3 --Lx 1536 --n 1000 runs/saha/avg_d8_s3.log
+--kind scatter --d 8 --seed 4 --Lx 1536 --n 1000 runs/saha/avg_d8_s4.log
+--kind scatter --d 16 --seed 1 --Lx 1536 --n 1000 runs/saha/avg_d16_s1.log
+--kind scatter --d 16 --seed 2 --Lx 1536 --n 1000 runs/saha/avg_d16_s2.log
+--kind scatter --d 16 --seed 3 --Lx 1536 --n 1000 runs/saha/avg_d16_s3.log
+--kind scatter --d 16 --seed 4 --Lx 1536 --n 1000 runs/saha/avg_d16_s4.log

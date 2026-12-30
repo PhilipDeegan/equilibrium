@@ -1230,6 +1230,7 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
   namespace ct = equilibrium::dst::continuous;
   using F64_C = nb::ndarray<nb::numpy, double, nb::c_contig>;
   using I32_C = nb::ndarray<nb::numpy, std::int32_t, nb::c_contig>;
+  using I64_C = nb::ndarray<nb::numpy, std::int64_t, nb::c_contig>;
   nb::register_exception_translator([](std::exception_ptr const& p, void*) {
     try {
       std::rethrow_exception(p);
@@ -1259,7 +1260,9 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
       .def("set_n_threads", &ct::AdaptiveLattice::set_n_threads, nb::arg("n"))
       .def(
           "step",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt) { lat.step(cluster_at(lat, i), dt); },
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt) {
+            lat.step(cluster_at(lat, i), dt);
+          },
           nb::arg("i"), nb::arg("dt"))
       .def(
           "step_all", [](ct::AdaptiveLattice& lat, double dt) { lat.step_all(dt); }, nb::arg("dt"))
@@ -1289,7 +1292,9 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("dt"), nb::arg("scale") = 1.0)
       .def(
           "step_sponge",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt) { lat.step_sponge(cluster_at(lat, i), dt); },
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt) {
+            lat.step_sponge(cluster_at(lat, i), dt);
+          },
           nb::arg("i"), nb::arg("dt") = 0.0)
       .def("step_sponge_all", &ct::AdaptiveLattice::step_sponge_all, nb::arg("dt") = 0.0)
       .def(
@@ -1323,7 +1328,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("cell_g"))
       .def(
           "step_ae",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt, std::optional<F64_2D_C> J, double scale) {
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt, std::optional<F64_2D_C> J,
+              double scale) {
             auto& cl = cluster_at(lat, i);
             double const* Jp = nullptr;
             if (J) {
@@ -1354,7 +1360,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
             if (phi.shape(0) != CellSlab::NF || phi.shape(1) != N)
               throw std::runtime_error("curl_curl_dec: phi expected shape (14, N)");
             auto out = make_2d<double>(CellSlab::NF, N);
-            if (star != "dec" && star != "dec_geo") throw std::runtime_error("curl_curl_dec: star 'dec' or 'dec_geo'");
+            if (star != "dec" && star != "dec_geo")
+              throw std::runtime_error("curl_curl_dec: star 'dec' or 'dec_geo'");
             lat.curl_curl_dec(cl, phi.data(), out.data(),
                               star == "dec" ? ct::AdaptiveLattice::Curl::dec : ct::AdaptiveLattice::Curl::dec_geo);
             return out;
@@ -1362,7 +1369,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("phi"), nb::arg("star") = "dec")
       .def(
           "step_cartan",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt, double kappa, std::size_t n_iter) {
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double dt, double kappa,
+              std::size_t n_iter) {
             auto& cl = cluster_at(lat, i);
             nb::gil_scoped_release release;
             lat.step_cartan(cl, dt, kappa, n_iter);
@@ -1370,7 +1378,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("dt"), nb::arg("kappa") = 1.0, nb::arg("n_iter") = 3)
       .def("set_cartan_sigma", &ct::AdaptiveLattice::set_cartan_sigma, nb::arg("on"))
       .def("cartan_sigma", &ct::AdaptiveLattice::cartan_sigma)
-      .def("set_cell_capacity", &ct::AdaptiveLattice::set_cell_capacity, nb::arg("S_c"), nb::arg("p") = 1)
+      .def("set_cell_capacity", &ct::AdaptiveLattice::set_cell_capacity, nb::arg("S_c"),
+           nb::arg("p") = 1)
       .def("cell_capacity", &ct::AdaptiveLattice::cell_capacity)
       .def("set_cartan_vcap", &ct::AdaptiveLattice::set_cartan_vcap, nb::arg("v"))
       .def("cartan_vcap", &ct::AdaptiveLattice::cartan_vcap)
@@ -1399,12 +1408,13 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
               throw std::runtime_error("set_curl: expected 'ls', 'dec' or 'dec_geo'");
           },
           nb::arg("curl"))
-      .def_prop_ro("curl", [](ct::AdaptiveLattice const& lat) {
-        auto const c = lat.curl();
-        return std::string(c == ct::AdaptiveLattice::Curl::dec       ? "dec"
-                           : c == ct::AdaptiveLattice::Curl::dec_geo ? "dec_geo"
-                                                                     : "ls");
-      })
+      .def_prop_ro("curl",
+                   [](ct::AdaptiveLattice const& lat) {
+                     auto const c = lat.curl();
+                     return std::string(c == ct::AdaptiveLattice::Curl::dec       ? "dec"
+                                        : c == ct::AdaptiveLattice::Curl::dec_geo ? "dec_geo"
+                                                                                  : "ls");
+                   })
       .def(
           "leaf_e",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {
@@ -1440,7 +1450,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           "set_cartan_hold",
           [=](ct::AdaptiveLattice& lat, std::size_t i, F64_1D kappa) {
             auto& cl = cluster_at(lat, i);
-            if (kappa.shape(0) != cl.leaf_indices.size()) throw std::runtime_error("set_cartan_hold: expected shape (N,)");
+            if (kappa.shape(0) != cl.leaf_indices.size())
+              throw std::runtime_error("set_cartan_hold: expected shape (N,)");
             std::vector<double> k(kappa.shape(0));
             for (std::size_t j = 0; j < k.size(); ++j) k[j] = kappa(j);
             lat.set_cartan_hold(cl, k.data());
@@ -1448,26 +1459,36 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           nb::arg("i"), nb::arg("kappa"))
       .def(
           "clear_cartan_hold",
-          [=](ct::AdaptiveLattice& lat, std::size_t i) { lat.clear_cartan_hold(cluster_at(lat, i)); }, nb::arg("i"))
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            lat.clear_cartan_hold(cluster_at(lat, i));
+          },
+          nb::arg("i"))
       .def(
           "clear_face_medium",
-          [=](ct::AdaptiveLattice& lat, std::size_t i) { lat.clear_face_medium(cluster_at(lat, i)); },
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            lat.clear_face_medium(cluster_at(lat, i));
+          },
           nb::arg("i"))
       .def(
           "set_walk",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, F64_C AL, F64_C AR, I32_C kL, I32_C kR, double n, double m,
-              double g, F64_C bgL, F64_C bgR, double mu) {
-            if (AL.size() != 8 * 16 || AR.size() != 8 * 16) throw std::runtime_error("set_walk: AL, AR expected (8, 4, 4)");
-            if (kL.size() != 8 || kR.size() != 8) throw std::runtime_error("set_walk: kL, kR expected (8,)");
-            if (bgL.size() != 4 || bgR.size() != 4) throw std::runtime_error("set_walk: bgL, bgR expected (4,)");
+          [=](ct::AdaptiveLattice& lat, std::size_t i, F64_C AL, F64_C AR, I32_C kL, I32_C kR,
+              double n, double m, double g, F64_C bgL, F64_C bgR, double mu) {
+            if (AL.size() != 8 * 16 || AR.size() != 8 * 16)
+              throw std::runtime_error("set_walk: AL, AR expected (8, 4, 4)");
+            if (kL.size() != 8 || kR.size() != 8)
+              throw std::runtime_error("set_walk: kL, kR expected (8,)");
+            if (bgL.size() != 4 || bgR.size() != 4)
+              throw std::runtime_error("set_walk: bgL, bgR expected (4,)");
             lat.set_walk(cluster_at(lat, i), AL.data(), AR.data(), kL.data(), kR.data(), n, m, g, bgL.data(),
                          bgR.data(), mu);
           },
-          nb::arg("i"), nb::arg("AL"), nb::arg("AR"), nb::arg("kL"), nb::arg("kR"), nb::arg("n"), nb::arg("m"),
-          nb::arg("g"), nb::arg("bgL"), nb::arg("bgR"), nb::arg("mu"))
+          nb::arg("i"), nb::arg("AL"), nb::arg("AR"), nb::arg("kL"), nb::arg("kR"), nb::arg("n"),
+          nb::arg("m"), nb::arg("g"), nb::arg("bgL"), nb::arg("bgR"), nb::arg("mu"))
       .def(
           "set_walk_parity",
-          [=](ct::AdaptiveLattice& lat, std::size_t i, bool parity) { lat.set_walk_parity(cluster_at(lat, i), parity); },
+          [=](ct::AdaptiveLattice& lat, std::size_t i, bool parity) {
+            lat.set_walk_parity(cluster_at(lat, i), parity);
+          },
           nb::arg("i"), nb::arg("parity"))
       .def(
           "set_walk_clock",
@@ -1491,7 +1512,8 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
           "set_walk_sponge",
           [=](ct::AdaptiveLattice& lat, std::size_t i, F64_C f) {
             auto& cl = cluster_at(lat, i);
-            if (f.size() != cl.leaf_indices.size()) throw std::runtime_error("set_walk_sponge: f expected (N,)");
+            if (f.size() != cl.leaf_indices.size())
+              throw std::runtime_error("set_walk_sponge: f expected (N,)");
             lat.set_walk_sponge(cl, f.data());
           },
           nb::arg("i"), nb::arg("f"))
@@ -1529,15 +1551,149 @@ static void bind_continuous(nb::module_& m, nb::module_& d) {
             auto out = make_1d<double>(N);
             for (std::size_t j = 0; j < N; ++j) {
               double s = 0.0;
-              for (int r = 0; r < 4; ++r) s += w.L[4 * j + r] * w.L[4 * j + r] + w.R[4 * j + r] * w.R[4 * j + r];
+              for (int r = 0; r < 4; ++r)
+                s += w.L[4 * j + r] * w.L[4 * j + r] + w.R[4 * j + r] * w.R[4 * j + r];
               out.data()[j] = s;
             }
             return out;
           },
           nb::arg("i"))
       .def(
-          "walk_t", [=](ct::AdaptiveLattice& lat, std::size_t i) { return lat.walk(cluster_at(lat, i)).t; },
+          "walk_t",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) { return lat.walk(cluster_at(lat, i)).t; },
           nb::arg("i"))
+      .def(
+          "set_pair",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, double ceil, std::int64_t Qd, std::int64_t S,
+              double rf, std::int64_t Mq, double band, std::uint64_t seed, std::int64_t iD, bool kc,
+              std::int64_t wF, std::int64_t wG, std::int64_t bq) {
+            lat.set_pair(cluster_at(lat, i), ceil, Qd, S, rf, Mq, band, seed, iD, kc, wF, wG, bq);
+          },
+          nb::arg("i"), nb::arg("ceil"), nb::arg("Qd"), nb::arg("S") = 100, nb::arg("rf") = 0.0,
+          nb::arg("Mq") = 1, nb::arg("band") = 0.0, nb::arg("seed") = 0, nb::arg("iD") = 0,
+          nb::arg("kc") = false, nb::arg("wF") = 0, nb::arg("wG") = 0, nb::arg("bq") = 0)
+      .def(
+          "set_pair_state",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C p, I64_C C, I64_C V, I64_C ns) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (p.size() != q.p.size() || C.size() != q.C.size() || V.size() != q.V.size() ||
+                ns.size() != q.ns.size())
+              throw std::runtime_error(
+                  "set_pair_state: expected p (N,7), C (N,12), V (N,3), ns (N,)");
+            std::copy(p.data(), p.data() + q.p.size(), q.p.begin());
+            std::copy(C.data(), C.data() + q.C.size(), q.C.begin());
+            std::copy(V.data(), V.data() + q.V.size(), q.V.begin());
+            std::copy(ns.data(), ns.data() + q.ns.size(), q.ns.begin());
+          },
+          nb::arg("i"), nb::arg("p"), nb::arg("C"), nb::arg("V"), nb::arg("ns"))
+      .def(
+          "pair_array",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::string const& name) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            auto const N = q.ns.size();
+            auto get = [&](std::vector<std::int64_t> const& v, std::size_t w) {
+              auto out = make_2d<std::int64_t>(N, w);
+              std::copy(v.begin(), v.end(), out.data());
+              return out;
+            };
+            if (name == "p") return get(q.p, 7);
+            if (name == "C") return get(q.C, 12);
+            if (name == "V") return get(q.V, 3);
+            if (name == "ns") return get(q.ns, 1);
+            if (name == "ms") {
+              auto out = make_2d<std::int64_t>(N, 1);
+              for (std::size_t j = 0; j < N; ++j) out.data()[j] = std::llround(q.ms[j]);
+              return out;
+            }
+            if (name == "nq") return get(q.nq, 1);
+            throw std::runtime_error("pair_array: p, C, V, ns, ms or nq");
+          },
+          nb::arg("i"), nb::arg("name"))
+      .def(
+          "pair_stats",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            auto& cl = cluster_at(lat, i);
+            auto& q = lat.pair(cl);
+            return nb::make_tuple(lat.pair_energy(cl), lat.pair_kinetic(cl), q.rest, q.lost,
+                                  q.created, q.t);
+          },
+          nb::arg("i"))
+      .def(
+          "pair_add_p",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::size_t j, std::size_t link,
+              std::int64_t v) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (link >= 7 || 7 * j + link >= q.p.size())
+              throw std::runtime_error("pair_add_p: j or link out of range");
+            q.p[7 * j + link] += v;
+          },
+          nb::arg("i"), nb::arg("j"), nb::arg("link"), nb::arg("v"))
+      .def(
+          "pair_screen",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I32_C js, F64_1D f) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (f.size() != js.size())
+              throw std::runtime_error("pair_screen: js and f differ in size");
+            q.screen.assign(js.data(), js.data() + js.size());
+            q.damp.assign(f.data(), f.data() + f.size());
+            for (auto const j : q.screen)
+              if (j < 0 || static_cast<std::size_t>(j) >= q.ns.size())
+                throw std::runtime_error("pair_screen: site out of range");
+          },
+          nb::arg("i"), nb::arg("js"), nb::arg("f"))
+      .def(
+          "pair_eps",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, I64_C eps, std::int64_t Edn) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            if (eps.size() != q.p.size()) throw std::runtime_error("pair_eps: expected (N,7)");
+            if (Edn < 1) throw std::runtime_error("pair_eps: Edn >= 1");
+            if (q.ceil < 1e17) throw std::runtime_error("pair_eps: free field only (no clip)");
+            q.eps.assign(eps.data(), eps.data() + eps.size());
+            for (auto const e : q.eps)
+              if (e < 1) throw std::runtime_error("pair_eps: eps >= 1 (numerators)");
+            // carry residues are kept in units of Edn
+            for (auto& r : q.Rp) r *= Edn;
+            q.Edn = Edn;
+          },
+          nb::arg("i"), nb::arg("eps"), nb::arg("Edn"))
+      .def(
+          "pair_sink",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, bool on) {
+            lat.pair(cluster_at(lat, i)).sink = on;
+          },
+          nb::arg("i"), nb::arg("on"))
+      .def(
+          "pair_lorentz",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::int64_t qB) {
+            if (qB < 0) throw std::invalid_argument("pair_lorentz: qB >= 0 (0: off)");
+            lat.pair(cluster_at(lat, i)).qB = qB;
+          },
+          nb::arg("i"), nb::arg("qB"))
+      .def(
+          "pair_owed",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            auto& q = lat.pair(cluster_at(lat, i));
+            return q.banked * q.e0 / static_cast<double>(q.Mq);
+          },
+          nb::arg("i"))
+      .def(
+          "pair_sunk",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            return lat.pair(cluster_at(lat, i)).sunk;
+          },
+          nb::arg("i"))
+      .def(
+          "pair_drawn",
+          [=](ct::AdaptiveLattice& lat, std::size_t i) {
+            return lat.pair(cluster_at(lat, i)).drawn;
+          },
+          nb::arg("i"))
+      .def(
+          "step_pair",
+          [=](ct::AdaptiveLattice& lat, std::size_t i, std::size_t n_steps) {
+            lat.step_pair(cluster_at(lat, i), n_steps);
+          },
+          nb::arg("i"), nb::arg("n_steps") = 1)
       .def(
           "leaf_nb_j",
           [=](ct::AdaptiveLattice& lat, std::size_t i) {

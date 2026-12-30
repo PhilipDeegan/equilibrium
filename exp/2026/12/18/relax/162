@@ -1,0 +1,5 @@
+usage: live2d.py [-h] [--kind KIND] [--n N] [--lloyd LLOYD] [--kA KA]
+                 [--kL KL] [--M M] [--amp AMP] [--lam LAM] [--wid WID]
+                 [--dt DT] [--t T] [--every EVERY] [--seed SEED]
+                 [--transits TRANSITS]
+live2d.py: error: unrecognized arguments: 160 161

@@ -233,3 +233,36 @@ Semi-stochastic reruns (gate/eight_a24_jit_s6-8.log, gate/two_E1_g2_s6.log): 8 c
 +0.13, -0.04, +0.15): mixed signs, no approach -> independence holds without the symmetric cube. Each ball loses ~70-120 sites
 whatever its size (no ripening of large at the expense of small within 150k). Gap 2 seed 6: fused by t 10000 into one body at the
 midpoint (x 24.0), stays one to 150k -> fusion at contact confirmed (2 seeds).
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-10. 2026-12-13 (details: exp/2026/12/13/status.md, code exp/2026/12/13/gate/, imports 12/12/gate)
+Rule with bound objects: swap.py --pool 1 = count-conserving swap (unlike hex pairs, one direction + one parity class of pairs 2
+apart per tick, so no two active pairs touch) paying the wall change from the pair's pooled stores; stores topple at 8. Energy and
+count exact. (Rejected: barrier.py switch threshold -> glass; own-store payment / --carry / --level -> frozen at low E.)
+- Saha direction: free fraction rises with E and with dilution (q). Mass action K_k = c_k/c_1^k (massaction.py) drifts with q;
+  Philip: Saha hides things in macroscopic quantities (my exp(B/T) fit invented a T). Event ledger (local bind/unbind causes) not done.
+- Medium around structures (settle.py, moattime.py): flat slab -> total energy flat (store dip = energy in vapour walls). Balls in big
+  boxes evaporate and leave a sqrt(t)-spreading wake (not equilibrium). Stationary ball (n 40, R 7, E 1.25, 2 seeds): moat ~-0.1,
+  reach ~6-8 cells. Scale knob (R 3.5/7/10/14) inconclusive (runs not equilibrated).
+- Two balls (twoballs.py, n 48, R 6, E 1.0): gap 2 fuse into one object and stay; gap 4 -0.6 over 300k is centroid wander, not
+  attraction (see 8 corners).
+- 8 corners (eightballs.py, a 24-48, E 1.0, and --single control): per-ball size/vapour identical in both -> independent; vacuum
+  without minority is inert (no events, stores frozen): only particles carry energy; nothing propagates through empty medium.
+  Rerun with jittered centres / drawn radii (3 seeds): still independent; gap-2 fusion confirmed (2 seeds).
+- Phase mixing (echo/phasemix.py, 12-07 IDEALISED receivers on the lattice photon): collective current dephases while receivers keep
+  their energy (Landau-like); time ~1/spread; no locking even dense/strong; linear -> no echo (needs amplitude-dependent cycles).
+  Below-floor coherence was an artefact of evenly spaced frequencies: random context (8 seeds) sits at 1/sqrt K exactly.
+- Method (Philip 12-13, semi-stochastic): deterministic rule, randomised context, several seeds; tidy setups leave fingerprints.
+  Velocity is derived (memory): Landau = rate matching of cycles, sign = lag/lead count.
+- Discussion (memory updated): 8 particles at cube corners, grow spacing to the vacuum (signposts Born lattice energy, Mott, UBER,
+  Luscher exp vs QED_L power law); no box -- overlapping regions, global state = connectedness, chains may hold tension (canal),
+  vacuum knows its boundaries = willing capacitance; correlations are encoded in the equilibrium state (balloon), not things.
+- Primes (Philip: a real discrete system inherits prime relations; primes = the continuous <-> discrete crossover; pi = relation,
+  irrational = scaleless; no i needed: i = quarter cycle). lattzeta.py: random-centre ball-count error on the BCC lattice = exact
+  dual-lattice (Epstein zeta) sum, 0-2 sigma to r 48 (r 32 dip reproduced), rel. error 0.135/r^2 -> 1e-44 at r 3.7e21 cells.
+  primecycles.py (reversible swap without stores, n 4, full enumeration): bare lattice regular; with frozen cells the cycle shares
+  approach the random-permutation / prime-factor law (2nd/3rd largest 0.197/0.095 vs 0.209/0.088; 1st 0.49 vs 0.624, deficit =
+  trapped states). boxperiods.py: linear reversible Kelvin rule periods set by box factorisation (2^k -> 2^(k+1); odd p -> 2(2^ord-1)).
+NEXT: give the medium a carrier (12-12 refractory wave or charged objects) so partners can be felt through empty space; then redo
+8 corners vs single (poke response / echo vs box size and factorisation, Philip 12-13). Open: event ledger; mass-action drift cause; r 64 lattzeta 3.7 sigma; 12-12 item 4 (A-8 leftovers).

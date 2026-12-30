@@ -1,0 +1,7 @@
+--per 2 run3d/teth_p2.log
+--per 1.5 run3d/teth_p1.5.log
+--per 1.2 run3d/teth_p1.2.log
+--per 1.0 run3d/teth_p1.0.log
+--per 0.8 run3d/teth_p0.8.log
+--per 0.6 run3d/teth_p0.6.log
+--per 0.4 run3d/teth_p0.4.log

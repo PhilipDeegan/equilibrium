@@ -1,0 +1,11 @@
+--v 1.0 --swirl -1 --s 1.0 mover/v1.0_w-1_s1.0.log
+--v 1.0 --swirl 0 --s 1.0 mover/v1.0_w0_s1.0.log
+--v 1.0 --swirl 1 --s 1.0 mover/v1.0_w1_s1.0.log
+--v 1.5 --swirl -1 --s 1.0 mover/v1.5_w-1_s1.0.log
+--v 1.5 --swirl 0 --s 1.0 mover/v1.5_w0_s1.0.log
+--v 1.5 --swirl 1 --s 1.0 mover/v1.5_w1_s1.0.log
+--v 2.2 --swirl -1 --s 1.0 mover/v2.2_w-1_s1.0.log
+--v 2.2 --swirl 0 --s 1.0 mover/v2.2_w0_s1.0.log
+--v 2.2 --swirl 1 --s 1.0 mover/v2.2_w1_s1.0.log
+--v 1.5 --swirl 1 --s 0.5 mover/v1.5_w1_s0.5.log
+--v 1.5 --swirl 1 --s 2.0 mover/v1.5_w1_s2.0.log

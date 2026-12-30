@@ -1,0 +1,2 @@
+--push 0 /home/p/git/eq/exp/2026/12/19/runs/push0_a2.log
+--push -1 /home/p/git/eq/exp/2026/12/19/runs/pushout_a2.log

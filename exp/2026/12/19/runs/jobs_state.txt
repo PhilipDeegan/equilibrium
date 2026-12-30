@@ -1,0 +1,4 @@
+--flux 0.1 --v 1.5 /home/p/git/eq/exp/2026/12/19/runs/state/k0.1_move
+--flux 0.1 --v 0 --x0 24 /home/p/git/eq/exp/2026/12/19/runs/state/k0.1_held
+--flux 0.2 --v 1.5 /home/p/git/eq/exp/2026/12/19/runs/state/k0.2_move
+--flux 0.2 --v 0 --x0 24 /home/p/git/eq/exp/2026/12/19/runs/state/k0.2_held

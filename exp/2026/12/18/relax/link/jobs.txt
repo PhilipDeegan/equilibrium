@@ -1,0 +1,9 @@
+--a 2 --v 1.2 link/a2_v1.2.log
+--a 2 --v 1.5 link/a2_v1.5.log
+--a 2 --v 1.8 link/a2_v1.8.log
+--a 2 --v 0 --x0 24 link/a2_v0.log
+--a -2 --v 1.2 link/a-2_v1.2.log
+--a -2 --v 1.5 link/a-2_v1.5.log
+--a -2 --v 1.8 link/a-2_v1.8.log
+--a -2 --v 0 --x0 24 link/a-2_v0.log
+--a 0 --v 0 --x0 24 link/a0_v0.log

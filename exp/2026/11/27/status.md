@@ -61,3 +61,41 @@ particles that reach the screen (deterministic: identical hits); `analyse.py` ->
   run_g.npz (dt 0.05, 19 min): 0 axis crossings, max 28 substeps, 1158 hits, chi2/dof = 62/76, transmitted 0.0579
   vs flux 0.0599. The dt = 0.025 run was stopped: per-trajectory dt convergence near nodes is not needed for the
   statistical claims. analyse.py defaults to run_g.npz (args: run file, optional trajectory file).
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A. Rules-based QED + Bohm (2026-11-27)
+
+Notes: `exp/2026/11/27/status.md` (discussion + results). Memories: project_rules_based_qed_bohm,
+project_model_code_home, feedback_smoke_test_expectations, feedback_lattice_orientation_unobservable.
+
+- How we got here: spin-orbit -> electron g-2 -> Philip: step back and reproduce accepted physics first with a
+  rules-based model. The coarse model may impose behavioural rules; derivation is owed by the discrete theory.
+- Design: a particle is the whole cell; storage = cell index + 3D vector from the cell centre (not a corner
+  delta); fixed lattice frame; hop when the offset leaves the Voronoi cell (r.c_k > |c_k|^2/2). Wave = real
+  2-component arrows (R, I). Guidance v = Im(psi* G)/|psi|^2 with G = (1/2m) sum_k w_k c_k psi_k (the lattice
+  gradient), so v = J/rho at cell centres, built from the rule's own face fluxes.
+- `exp/2026/11/27/bohm_free/`: free packet, isotropic to 2e-4 over [100]/[111]/[321]; Bohm spreading within ~0.6%
+  of the lattice-dispersion reference; ensemble stays |psi|^2 distributed. (Uses the older J/rho ratio fit, fine
+  for a smooth packet.)
+- `exp/2026/11/27/bohm_slit/`: double slit. `run_g.npz` (current code, dt 0.05, 19 min, 1 core): fringes at 0, +-34
+  (Fraunhofer 33.7), Born chi2/dof 62/76, 0 axis crossings, speeds bounded (max 28 substeps).
+  `analyse.py [run] [traj-run]` -> bohm_slit.png. The trajectory panel still uses run_traj.npz from the old
+  clamped code; re-trace with the current code: `python3 -u bohm_slit.py --t-end 300 --n-traj 120
+  --traj-from run_g.npz --out run_g_traj.npz` (~19 min), then `python3 analyse.py run_g.npz run_g_traj.npz`.
+- Bug found today: a speed clamp |v| <= 2 hid spurious node speeds from fitting J and rho separately. Fixed by
+  the psi/G fit plus per-particle substeps. Lesson (Philip): smoke tests must reach and check the
+  expectations; re-time changed code before quoting an ETA.
+- `/bk/dst` was not mounted; npz files are in the exp dirs (~8-10 MB each).
+
+### Next for A
+1. Small smoke preset for bohm_slit (~96 box, a few thousand particles, 1-2 min) that prints pass/fail:
+   axis crossings 0, no substep cap, Born chi2, fringe spacing. Offered, not built.
+2. Relativistic step: the real-arrow BCC walk (`equilibrium/substrate/walk.py`, D'Ariano-Perinotti, parity
+   alternation) as the wave, with Bohm-Dirac guidance (spin current). Leads back to g = 2, Thomas 1/2,
+   spin-orbit as counted circulation.
+3. Which-slit with a second body (Philip: "to measure is to interfere").
+4. Later: back-reaction (particle feeds the wave; emitter = receiver), then checkpoints become necessary.
+5. Long-term home if it matures: `eq/physical/model/bohmian` (+ `inc/eq/core/model` for C++); dedupe BCC offsets
+   / 14-face Laplacian (kelvin.py, bcc_symbol.py, bohm_free.py) when duplicates appear.
+6. Unchecked refs: Bialynicki-Birula 1994 and D'Ariano-Perinotti 2014 (minimal Weyl automaton on BCC).

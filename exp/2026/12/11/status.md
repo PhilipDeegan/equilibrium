@@ -248,3 +248,42 @@ Weak ring (x0.95) at z -6, full partner at z +6 (same or flipped), cap 100, t 40
 - The partner then receives that radiation: same-orientation partner core rises to 1.45 (t 16), then breaks up (0.17 at t 24, ~0 by
   t 36); flipped partner degrades from t 12 (0.6-0.7 for t 16-28), then breaks up (0.11 at t 32). The receiver is overfed/disturbed,
   not a stabilising battery -- consistent with the rule's vacuum carrying everything as waves.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A-8. 2026-12-11 (notes `exp/2026/12/11/status.md`; pair code `exp/2026/12/11/pair/`, own rule `exp/2026/12/11/flow/`)
+
+Pair/vorton line (imported stand-in: psi1 = GL / abelian Higgs, psi2 = Witten superconducting-string current) -- PAUSED:
+- Basin to t 600: R 8 circle settles round at 5.72 +- 0.13; ellipse keeps a slowly damping shape oscillation (mean ~6.1). No single
+  attractor. Capacity (Philip: loop capacity bounded by geometry, not tangential): Q per core cell ~0.45-0.6 is imposed by the seed;
+  only a lower bound (a2 0.6 / n2 0.5 break up); size grows with load. Memory project_loop_charge_capacity_bound.
+- Collisions (collide2.py, loops.py): light can't create psi2 (count conserved); immiscible background demixes; miscible charged
+  background at amp 2-3 gives transient mirror loop pairs, fractional psi2 winding (<= 0.68, flips sign), nothing locks in.
+
+Own rule (Philip: design our own, avoid importing; an automaton has no reason beyond "it does"). flow/rule.py, one quantity:
+A on bonds = substrate flow, B = C A circulation; H = 1/2 Pi^2 + 1/2 B^2 + g Pi.M(A), M = P(L h(|L|)), cap h = 1/sqrt(1+|L|^2/cap^2).
+- kind "adv" (L = u x w): frictionless, photon limit, but circulation-free flow (free on the lattice) multiplies L and runs away.
+- kind "lamb2" (L = w x curl w, circulation only; adding any gradient flow changes M by 2e-16): frictionless, photon deviation
+  3e-4 at amp 0.01, stable uncapped to amp 3. Zero for circularly polarised light / force-free fields.
+- Steady self-feeding rings (solve.py: minimise |grad V|^2, V = 1/2|B|^2 - 1/2|M|^2): every one is purely mirror-odd (flipped
+  ring = -A: flip pairs). Uncapped all are amplitude saddles (blow up). lamb2 cap 100 untwisted: converged (resid 8e-6), R 8.59;
+  holds to t 120 as a bounded wobble; +5 % amplitude restored (the cap); -5 % releases by t ~4 and swings toward the flipped
+  ring (c +1 -> -0.44 at t 10) while radiating ~90 % (damped build/release + partial flip); 5 % noise breaks up at t ~40.
+- Context runs: random "background" bath delays breakup weakly, dense one is accreted then over-feeds (and self-focuses alone).
+  Philip: a dense structureless background is incoherent (structureless = vacuum) -> bath runs are structure-structure, not context.
+  Partner ring (pair.py): no effect on the weak ring's release; partner receives the radiation and is overfed (breaks up t 24-36).
+- Diagnosis (with Philip, memories project_vacuum_puddle_particles_batteries, project_dense_background_is_structure): the rule's
+  vacuum (A = 0, linear, eps fixed) is an ideal receiver and an absolute zero; real vacuum has little capacitance (puddle; Casimir,
+  displacement current eps0 as signposts), offload needs receivers (Cherenkov is the medium's glow; Wheeler-Feynman; Earth as a
+  temporal sink; magnetotail load/unload grounding at the poles), charge builds before it jumps, the path is local least
+  resistance encoded in the ensemble, and the cell-size gradient indicates the sink. Persistence is a timescale, not yes/no.
+
+### TODO (resume here)
+0. Gate rule (discrete, counts): capacity from the substrate's own cell size (no new variable); a site stores until full, then
+   jumps a fixed count down the cell-size gradient (least resistance); vacuum = conduit with ~no storage. Start as a small
+   automaton: what does one store-and-jump pattern do; does a load/unload cycle (substorm-like) appear; then a two-node exchange.
+1. Derive the coarse form from it (saturating stiffness / local index = refraction), not a picked saturation curve; then retest the
+   lamb2 ring with that vacuum: does the -5 % ring keep its loss (nowhere to go) instead of radiating?
+2. Unanalysed: flow/states/bath30_t*.npy (dense bath alone concentrates from t ~24, plateaus t ~48: what structures, how many).
+3. Housekeeping: PR #12 (phlop one-timer fix) open on equilibrium; local `next` tree has the older phlop edits without the
+   clang-format / <memory> fixes. agent.md TODO 0 of 12-10 (basin t 600) DONE 12-11.

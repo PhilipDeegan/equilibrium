@@ -74,3 +74,21 @@ Next:
 - (b) Design a linked rule (each electron constituent paired to a proton constituent). The relative-only version is
   trivially exact; the lab-frame version (own population's pressure + partner's pull) is the interesting one and
   needs thought before coding.
+
+# Handover summary (moved from agent.md, 2026-12-16)
+
+## A0. 2026-11-28 (notes: `exp/2026/11/28/status.md`)
+
+- damn #83 merged with master (comments moved to doc/amr/decompose.md by #88) and pushed: a76aee9.
+- bohm_slit: README.md explains it (20000 particles, 80 saved paths); 2000-particle sample in
+  `exp/2026/11/28/bohm_slit_sample/` behaves as expected. Philip: the rigid psi = 0 wall is a hole in the theory
+  (the slit and the particle are not independent; a field is disturbed, never generated). For DST: a base layer, no
+  zero, an elastic band with finite stretch. The Bohmian slit is a reference model, allowed its idealisations.
+- `exp/2026/11/28/hydrogen_swarm/`: 1s hydrogen as N constituents with a von Weizsacker self-pressure around a fixed
+  proton, next to Copenhagen. a0 = 4 cells: swarm E -0.5086, alpha 4.10 (symmetric +-F) vs Copenhagen -0.5015 / 4.47.
+- `exp/2026/11/28/hydrogen_pair/`: proton as a population. Mean-field (independent populations) misses by 9.5% in E
+  and 3.4x in alpha even at M = 1836. Correlation is essential. Next: (a) unlinked swarm run to confirm mean-field,
+  (b) a linked (paired-constituent) rule, to be designed first.
+- Vocabulary (Philip): constituents / swarm / self-pressure, a many-body problem, never "worlds" (no Everett).
+- Later: n = 2 Stark states (real alpha via Breit-Pauli + measured Lamb shift; or the Dirac walk with exaggerated
+  alpha), a real-time field ramp with Bohm particles, plamn's view3d for 3D shapes.

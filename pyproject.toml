@@ -3,3 +3,5 @@
 exclude = [
     "*.ipynb",
 ]
+extend-exclude = ["exp"]
+force-exclude = true
