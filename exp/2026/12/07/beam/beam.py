@@ -74,9 +74,11 @@ def circular(n=16, m=1, dt=0.05):
     ang = np.unwrap(np.arctan2(rec[:, 2], rec[:, 1]))
     rate = np.polyfit(rec[:, 0], ang, 1)[0]
     mag = np.hypot(rec[:, 1], rec[:, 2])
-    print(f"1. circular: lambda {n / m:.0f} cells, omega {w:.4f}; field at a fixed cell rotates at {rate:.4f} rad per "
-          f"unit time (omega {w:.4f}), turns per period {rate / w:.4f}; |E_perp| spread {mag.std() / mag.mean():.2e}",
-          flush=True)
+    print(
+        f"1. circular: lambda {n / m:.0f} cells, omega {w:.4f}; field at a fixed cell rotates at {rate:.4f} rad per "
+        f"unit time (omega {w:.4f}), turns per period {rate / w:.4f}; |E_perp| spread {mag.std() / mag.mean():.2e}",
+        flush=True,
+    )
     return rec, w
 
 
@@ -124,10 +126,16 @@ def beam(n, m, w0, dt=0.1, zr_max=2.0):
     rows = np.array(rows)
     w_meas0 = rows[0, 1]
     theory = w_meas0 * np.sqrt(1 + (rows[:, 0] / (np.pi * w_meas0**2 / lam)) ** 2)
-    print(f"2. beam lambda {lam:.0f} cells, waist {w0} cells (measured {w_meas0:.2f}, {w_meas0 / lam:.2f} lambda), "
-          f"z_R {np.pi * w_meas0**2 / lam:.1f} cells; {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"2. beam lambda {lam:.0f} cells, waist {w0} cells (measured {w_meas0:.2f}, {w_meas0 / lam:.2f} lambda), "
+        f"z_R {np.pi * w_meas0**2 / lam:.1f} cells; {time.time() - t0:.0f}s",
+        flush=True,
+    )
     for (z, wm), wt in zip(rows, theory):
-        print(f"     distance {z:6.1f}: width {wm:6.2f}  Gaussian-beam theory {wt:6.2f}  ratio {wm / wt:.3f}", flush=True)
+        print(
+            f"     distance {z:6.1f}: width {wm:6.2f}  Gaussian-beam theory {wt:6.2f}  ratio {wm / wt:.3f}",
+            flush=True,
+        )
     return rows, theory, lam, w_meas0
 
 
@@ -140,13 +148,29 @@ def main():
     fig, ax = plt.subplots(1, 2, figsize=(11, 4.2))
     P = 2 * np.pi / w
     ax[0].plot(rec[:, 1], rec[:, 2], color=BLUE)
-    ax[0].set(aspect="equal", xlabel="E_y at one cell", ylabel="E_z at one cell",
-              title=f"Circular photon: field turns {1:.0f} time per period")
+    ax[0].set(
+        aspect="equal",
+        xlabel="E_y at one cell",
+        ylabel="E_z at one cell",
+        title=f"Circular photon: field turns {1:.0f} time per period",
+    )
     for (rows, theory, lam, w0m), col in zip(res, (ORANGE, AQUA)):
-        ax[1].plot(rows[:, 0], rows[:, 1], "o", color=col, ms=7, label=f"lattice, waist {w0m:.1f} cells ({w0m / lam:.2f} lambda)")
-        ax[1].plot(rows[:, 0], theory, color=col, lw=1.5, ls="--", label="Gaussian-beam theory")
-    ax[1].set(xlabel="distance travelled (cells)", ylabel="beam width (cells)",
-              title=f"Finite beam, lambda {res[0][2]:.0f} cells: spreading")
+        ax[1].plot(
+            rows[:, 0],
+            rows[:, 1],
+            "o",
+            color=col,
+            ms=7,
+            label=f"lattice, waist {w0m:.1f} cells ({w0m / lam:.2f} lambda)",
+        )
+        ax[1].plot(
+            rows[:, 0], theory, color=col, lw=1.5, ls="--", label="Gaussian-beam theory"
+        )
+    ax[1].set(
+        xlabel="distance travelled (cells)",
+        ylabel="beam width (cells)",
+        title=f"Finite beam, lambda {res[0][2]:.0f} cells: spreading",
+    )
     ax[1].legend(frameon=False, fontsize=8)
     fig.tight_layout()
     fig.savefig(OUT / "beam.png", dpi=150)

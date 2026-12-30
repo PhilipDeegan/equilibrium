@@ -105,31 +105,44 @@ def main():
     pos = np.array(cl.leaf_pos)
     centre = pos[ring_js].mean(axis=0)
     r_ring = float(np.mean(np.linalg.norm(pos[ring_js, :2] - centre[:2], axis=1)))
-    print(f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}  centre={centre}", flush=True)
+    print(
+        f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}  centre={centre}",
+        flush=True,
+    )
 
     seed_constant_current(cl, ring_js, ring_faces, amplitude=AMPLITUDE)
     # u stays at its build-time default (0.0 everywhere) -- no artificial
     # background, no separately-imposed deficit.
 
     dt = compute_dt(cl)
-    r_mask = np.linalg.norm(pos - centre, axis=1) <= 2.0 * r_ring  # local "near-ring" window
+    r_mask = (
+        np.linalg.norm(pos - centre, axis=1) <= 2.0 * r_ring
+    )  # local "near-ring" window
 
     def diagnostics(step):
         u = np.array(cl.leaf_u)
         phi = np.array(cl.leaf_phi)
         circ = phi_ring_circulation(cl, ring_js, centre)
         u_near = u[r_mask]
-        u_l1 = float(np.abs(u_near).sum())  # total |u| sourced near the ring -- charge-signature proxy
+        u_l1 = float(
+            np.abs(u_near).sum()
+        )  # total |u| sourced near the ring -- charge-signature proxy
         H_ring = float(np.sum(u_near**2) + 0.5 * np.sum(phi[:, r_mask] ** 2))
         L_proxy = H_ring * r_ring / C_SPEED
         return circ, u_l1, H_ring, L_proxy
 
-    print(f"\n{'step':>6} {'t':>8} {'circ':>10} {'u_L1(near)':>12} {'H_ring':>10} {'L_proxy':>10}", flush=True)
+    print(
+        f"\n{'step':>6} {'t':>8} {'circ':>10} {'u_L1(near)':>12} {'H_ring':>10} {'L_proxy':>10}",
+        flush=True,
+    )
     t0 = time.time()
     for step in range(N_STEPS + 1):
         if step % REPORT_EVERY == 0:
             circ, u_l1, H_ring, L_proxy = diagnostics(step)
-            print(f"{step:6d} {step*dt:8.2f} {circ:10.4e} {u_l1:12.4e} {H_ring:10.4e} {L_proxy:10.4e}", flush=True)
+            print(
+                f"{step:6d} {step*dt:8.2f} {circ:10.4e} {u_l1:12.4e} {H_ring:10.4e} {L_proxy:10.4e}",
+                flush=True,
+            )
         if step < N_STEPS:
             alat.step(0, dt)
             alat.step_sponge(0)

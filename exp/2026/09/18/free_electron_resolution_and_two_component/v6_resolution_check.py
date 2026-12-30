@@ -57,7 +57,9 @@ def build_ring_ic_companion(lat, offsets, w, n, r, width, omega, amplitude=1.0):
         theta_k = K_local * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_k_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k)
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
         phi[:, k] = amplitude * Phi_k_amp * env_mid * np.cos(n * theta_mid)
     lat.phi = phi
     return theta, env, rho
@@ -180,10 +182,12 @@ def main():
         for width in widths:
             R_domain = matched_R_domain(r, width)
             for alpha in alphas:
-                tasks.append((n, r, width, R_domain, n_periods_target, report_every, alpha))
+                tasks.append(
+                    (n, r, width, R_domain, n_periods_target, report_every, alpha)
+                )
 
     print(f"running {len(tasks)} tasks across {N_WORKERS} workers...", flush=True)
-    for n, r, width, R_domain, *_ in tasks[::len(alphas)]:
+    for n, r, width, R_domain, *_ in tasks[:: len(alphas)]:
         print(f"  n={n} r={r} width={width} -> R_domain={R_domain}", flush=True)
 
     with Pool(processes=N_WORKERS) as pool:

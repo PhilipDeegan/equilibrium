@@ -52,7 +52,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         that_x = -mid[:, 1] / safe_rho
         that_y = mid[:, 0] / safe_rho
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
 
         K_plus = n / safe_rho
         theta_k_plus = K_plus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
@@ -62,7 +64,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         K_minus = -n / safe_rho
         theta_k_minus = K_minus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_minus_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k_minus)
-        phi_minus_k = amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        phi_minus_k = (
+            amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        )
 
         phi[:, k] = phi_plus_k + phi_minus_k
     lat.phi = phi
@@ -96,7 +100,9 @@ def run_one(n, r, width, R_domain, phase, n_periods_target, report_every, alpha)
     offsets, w = face_offsets(lat)
     K = n / r
     omega_pred = dispersion_omega(offsets, w, axis=1, K=K)
-    theta, env, rho = build_two_component_ic(lat, offsets, w, n, r, width, omega_pred, phase)
+    theta, env, rho = build_two_component_ic(
+        lat, offsets, w, n, r, width, omega_pred, phase
+    )
     mask = env > 0.05 * env.max()
 
     dt = lat.stable_dt()
@@ -164,7 +170,10 @@ def main():
         for alpha in alphas
     ]
 
-    print(f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers, n_periods={n_periods_target}", flush=True)
+    print(
+        f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers, n_periods={n_periods_target}",
+        flush=True,
+    )
 
     t_start = time.time()
     done = 0

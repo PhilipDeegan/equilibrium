@@ -1,6 +1,7 @@
 """Plots of the SCF window means (avg_c*.npy): density in the ring plane z = zc, density and phase (vs the far mean) in
 the meridional cut y = 0, and the radial l = 0 deficit / l = 0 phase / l = 1 phase profiles about (0, 0, zc), cycles
 overlaid. Output: <here>/<run name split on '_'>/cNN.png + profiles.png."""
+
 import sys
 from pathlib import Path
 
@@ -40,18 +41,36 @@ for i, f in enumerate(files):
     m = np.abs(z - zp) < 0.05
     gg = np.linspace(-lim, lim, 401)
     G1, G2 = np.meshgrid(gg, gg)
-    im = ax[0].imshow(griddata((x[m], y[m]), rho[m], (G1, G2)), origin="lower", extent=(-lim, lim, -lim, lim),
-                      cmap="viridis", vmin=0, vmax=1.1)
+    im = ax[0].imshow(
+        griddata((x[m], y[m]), rho[m], (G1, G2)),
+        origin="lower",
+        extent=(-lim, lim, -lim, lim),
+        cmap="viridis",
+        vmin=0,
+        vmax=1.1,
+    )
     ax[0].set_title(f"density, ring plane z = {zp:+.1f}")
     fig.colorbar(im, ax=ax[0], shrink=0.8)
     m2 = np.abs(y) < 0.3
     H1, H2 = np.meshgrid(gg, zc + gg)
-    im = ax[1].imshow(griddata((x[m2], z[m2]), rho[m2], (H1, H2)), origin="lower",
-                      extent=(-lim, lim, zc - lim, zc + lim), cmap="viridis", vmin=0, vmax=1.1)
+    im = ax[1].imshow(
+        griddata((x[m2], z[m2]), rho[m2], (H1, H2)),
+        origin="lower",
+        extent=(-lim, lim, zc - lim, zc + lim),
+        cmap="viridis",
+        vmin=0,
+        vmax=1.1,
+    )
     ax[1].set_title("density, meridional cut y = 0")
     fig.colorbar(im, ax=ax[1], shrink=0.8)
-    im = ax[2].imshow(griddata((x[m2], z[m2]), ph[m2], (H1, H2)), origin="lower",
-                      extent=(-lim, lim, zc - lim, zc + lim), cmap="twilight", vmin=-np.pi, vmax=np.pi)
+    im = ax[2].imshow(
+        griddata((x[m2], z[m2]), ph[m2], (H1, H2)),
+        origin="lower",
+        extent=(-lim, lim, zc - lim, zc + lim),
+        cmap="twilight",
+        vmin=-np.pi,
+        vmax=np.pi,
+    )
     ax[2].set_title("phase vs far mean, meridional cut y = 0")
     fig.colorbar(im, ax=ax[2], shrink=0.8)
     fig.suptitle(f"{run.name} {f.stem}: rc {rc:.1f} zc {zc:+.1f}")
@@ -65,12 +84,20 @@ for i, f in enumerate(files):
     prof = []
     for r0 in rs:
         sh = np.abs(r - r0) < 2.5
-        prof.append([np.mean(1 - rho[sh]), np.angle(np.mean(a[sh])), 3 * np.mean(ph[sh] * ct[sh])])
+        prof.append(
+            [
+                np.mean(1 - rho[sh]),
+                np.angle(np.mean(a[sh])),
+                3 * np.mean(ph[sh] * ct[sh]),
+            ]
+        )
     prof = np.array(prof)
     c = cmap(i / max(1, len(files) - 1))
     for j in range(3):
         axp[j].plot(rs, prof[:, j], color=c, label=f.stem)
-for j, t in enumerate(["l = 0 deficit <1 - rho>", "l = 0 phase", "l = 1 phase (cos theta)"]):
+for j, t in enumerate(
+    ["l = 0 deficit <1 - rho>", "l = 0 phase", "l = 1 phase (cos theta)"]
+):
     axp[j].set_title(t)
     axp[j].set_xlabel("r about (0, 0, zc)")
     axp[j].axhline(0, color="k", lw=0.5)

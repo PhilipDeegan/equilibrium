@@ -33,19 +33,36 @@ import numpy as np
 sys.path.insert(0, ".")
 from equilibrium import lattice as _lat
 from tst.substrate.adaptive import compute_dt
-from tst.substrate.adaptive.adaptive_flux_tube import find_toroidal_ring, init_toroidal_winding
+from tst.substrate.adaptive.adaptive_flux_tube import (
+    find_toroidal_ring,
+    init_toroidal_winding,
+)
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--R", type=float, default=10.0)
 parser.add_argument("--amp", type=float, default=5.0)
 parser.add_argument("--sigma", type=float, default=2.0)
-parser.add_argument("--c-lattice", type=float, default=np.sqrt(10.0), help="outflow's assumed local propagation speed")
-parser.add_argument("--taper-width", type=float, default=3.0, help="outflow_tapered band width, same units as --R")
+parser.add_argument(
+    "--c-lattice",
+    type=float,
+    default=np.sqrt(10.0),
+    help="outflow's assumed local propagation speed",
+)
+parser.add_argument(
+    "--taper-width",
+    type=float,
+    default=3.0,
+    help="outflow_tapered band width, same units as --R",
+)
 parser.add_argument("--n-round-trips", type=float, default=15.0)
 parser.add_argument("--log-every", type=int, default=5)
 parser.add_argument("--threads", type=int, default=8)
 parser.add_argument("--variants", type=str, default="outflow,outflow_taper,absorbing")
-parser.add_argument("--ic", type=str, default="bump", choices=["bump", "ring", "dipole"])
+parser.add_argument(
+    "--ic", type=str, default="bump", choices=["bump", "ring", "dipole"]
+)
 parser.add_argument(
     "--dipole-sep",
     type=float,
@@ -55,12 +72,26 @@ parser.add_argument(
     "machinery at all) -- isolates whether the ring's angular reflection deficit is generic "
     "dipole-radiation physics or specific to the ring's own construction",
 )
-parser.add_argument("--mode", type=str, default="square", choices=["minimal", "square", "octagon"])
-parser.add_argument("--hops", type=int, default=2, help="ring size -- keep small relative to R so it has real room to radiate")
+parser.add_argument(
+    "--mode", type=str, default="square", choices=["minimal", "square", "octagon"]
+)
+parser.add_argument(
+    "--hops",
+    type=int,
+    default=2,
+    help="ring size -- keep small relative to R so it has real room to radiate",
+)
 parser.add_argument("--axis", default="z")
 parser.add_argument("--lam-ring", type=float, default=1.0)
-parser.add_argument("--shell-r0", type=float, default=None, help="outer-shell energy diagnostic inner radius; default 0.6*R")
-parser.add_argument("--out-prefix", type=str, default="exp/2026/09/16/12_30_outflow_taper_probe/taper")
+parser.add_argument(
+    "--shell-r0",
+    type=float,
+    default=None,
+    help="outer-shell energy diagnostic inner radius; default 0.6*R",
+)
+parser.add_argument(
+    "--out-prefix", type=str, default="exp/2026/09/16/12_30_outflow_taper_probe/taper"
+)
 args = parser.parse_args()
 
 
@@ -88,16 +119,22 @@ def run_variant(variant):
         centre_minus[ax_idx] = -d
         r_plus = np.linalg.norm(pos - centre_plus, axis=1)
         r_minus = np.linalg.norm(pos - centre_minus, axis=1)
-        u_ic = args.amp * np.exp(-(r_plus**2) / (2.0 * args.sigma**2)) - args.amp * np.exp(
-            -(r_minus**2) / (2.0 * args.sigma**2)
-        )
+        u_ic = args.amp * np.exp(
+            -(r_plus**2) / (2.0 * args.sigma**2)
+        ) - args.amp * np.exp(-(r_minus**2) / (2.0 * args.sigma**2))
         cl.set_leaf_u(u_ic.copy())
         r_ring = 0.0
     else:
-        ring_js, ring_faces = find_toroidal_ring(cl, axis=args.axis, mode=args.mode, hops=args.hops)
+        ring_js, ring_faces = find_toroidal_ring(
+            cl, axis=args.axis, mode=args.mode, hops=args.hops
+        )
         if ring_js is None:
-            raise RuntimeError(f"no ring found at R={args.R} hops={args.hops} -- shrink --hops")
-        init_toroidal_winding(cl, ring_js, ring_faces, amplitude=args.amp, phi_only=True)
+            raise RuntimeError(
+                f"no ring found at R={args.R} hops={args.hops} -- shrink --hops"
+            )
+        init_toroidal_winding(
+            cl, ring_js, ring_faces, amplitude=args.amp, phi_only=True
+        )
         lam = np.array(cl.leaf_lam)
         for j in ring_js:
             lam[j] = args.lam_ring
@@ -106,17 +143,28 @@ def run_variant(variant):
         r_ring = float(np.median(np.linalg.norm(pos[ring_js], axis=1)))
 
     if variant == "outflow":
-        cl.set_bc(_lat.BoundaryCondition.outflow(np.array(cl.leaf_nb), c_lattice=args.c_lattice))
+        cl.set_bc(
+            _lat.BoundaryCondition.outflow(
+                np.array(cl.leaf_nb), c_lattice=args.c_lattice
+            )
+        )
     elif variant == "outflow_ledger":
         # Ledger-capped (passive) ghost, 2026-09-16 (bc.hpp's outflow_credit
         # doc comment) -- same ghost formula as "outflow", but a face can
         # never inject more energy over its own history than it has
         # genuinely absorbed. See doc/dst/bc.md.
-        cl.set_bc(_lat.BoundaryCondition.outflow_ledger(np.array(cl.leaf_nb), c_lattice=args.c_lattice))
+        cl.set_bc(
+            _lat.BoundaryCondition.outflow_ledger(
+                np.array(cl.leaf_nb), c_lattice=args.c_lattice
+            )
+        )
     elif variant == "outflow_taper":
         cl.set_bc(
             _lat.BoundaryCondition.outflow_tapered(
-                np.array(cl.leaf_nb), pos, taper_width=args.taper_width, c_lattice=args.c_lattice
+                np.array(cl.leaf_nb),
+                pos,
+                taper_width=args.taper_width,
+                c_lattice=args.c_lattice,
             )
         )
     elif variant == "absorbing":
@@ -140,7 +188,9 @@ def run_variant(variant):
 
     shell_r0 = args.shell_r0 if args.shell_r0 is not None else 0.6 * args.R
     shell_idx = np.where(r > shell_r0)[0]
-    shell_energy_ic = float(np.sum(u_ic[shell_idx] ** 2 * vol[shell_idx])) + float(np.sum(phi_ic[:, shell_idx] ** 2))
+    shell_energy_ic = float(np.sum(u_ic[shell_idx] ** 2 * vol[shell_idx])) + float(
+        np.sum(phi_ic[:, shell_idx] ** 2)
+    )
 
     print(
         f"[{variant}/{args.ic}] N={cl.n_leaves} R={args.R} r_ring={r_ring:.2f} dt={dt:.4e} n_steps={n_steps} "
@@ -161,18 +211,31 @@ def run_variant(variant):
             phi_energy = float(np.sum(phi**2))
             energy = u_energy + phi_energy
             peak_u = float(np.max(np.abs(u)))
-            center_rms = float(np.sqrt(np.mean(u[center_idx] ** 2))) if len(center_idx) else float("nan")
-            shell_energy = float(np.sum(u[shell_idx] ** 2 * vol[shell_idx])) + float(np.sum(phi[:, shell_idx] ** 2))
-            trace.append([t_phys, energy, u_energy, phi_energy, peak_u, center_rms, shell_energy])
+            center_rms = (
+                float(np.sqrt(np.mean(u[center_idx] ** 2)))
+                if len(center_idx)
+                else float("nan")
+            )
+            shell_energy = float(np.sum(u[shell_idx] ** 2 * vol[shell_idx])) + float(
+                np.sum(phi[:, shell_idx] ** 2)
+            )
+            trace.append(
+                [t_phys, energy, u_energy, phi_energy, peak_u, center_rms, shell_energy]
+            )
 
     trace = np.array(trace)
     np.save(f"{args.out_prefix}_{args.ic}_{variant}_trace.npy", trace)
 
-    print(f"[{variant}/{args.ic}] energy at each round trip (t, whole/IC, shell/shell_IC):", flush=True)
+    print(
+        f"[{variant}/{args.ic}] energy at each round trip (t, whole/IC, shell/shell_IC):",
+        flush=True,
+    )
     for k in range(1, int(args.n_round_trips) + 1):
         t_target = k * t_round_trip
         idx = int(np.argmin(np.abs(trace[:, 0] - t_target)))
-        shell_frac = trace[idx, 6] / shell_energy_ic if shell_energy_ic > 0 else float("nan")
+        shell_frac = (
+            trace[idx, 6] / shell_energy_ic if shell_energy_ic > 0 else float("nan")
+        )
         print(
             f"  round_trip={k:2d}  t={trace[idx,0]:7.3f}  whole_frac={trace[idx,1]/energy_ic:.4e}  "
             f"shell_frac={shell_frac:.4e}",
@@ -189,7 +252,11 @@ def main():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
     for v, (trace, energy_ic, t_rt, shell_energy_ic) in results.items():
         ax1.semilogy(trace[:, 0], trace[:, 1] / energy_ic, label=v)
-        shell_frac = trace[:, 6] / shell_energy_ic if shell_energy_ic > 0 else np.full(len(trace), np.nan)
+        shell_frac = (
+            trace[:, 6] / shell_energy_ic
+            if shell_energy_ic > 0
+            else np.full(len(trace), np.nan)
+        )
         ax2.semilogy(trace[:, 0], shell_frac, label=v)
     t_rt_ref = next(iter(results.values()))[2]
     for ax in (ax1, ax2):
@@ -199,7 +266,9 @@ def main():
         ax.legend()
     ax1.set_ylabel("whole-domain energy / IC")
     ax2.set_ylabel("outer-shell energy / shell IC")
-    fig.suptitle(f"outflow taper probe, R={args.R} ic={args.ic} taper_width={args.taper_width} (dotted = predicted round trips)")
+    fig.suptitle(
+        f"outflow taper probe, R={args.R} ic={args.ic} taper_width={args.taper_width} (dotted = predicted round trips)"
+    )
     fig.tight_layout()
     out_path = f"{args.out_prefix}_{args.ic}_energy_vs_t.png"
     fig.savefig(out_path, dpi=130)

@@ -81,14 +81,22 @@ def main():
         print(f"\n=== {name}", flush=True)
         print(f"  {'R_s':>5} {'Q_u':>12} {'Q_u/|.|':>9} {'Q_phi':>12} {'Q_phi/|.|':>9}")
         for R_s, (qu, qun, qp, qpn) in q.items():
-            print(f"  {R_s:5.0f} {qu:12.4e} {qun:9.2e} {qp:12.4e} {qpn:9.2e}", flush=True)
+            print(
+                f"  {R_s:5.0f} {qu:12.4e} {qun:9.2e} {qp:12.4e} {qpn:9.2e}", flush=True
+            )
         rows.append((name, q))
 
-    print("\n=== VERDICT (net charge on enclosing shells R_s=65,75; |rel|<1e-6 => neutral)")
+    print(
+        "\n=== VERDICT (net charge on enclosing shells R_s=65,75; |rel|<1e-6 => neutral)"
+    )
     for name, q in rows:
         rel = max(abs(q[65.0][1]), abs(q[75.0][1]), abs(q[65.0][3]), abs(q[75.0][3]))
         absq = max(abs(q[65.0][0]), abs(q[75.0][0]), abs(q[65.0][2]), abs(q[75.0][2]))
-        v = "NEUTRAL -> ruled out" if rel < 1e-6 or absq < 1e-10 else "CHARGED -> survives T0"
+        v = (
+            "NEUTRAL -> ruled out"
+            if rel < 1e-6 or absq < 1e-10
+            else "CHARGED -> survives T0"
+        )
         print(f"  {name:60s} max|rel|={rel:.2e} max|Q|={absq:.2e}  {v}")
 
 

@@ -28,7 +28,9 @@ p.add_argument("--R", type=float, default=10.0)
 p.add_argument("--a", type=float, default=4.0)
 p.add_argument("--q", type=float, default=4)
 p.add_argument("--sense", type=float, default=1.0)
-p.add_argument("--depth", type=float, default=0.5, help="max contraction at t 0 (sets kappa)")
+p.add_argument(
+    "--depth", type=float, default=0.5, help="max contraction at t 0 (sets kappa)"
+)
 p.add_argument("--dmax", type=float, default=0.6)
 p.add_argument("--cD", type=float, default=1.0, help="carrier speed / content speed")
 p.add_argument("--tpre", type=float, default=60.0)
@@ -39,19 +41,51 @@ p.add_argument("--ramp", type=float, default=0.0, help="smooth on / off over thi
 p.add_argument("--T", type=float, default=300.0)
 p.add_argument("--dt", type=float, default=0.1)
 p.add_argument("--scf", type=int, default=4, help="self-consistent preseed iterations")
-p.add_argument("--A", type=float, default=1.0, help="seed amplitude (body energy ~ A^2)")
-p.add_argument("--kfix", type=float, default=0.0, help="fixed kappa (no depth normalisation): depth then follows the body")
-p.add_argument("--src", choices=["flux", "energy", "local", "mix"], default="flux", help="P source: |throughput| or local energy density (diagnostic)")
-p.add_argument("--freeze", action="store_true", help="P frozen after preseed (fixed well)")
+p.add_argument(
+    "--A", type=float, default=1.0, help="seed amplitude (body energy ~ A^2)"
+)
+p.add_argument(
+    "--kfix",
+    type=float,
+    default=0.0,
+    help="fixed kappa (no depth normalisation): depth then follows the body",
+)
+p.add_argument(
+    "--src",
+    choices=["flux", "energy", "local", "mix"],
+    default="flux",
+    help="P source: |throughput| or local energy density (diagnostic)",
+)
+p.add_argument(
+    "--freeze", action="store_true", help="P frozen after preseed (fixed well)"
+)
 p.add_argument("--every", type=int, default=2)
 p.add_argument("--cx", default="0", help="comma list of ring centres along x")
-p.add_argument("--senses", default="", help="comma list of per-ring senses (+-1), times --sense")
+p.add_argument(
+    "--senses", default="", help="comma list of per-ring senses (+-1), times --sense"
+)
 p.add_argument("--out", default="")
-p.add_argument("--restart", default="", help="npz with full state (from --out / --ckpt): skip preseed, continue")
+p.add_argument(
+    "--restart",
+    default="",
+    help="npz with full state (from --out / --ckpt): skip preseed, continue",
+)
 p.add_argument("--t0", type=float, default=0.0, help="time of the restart state")
-p.add_argument("--eratio", type=float, default=1.0, help="E/E0 at the restart state if the npz has no E0")
-p.add_argument("--ckpt", type=float, default=0.0, help="save full state to OUT_ckpt.npz every this much time")
-p.add_argument("--snap", default="", help="comma list of times for P / u profile snapshots")
+p.add_argument(
+    "--eratio",
+    type=float,
+    default=1.0,
+    help="E/E0 at the restart state if the npz has no E0",
+)
+p.add_argument(
+    "--ckpt",
+    type=float,
+    default=0.0,
+    help="save full state to OUT_ckpt.npz every this much time",
+)
+p.add_argument(
+    "--snap", default="", help="comma list of times for P / u profile snapshots"
+)
 args = p.parse_args()
 
 n = args.n
@@ -78,8 +112,14 @@ rings = []
 for c, sn in zip(CX, SN):
     rA_, psA_, zA_ = cyl(shifted(xA, c))
     rB_, psB_, zB_ = cyl(shifted(xB, c))
-    rings.append((np.exp(-((rA_ - args.R) ** 2 + zA_**2) / (2 * args.a**2)), sn * psA_,
-                  np.exp(-((rB_ - args.R) ** 2 + zB_**2) / (2 * args.a**2)), sn * psB_))
+    rings.append(
+        (
+            np.exp(-((rA_ - args.R) ** 2 + zA_**2) / (2 * args.a**2)),
+            sn * psA_,
+            np.exp(-((rB_ - args.R) ** 2 + zB_**2) / (2 * args.a**2)),
+            sn * psB_,
+        )
+    )
 rA, psA, zA = cyl(xA)
 rB, psB, zB = cyl(xB)
 GA = sum(r[0] for r in rings)
@@ -217,11 +257,20 @@ for it in range(0 if args.restart else args.scf):
         p_step(FA0, FB0, args.dt, damp=0.3)
     kappa = args.kfix if args.kfix > 0 else args.depth / max(PA.max(), PB.max())
     set_medium()
-    print(f"  scf {it}: F max {max(FA0.max(), FB0.max()):.3e}  kappa {kappa:.3e}", flush=True)
+    print(
+        f"  scf {it}: F max {max(FA0.max(), FB0.max()):.3e}  kappa {kappa:.3e}",
+        flush=True,
+    )
 if args.restart:
     R0 = np.load(args.restart)
     PA[:], PB[:], VA[:], VB[:] = R0["PA"], R0["PB"], R0["VA"], R0["VB"]
-    b.uA[:], b.uB[:], b.ph[:], b.sqA[:], b.sqB[:] = R0["uA"], R0["uB"], R0["ph"], R0["sqA"], R0["sqB"]
+    b.uA[:], b.uB[:], b.ph[:], b.sqA[:], b.sqB[:] = (
+        R0["uA"],
+        R0["uB"],
+        R0["ph"],
+        R0["sqA"],
+        R0["sqB"],
+    )
     kappa = float(R0["kappa"])
     set_medium()
 else:
@@ -235,7 +284,10 @@ cw = np.zeros(3)
 def centroid(cen):
     m = sum((xx - cc) ** 2 for xx, cc in zip(xA, cen)) < (2 * args.R) ** 2
     w = b.uA**2 * m
-    return np.array([(xx * w).sum() / w.sum() for xx in xA]), (b.uA**2 + 0)[m].sum() / (b.uA**2).sum()
+    return (
+        np.array([(xx * w).sum() / w.sum() for xx in xA]),
+        (b.uA**2 + 0)[m].sum() / (b.uA**2).sum(),
+    )
 
 
 def lopsided(cen):
@@ -245,7 +297,6 @@ def lopsided(cen):
     w = (b.uA**2)[m]
     ps = np.arctan2(y[1], y[0])[m]
     return abs(np.sum(w * np.exp(-1j * ps))) / w.sum(), w.sum()
-
 
 
 ix_line = (np.abs(xA[1]) < 0.5) & (np.abs(xA[2]) < 0.5)
@@ -275,12 +326,29 @@ nst = int(round(args.T / args.dt))
 
 def save(path):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    np.savez(path, **rec, PA=PA, PB=PB, VA=VA, VB=VB, uA=b.uA, uB=b.uB, ph=b.ph, sqA=b.sqA, sqB=b.sqB, E0=E0,
-             t=t, args=str(vars(args)))
+    np.savez(
+        path,
+        **rec,
+        PA=PA,
+        PB=PB,
+        VA=VA,
+        VB=VB,
+        uA=b.uA,
+        uB=b.uB,
+        ph=b.ph,
+        sqA=b.sqA,
+        sqB=b.sqB,
+        E0=E0,
+        t=t,
+        args=str(vars(args)),
+    )
 
 
 t = args.t0
-print(f"n {n} R {args.R} a {args.a} q {q} cx {CX} depth {args.depth} T {args.T}", flush=True)
+print(
+    f"n {n} R {args.R} a {args.a} q {q} cx {CX} depth {args.depth} T {args.T}",
+    flush=True,
+)
 t0 = time.time()
 for i in range(i0 + 1, nst + 1):
     t = i * args.dt
@@ -296,14 +364,25 @@ for i in range(i0 + 1, nst + 1):
         dline = (kappa * PA[ix_line])[order]
         mid = float(np.interp(0.0, xs, dline))
         el = time.time() - t0
-        print(f"  t {t:6.0f}  E/E0 {b.energy() / E0:.4f}  " + "  ".join(
-            f"body{k} share {s:.3f} cen {c[0]:+5.2f} {c[1]:+5.2f} {c[2]:+5.2f}" for k, (s, c) in enumerate(bs)) +
-            f"  d(x=0) {mid:.3f}  d max {kappa * PA.max():.3f}  (ETA {el / (i - i0) * (nst - i) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {t:6.0f}  E/E0 {b.energy() / E0:.4f}  "
+            + "  ".join(
+                f"body{k} share {s:.3f} cen {c[0]:+5.2f} {c[1]:+5.2f} {c[2]:+5.2f}"
+                for k, (s, c) in enumerate(bs)
+            )
+            + f"  d(x=0) {mid:.3f}  d max {kappa * PA.max():.3f}  (ETA {el / (i - i0) * (nst - i) / 60:.1f} min)",
+            flush=True,
+        )
     for s in snaps:
         if abs(t - s) < 0.5 * args.dt:
             rec[f"d_{s:g}"] = (kappa * PA[ix_line])[order]
             rec[f"u2_{s:g}"] = (b.uA[ix_line] ** 2)[order]
-    if args.ckpt > 0 and args.out and i % int(round(args.ckpt / args.dt)) == 0 and i < nst:
+    if (
+        args.ckpt > 0
+        and args.out
+        and i % int(round(args.ckpt / args.dt)) == 0
+        and i < nst
+    ):
         save(args.out.replace(".npz", "_ckpt.npz"))
 if args.out:
     save(args.out)

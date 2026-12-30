@@ -4,7 +4,9 @@ smooth vector field holds; inside r < a and total) and phi dumps every --dump ti
 relation. Taylor spheromak (Beltrami, curl A = lam A, lam a = 4.4934) inside radius a, zero outside, sampled onto the
 anchors (phi = W A(mid).d), curl-curl smoothed, div-free projected, u = 0. Periodic box.
 Scorecard: E, Eu share, shape change |phi - phi0| / |phi0| (at rest, no recentring), centroid drift, Beltrami
-alignment cos(A, curl A) and helicity sum A.curl A, energy inside a / a..1.5a / beyond."""
+alignment cos(A, curl A) and helicity sum A.curl A, energy inside a / a..1.5a / beyond.
+"""
+
 import argparse
 import time
 from pathlib import Path
@@ -22,7 +24,9 @@ p.add_argument("--a", type=float, default=20.0, help="spheromak radius (cells)")
 p.add_argument("--vmax", type=float, default=0.3, help="peak |A| of the seed")
 p.add_argument("--T", type=float, default=60.0)
 p.add_argument("--every", type=float, default=2.0)
-p.add_argument("--smooth", type=float, default=4.938, help="curl-curl diffusion time of the seed")
+p.add_argument(
+    "--smooth", type=float, default=4.938, help="curl-curl diffusion time of the seed"
+)
 p.add_argument("--eps", type=float, default=0.02)
 p.add_argument("--kappa", type=float, default=1.0)
 p.add_argument("--threads", type=int, default=8)
@@ -51,7 +55,14 @@ def taylor(X):
     Br = 2 * j1 / k * ct
     Bt = -(j1 / k + j1p) * st
     Bp = j1 * st
-    B = np.stack([Br * st * cp + Bt * ct * cp - Bp * sp, Br * st * sp + Bt * ct * sp + Bp * cp, Br * ct - Bt * st], 1)
+    B = np.stack(
+        [
+            Br * st * cp + Bt * ct * cp - Bp * sp,
+            Br * st * sp + Bt * ct * sp + Bp * cp,
+            Br * ct - Bt * st,
+        ],
+        1,
+    )
     return np.where((r < a_)[:, None], B, 0.0)
 
 
@@ -117,8 +128,11 @@ ac.u, ac.phi = np.zeros(N), phi
 phi0T = np.ascontiguousarray(phi.T)
 cos0, H0, lam0 = belt(phi0T)
 T0 = ac.cartan_transport(phi)
-print(f"P {args.P} a {a_} N {N} vmax {args.vmax} ticks {nst} dt {dt:.4e}  seed cos(A, curl A) {cos0:.4f} (lam a: "
-      f"{lam0 * a_:.3f} vs 4.493)  Cartan |T| / |phi| {np.linalg.norm(T0) / n0:.3e}", flush=True)
+print(
+    f"P {args.P} a {a_} N {N} vmax {args.vmax} ticks {nst} dt {dt:.4e}  seed cos(A, curl A) {cos0:.4f} (lam a: "
+    f"{lam0 * a_:.3f} vs 4.493)  Cartan |T| / |phi| {np.linalg.norm(T0) / n0:.3e}",
+    flush=True,
+)
 del phi, T0
 ck = args.seed.replace(".npz", "_ckpt.npz") if args.seed else ""
 s0, hist, prevT = 0, [], phi0T
@@ -137,20 +151,40 @@ for s in range(s0, nst + 1):
         rs_ = C.anchor_residual(ac, ph_)
         aw_ = np.where(ac.nb >= 0, ph_ / W[None, :], 0.0)
         q_ = np.sum(rs_**2, 1)
-        nv, nvin = q_.sum() / np.sum(aw_**2), q_[r < a_].sum() / np.sum(aw_[r < a_] ** 2)
-        if args.dump > 0 and args.dumpdir and nprint % max(1, round(args.dump / args.every)) == 0:
+        nv, nvin = q_.sum() / np.sum(aw_**2), q_[r < a_].sum() / np.sum(
+            aw_[r < a_] ** 2
+        )
+        if (
+            args.dump > 0
+            and args.dumpdir
+            and nprint % max(1, round(args.dump / args.every)) == 0
+        ):
             Path(args.dumpdir).mkdir(parents=True, exist_ok=True)
-            np.savez(f"{args.dumpdir}/phi_t{s * dt:06.1f}.npz", phi=ph_.astype(np.float32), u=ac.u.astype(np.float32))
+            np.savez(
+                f"{args.dumpdir}/phi_t{s * dt:06.1f}.npz",
+                phi=ph_.astype(np.float32),
+                u=ac.u.astype(np.float32),
+            )
         del ph_, rs_, aw_
         if not (s == s0 and s0 > 0):
             hist.append((s * dt, E, Eu, dph, cos, H, *cen, *sh))
         wt = (time.time() - t_wall) / max(1, s - s0)
-        print(f"  t {s * dt:6.2f}  E {E:.8e}  Eu/E {Eu / E:.3e}  |dphi|/|phi0| {dph:.4e}  cos {cos:.5f}  H/H0 {H / H0:.5f}  "
-              f"nonvec {nv:.3e} in {nvin:.3e}  cen {cen[0]:+.3f} {cen[1]:+.3f} {cen[2]:+.3f}  in/shell/out {sh[0]:.4f} {sh[1]:.4f} {sh[2]:.4f}  "
-              f"({wt:.2f} s/tick, ETA {wt * (nst - s) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {s * dt:6.2f}  E {E:.8e}  Eu/E {Eu / E:.3e}  |dphi|/|phi0| {dph:.4e}  cos {cos:.5f}  H/H0 {H / H0:.5f}  "
+            f"nonvec {nv:.3e} in {nvin:.3e}  cen {cen[0]:+.3f} {cen[1]:+.3f} {cen[2]:+.3f}  in/shell/out {sh[0]:.4f} {sh[1]:.4f} {sh[2]:.4f}  "
+            f"({wt:.2f} s/tick, ETA {wt * (nst - s) / 60:.1f} min)",
+            flush=True,
+        )
         nprint += 1
         if ck and s > s0 and s < nst and nprint % args.ckpt_every == 0:
-            np.savez(ck + ".tmp.npz", phi=PT.T, u=u, ph_prev=prevT.T, s=s, hist=np.array(hist))
+            np.savez(
+                ck + ".tmp.npz",
+                phi=PT.T,
+                u=u,
+                ph_prev=prevT.T,
+                s=s,
+                hist=np.array(hist),
+            )
             Path(ck + ".tmp.npz").replace(ck)
         del PT
         prevT = None
@@ -160,9 +194,11 @@ for s in range(s0, nst + 1):
         prevT = phiT()
     alat.step_cartan(0, dt, args.kappa, 2)
 h = np.array(hist)
-print(f"RESULT spheromak a {a_} P {args.P} vmax {args.vmax}  dE/E {h[-1, 1] / h[0, 1] - 1:+.1e}  Eu/E end {h[-1, 2] / h[-1, 1]:.3e}  "
-      f"|dphi| end {h[-1, 3]:.4f}  cos {h[0, 4]:.4f}->{h[-1, 4]:.4f}  H/H0 {h[-1, 5] / h[0, 5]:.4f}  drift {h[-1, 6]:+.3f} {h[-1, 7]:+.3f} {h[-1, 8]:+.3f}  "
-      f"in {h[0, 9]:.4f}->{h[-1, 9]:.4f}")
+print(
+    f"RESULT spheromak a {a_} P {args.P} vmax {args.vmax}  dE/E {h[-1, 1] / h[0, 1] - 1:+.1e}  Eu/E end {h[-1, 2] / h[-1, 1]:.3e}  "
+    f"|dphi| end {h[-1, 3]:.4f}  cos {h[0, 4]:.4f}->{h[-1, 4]:.4f}  H/H0 {h[-1, 5] / h[0, 5]:.4f}  drift {h[-1, 6]:+.3f} {h[-1, 7]:+.3f} {h[-1, 8]:+.3f}  "
+    f"in {h[0, 9]:.4f}->{h[-1, 9]:.4f}"
+)
 if args.save:
     Path(args.save).parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.save, phi=ac.phi, u=ac.u, hist=h, args=str(vars(args)))

@@ -37,7 +37,7 @@ from tst.substrate.adaptive.adaptive_flux_tube import (
 R_DOMAIN = 60.0
 N_THREADS = 8
 HOPS = 4  # octagon hops -- 16*HOPS=64 base tiles, well outside the ~8-tile
-          # minimal-loop anisotropy band this project's own code warns about
+# minimal-loop anisotropy band this project's own code warns about
 
 
 def build_cluster():
@@ -72,9 +72,17 @@ def octagon_zwobble_face_seq(axis, hops, m):
     leg1b = [d1] * hops
 
     seq = (
-        leg1a + chamfer1 + leg2 + chamfer2
-        + [13] * m + leg3 + [12] * m
-        + chamfer3 + leg4 + chamfer4 + leg1b
+        leg1a
+        + chamfer1
+        + leg2
+        + chamfer2
+        + [13] * m
+        + leg3
+        + [12] * m
+        + chamfer3
+        + leg4
+        + chamfer4
+        + leg1b
     )
     return np.array(seq, dtype=np.int32)
 
@@ -114,7 +122,10 @@ def main():
         print(f"FAILED: base octagon ring (hops={HOPS}) did not close at all.")
         return
     base_wn = winding_number(cl, base_tiles, axis="z")
-    print(f"base octagon ring: n_tiles={len(base_tiles)}  winding_number={base_wn:.4f}", flush=True)
+    print(
+        f"base octagon ring: n_tiles={len(base_tiles)}  winding_number={base_wn:.4f}",
+        flush=True,
+    )
     start_j = base_tiles[0]
 
     results = {}
@@ -162,12 +173,21 @@ def main():
         wn = winding_number(cl, tiles, axis="z")
 
         ax3d = fig.add_subplot(len(ms), 2, 2 * row + 1, projection="3d")
-        ax3d.plot(tp_closed[:, 0], tp_closed[:, 1], tp_closed[:, 2], "-o", color="C0", markersize=3)
+        ax3d.plot(
+            tp_closed[:, 0],
+            tp_closed[:, 1],
+            tp_closed[:, 2],
+            "-o",
+            color="C0",
+            markersize=3,
+        )
         ax3d.scatter(*tp[0], color="red", s=60, label="start/close tile")
         ax3d.set_xlabel("x")
         ax3d.set_ylabel("y")
         ax3d.set_zlabel("z")
-        ax3d.set_title(f"octagon, hops={HOPS}, m={m} hump\n(n_tiles={len(tiles)}, winding_number={wn:.4f})\n3D view")
+        ax3d.set_title(
+            f"octagon, hops={HOPS}, m={m} hump\n(n_tiles={len(tiles)}, winding_number={wn:.4f})\n3D view"
+        )
         ax3d.legend(fontsize=8)
 
         axz = fig.add_subplot(len(ms), 2, 2 * row + 2)

@@ -24,11 +24,20 @@ N_CELLS_PER_WAVELENGTH = 8
 
 def run(R, HALF_LEN, envelope_wavelengths, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH, envelope_wavelengths=envelope_wavelengths)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH,
+        envelope_wavelengths=envelope_wavelengths,
+    )
     wavelength, T = p["wavelength"], p["T"]
     dt = lat.stable_dt()
     n_steps = int(round(T / dt))
-    print(f"[{label}] N={lat.N} wavelength={wavelength:.3f} T={T:.3f} n_steps={n_steps}", flush=True)
+    print(
+        f"[{label}] N={lat.N} wavelength={wavelength:.3f} T={T:.3f} n_steps={n_steps}",
+        flush=True,
+    )
 
     u0, phi0 = lat.u.copy(), lat.phi.copy()
     t_run = time.time()
@@ -39,7 +48,9 @@ def run(R, HALF_LEN, envelope_wavelengths, label):
     u_T, phi_T = lat.u.copy(), lat.phi.copy()
     z_all = lat.pos[:, AXIS]
     r_perp = np.linalg.norm(np.delete(lat.pos, AXIS, axis=1), axis=1)
-    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (np.abs(z_all + wavelength) < 0.5 * HALF_LEN)
+    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (
+        np.abs(z_all + wavelength) < 0.5 * HALF_LEN
+    )
     core = (r_perp < 0.5 * R) & axial_ok
 
     tree = cKDTree(lat.pos)
@@ -55,7 +66,10 @@ def run(R, HALF_LEN, envelope_wavelengths, label):
     diff = a - b
     denom = np.sqrt(np.mean(a**2)) + np.sqrt(np.mean(b**2))
     rel_rms = np.sqrt(np.mean(diff**2)) / denom
-    print(f"[{label}] N_compared={valid_shift.sum()}  u_corr={corr_u:.6f}  phi_corr={corr_phi:.6f}  rel_rms={rel_rms:.6f}", flush=True)
+    print(
+        f"[{label}] N_compared={valid_shift.sum()}  u_corr={corr_u:.6f}  phi_corr={corr_phi:.6f}  rel_rms={rel_rms:.6f}",
+        flush=True,
+    )
     return corr_u, corr_phi, rel_rms
 
 

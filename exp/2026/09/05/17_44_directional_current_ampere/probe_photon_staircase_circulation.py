@@ -89,9 +89,11 @@ def report(lat, label, step):
     circ = circulation(lat.phi.T, lat.nb)
     phi_rms = float(np.sqrt(np.mean(lat.phi**2)))
     circ_rms = float(np.sqrt(np.mean(circ**2))) if circ.size else float("nan")
-    print(f"  [{label}] step={step:5d}  n_triangles={circ.size:8d}  "
-          f"phi_rms={phi_rms:.6e}  circ_rms={circ_rms:.6e}  "
-          f"circ_rms/phi_rms={circ_rms/phi_rms:.6e}")
+    print(
+        f"  [{label}] step={step:5d}  n_triangles={circ.size:8d}  "
+        f"phi_rms={phi_rms:.6e}  circ_rms={circ_rms:.6e}  "
+        f"circ_rms/phi_rms={circ_rms/phi_rms:.6e}"
+    )
     return circ_rms
 
 
@@ -127,15 +129,18 @@ if __name__ == "__main__":
     # they still need an isotropic sphere domain -- same WAVELENGTH/envelope
     # for a fair comparison, just a different (necessarily pricier) shape.
     run_case(
-        "sq-axis (z)", np.array([0.0, 0.0, 1.0]),
+        "sq-axis (z)",
+        np.array([0.0, 0.0, 1.0]),
         lambda: SubstrateLattice.cylinder(CYL_RADIUS, CYL_HALF_LEN, axis=2),
     )
     run_case(
-        "hex-axis (1,1,1)/sqrt3", np.array([1.0, 1.0, 1.0]) / np.sqrt(3.0),
+        "hex-axis (1,1,1)/sqrt3",
+        np.array([1.0, 1.0, 1.0]) / np.sqrt(3.0),
         lambda: SubstrateLattice(radius_cells=R_SPHERE),
     )
     generic = np.array([3.0, 1.3, 0.4])
     run_case(
-        "generic (off all 14 axes)", generic / np.linalg.norm(generic),
+        "generic (off all 14 axes)",
+        generic / np.linalg.norm(generic),
         lambda: SubstrateLattice(radius_cells=R_SPHERE),
     )

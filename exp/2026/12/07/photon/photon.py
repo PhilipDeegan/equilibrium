@@ -48,8 +48,10 @@ def run(lat, C, CT, Ec, Bc, w, amp, q, periods):
     e1 = float((E.astype(float) ** 2).sum() + (B.astype(float) ** 2).sum())
     ph = np.unwrap(np.angle(a))
     w_meas = abs(np.polyfit(np.arange(nsteps + 1) * dt, ph, 1)[0])
-    keep = abs(a[-max(1, nsteps // 10):]).mean() / abs(a[0])
-    return dict(w=w_meas, keep=keep, energy=e1 / e0, changes=changes / periods, cells=lat.m)
+    keep = abs(a[-max(1, nsteps // 10) :]).mean() / abs(a[0])
+    return dict(
+        w=w_meas, keep=keep, energy=e1 / e0, changes=changes / periods, cells=lat.m
+    )
 
 
 def main():
@@ -61,9 +63,11 @@ def main():
     plaqs = cells()
     t0 = time.time()
     if args.part in ("both", "amp"):
-        print(f"1. amplitude sweep: [100] mode, rounded integer leapfrog dt 1/{args.q}, {args.periods} periods; "
-              f"keep = in-mode amplitude at end / start; changes = nonzero value changes per period per even cell",
-              flush=True)
+        print(
+            f"1. amplitude sweep: [100] mode, rounded integer leapfrog dt 1/{args.q}, {args.periods} periods; "
+            f"keep = in-mode amplitude at end / start; changes = nonzero value changes per period per even cell",
+            flush=True,
+        )
         for n in (8, 16):
             lat = Lattice(n, 0)
             C = incidence(lat)
@@ -75,10 +79,16 @@ def main():
                 if r is None:
                     print(f"    amp {amp:8d}: rounds to zero", flush=True)
                     continue
-                print(f"    amp {amp:8d}: omega/k {r['w'] / k:.4f}, keep {r['keep']:.3f}, energy {r['energy']:.3f}, "
-                      f"changes/period/cell {r['changes'] / r['cells']:.1f}  {time.time() - t0:.0f}s", flush=True)
+                print(
+                    f"    amp {amp:8d}: omega/k {r['w'] / k:.4f}, keep {r['keep']:.3f}, energy {r['energy']:.3f}, "
+                    f"changes/period/cell {r['changes'] / r['cells']:.1f}  {time.time() - t0:.0f}s",
+                    flush=True,
+                )
     if args.part in ("both", "dir"):
-        print("2. directions: modes 2 pi/n (a,b,c) on the periodic cube, amp 2^20", flush=True)
+        print(
+            "2. directions: modes 2 pi/n (a,b,c) on the periodic cube, amp 2^20",
+            flush=True,
+        )
         for n in (8, 12, 16):
             lat = Lattice(n, 0)
             C = incidence(lat)
@@ -87,8 +97,11 @@ def main():
                 Ec, Bc, w, k = launch(lat, C, plaqs, abc)
                 r = run(lat, C, CT, Ec, Bc, w, 2**20, args.q, 20)
                 lam = 2 * np.pi / k
-                print(f"  n {n:2d} {str(abc):10s} lambda {lam:5.2f} cells: exact omega/k {w / k:.4f}, "
-                      f"run omega/k {r['w'] / k:.4f}, keep {r['keep']:.3f}  {time.time() - t0:.0f}s", flush=True)
+                print(
+                    f"  n {n:2d} {str(abc):10s} lambda {lam:5.2f} cells: exact omega/k {w / k:.4f}, "
+                    f"run omega/k {r['w'] / k:.4f}, keep {r['keep']:.3f}  {time.time() - t0:.0f}s",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

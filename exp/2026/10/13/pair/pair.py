@@ -2,7 +2,9 @@
 links a whole turn (tick phase 0.5 Omega, smoothed tau, then div-free project; sign s on the second); --kind zero:
 11/lie net-zero smooth tubes (wt, a0; sign s). --single: first ring only (reference). Per-ring |Gamma|-weighted z /
 rho (triangles nearest each ring's last z), energy, linked circulation on the axis. Question (Philip 10-13: imbalance
-is what bonds): do whole-turn rings (exterior flow) interact where net-zero rings (no exterior) do not?"""
+is what bonds): do whole-turn rings (exterior flow) interact where net-zero rings (no exterior) do not?
+"""
+
 import argparse
 import time
 
@@ -45,13 +47,26 @@ zs = [-args.d / 2, args.d / 2] if not args.single else [0.0]
 sg = [1.0, args.s]
 if args.kind == "turn":
     s_ = np.linspace(0, TWO_PI, 400, endpoint=False)
-    shifts = np.array([[a, b, c] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)], float) * side
+    shifts = (
+        np.array(
+            [[a, b, c] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)],
+            float,
+        )
+        * side
+    )
+
     def phase(X):
         th = 0
         for z, g in zip(zs, sg):
-            ring = np.stack([args.R0 * np.cos(s_), args.R0 * np.sin(s_), 0 * s_ + z], 1) + off
-            th = th + g * 0.5 * solid_angle(ring, X, shifts=shifts, n_threads=args.threads)
+            ring = (
+                np.stack([args.R0 * np.cos(s_), args.R0 * np.sin(s_), 0 * s_ + z], 1)
+                + off
+            )
+            th = th + g * 0.5 * solid_angle(
+                ring, X, shifts=shifts, n_threads=args.threads
+            )
         return th
+
     rng = np.random.default_rng(0)
     jumps = []
     for ax in range(3):
@@ -66,27 +81,39 @@ if args.kind == "turn":
         phi = phi - args.eps * ac.curl_curl_dec(phi)
     phi = C.project_div_free(ac, phi)
 else:
+
     def A_fn(X):
         X = wrapx(X - off)
         rc = np.maximum(np.hypot(X[:, 0], X[:, 1]), 1.0)
         A = 0
         for z, g in zip(zs, sg):
             dz = wrapx(X[:, 2:3] - z)[:, 0]
-            f = g * args.a0 * np.exp(-((rc - args.R0)**2 + dz**2) / (2 * args.wt**2))
+            f = g * args.a0 * np.exp(-((rc - args.R0) ** 2 + dz**2) / (2 * args.wt**2))
             dfr, dfz = -(rc - args.R0) / args.wt**2 * f, -dz / args.wt**2 * f
             Ar, Az = -dfz, f / rc + dfr
             A = A + np.stack([Ar * X[:, 0] / rc, Ar * X[:, 1] / rc, Az], 1)
         return A
+
     mid = (pos[:, None, :] + 0.5 * D[None]).reshape(-1, 3)
-    phi = C.project_div_free(ac, W[None, :] * np.einsum("nkd,kd->nk", A_fn(mid).reshape(N, 14, 3), D))
+    phi = C.project_div_free(
+        ac, W[None, :] * np.einsum("nkd,kd->nk", A_fn(mid).reshape(N, 14, 3), D)
+    )
 ac.u, ac.phi = np.zeros(N), phi
 print(f"IC built ({time.time() - t_wall:.0f} s)", flush=True)
 
-tri = [(ka, kb, ks) for ka in range(8) for kb in range(8) for ks in range(8, 14) if np.allclose(D[kb] - D[ka], D[ks])]
-cen = np.stack([wrapx(x + (D[ka] + D[kb]) / 3 - off) for ka, kb, _ in tri], 1).reshape(-1, 3)
+tri = [
+    (ka, kb, ks)
+    for ka in range(8)
+    for kb in range(8)
+    for ks in range(8, 14)
+    if np.allclose(D[kb] - D[ka], D[ks])
+]
+cen = np.stack([wrapx(x + (D[ka] + D[kb]) / 3 - off) for ka, kb, _ in tri], 1).reshape(
+    -1, 3
+)
 rho_t = np.hypot(cen[:, 0], cen[:, 1])
 kz = TWO_PI / side
-ich = int(np.argmin(np.sum((x - off)**2 * [1, 1, 0], 1)))
+ich = int(np.argmin(np.sum((x - off) ** 2 * [1, 1, 0], 1)))
 ch = [ich]
 for _ in range(args.P // 2 - 1):
     ch.append(nb[ch[-1], 13])
@@ -95,14 +122,21 @@ ch = np.array(ch)
 
 def stats(ph, zprev):
     a = ph / W
-    w = np.abs(np.stack([a[:, ka] + a[nb[:, ka], ks] - a[:, kb] for ka, kb, ks in tri], 1).ravel())
+    w = np.abs(
+        np.stack(
+            [a[:, ka] + a[nb[:, ka], ks] - a[:, kb] for ka, kb, ks in tri], 1
+        ).ravel()
+    )
     dist = np.stack([np.abs(wrapx(cen[:, 2] - z)) for z in zprev], 1)
     own = np.argmin(dist, 1)
     out = []
     for k in range(len(zprev)):
         m = (own == k) & (w > 1e-3 * w.max())
         wk = w[m]
-        zc = zprev[k] + np.angle(np.sum(wk * np.exp(1j * kz * wrapx(cen[m, 2] - zprev[k])))) / kz
+        zc = (
+            zprev[k]
+            + np.angle(np.sum(wk * np.exp(1j * kz * wrapx(cen[m, 2] - zprev[k])))) / kz
+        )
         out.append((wrapx(zc), np.sum(wk * rho_t[m]) / wk.sum(), wk.sum()))
     return out, np.sum(ph[ch, 13] / W[13]) / TWO_PI
 
@@ -117,8 +151,11 @@ def carry(a_, ref):
 
 dt = 0.4 / float(np.sum(W**2))
 nst, ev = int(round(args.T / dt)), max(1, int(round(args.every / dt)))
-print(f"kind {args.kind} single {args.single} P {args.P} N {N} R0 {args.R0} d {args.d} s {args.s} kappa {args.kappa} "
-      f"dt {dt:.4f} ticks {nst}", flush=True)
+print(
+    f"kind {args.kind} single {args.single} P {args.P} N {N} R0 {args.R0} d {args.d} s {args.s} kappa {args.kappa} "
+    f"dt {dt:.4f} ticks {nst}",
+    flush=True,
+)
 zprev = list(zs)
 ph_prev, t0 = ac.phi, time.time()
 for st in range(nst + 1):
@@ -128,9 +165,13 @@ for st in range(nst + 1):
         zprev = [r[0] for r in rs]
         E = np.sum(ac.u**2) + 0.5 * np.sum(ph_prev * ph)
         wtk = (time.time() - t0) / max(1, st)
-        print(f"  t {st * dt:6.2f} " + " | ".join(f"z {z:+8.3f} rho {r:6.3f} sum|G| {g:8.2f}" for z, r, g in rs)
-              + f" | gap {(wrapx(zprev[1] - zprev[0]) if len(zprev) > 1 else 0):+7.3f} linked {lk:+.5f} E {E:.6f}"
-              f" ({wtk:.2f} s/tick ETA {wtk * (nst - st) / 60:.0f} min)", flush=True)
+        print(
+            f"  t {st * dt:6.2f} "
+            + " | ".join(f"z {z:+8.3f} rho {r:6.3f} sum|G| {g:8.2f}" for z, r, g in rs)
+            + f" | gap {(wrapx(zprev[1] - zprev[0]) if len(zprev) > 1 else 0):+7.3f} linked {lk:+.5f} E {E:.6f}"
+            f" ({wtk:.2f} s/tick ETA {wtk * (nst - st) / 60:.0f} min)",
+            flush=True,
+        )
     if st == nst:
         break
     ph_prev = ac.phi

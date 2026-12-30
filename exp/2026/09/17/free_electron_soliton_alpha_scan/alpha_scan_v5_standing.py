@@ -141,7 +141,12 @@ def find_crossover(alphas, growths):
 
 def _worker(task):
     n, r, width, R_domain, n_periods_target, report_every, alpha = task
-    return (n, r, alpha, run_one(n, r, width, R_domain, n_periods_target, report_every, alpha))
+    return (
+        n,
+        r,
+        alpha,
+        run_one(n, r, width, R_domain, n_periods_target, report_every, alpha),
+    )
 
 
 def main():
@@ -166,7 +171,10 @@ def main():
         for alpha in alphas:
             tasks.append((n, r, width, R_domain, n_periods_target, report_every, alpha))
 
-    print(f"running {len(tasks)} (config,alpha) tasks across {N_WORKERS} workers...", flush=True)
+    print(
+        f"running {len(tasks)} (config,alpha) tasks across {N_WORKERS} workers...",
+        flush=True,
+    )
     with Pool(processes=N_WORKERS) as pool:
         raw = pool.map(_worker, tasks)
 
@@ -195,7 +203,11 @@ def main():
         growths = [r["spread_growth"] for r in res_list]
         alpha_star = find_crossover(alphas_sorted, growths)
         print(f"--> alpha* (spread_growth==0, linear interp): {alpha_star:.3f}")
-        all_results[(n, r)] = {"alphas": alphas_sorted, "res": res_list, "alpha_star": alpha_star}
+        all_results[(n, r)] = {
+            "alphas": alphas_sorted,
+            "res": res_list,
+            "alpha_star": alpha_star,
+        }
 
     print("\n=== summary: crossover alpha* per config (STANDING IC) ===")
     print(f"{'n':>3} {'r':>6} {'alpha*':>8}")
@@ -212,7 +224,9 @@ def main():
             for (n, r), d in all_results.items()
         },
         **{
-            f"n{n}_r{r}_slope": np.array([res["slope_frac_per_period"] for res in d["res"]])
+            f"n{n}_r{r}_slope": np.array(
+                [res["slope_frac_per_period"] for res in d["res"]]
+            )
             for (n, r), d in all_results.items()
         },
     )

@@ -29,9 +29,12 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     o = Ops(a.n)
-    print("steady self-feeding balance (Pi = -g M, dA/dt = 0): force = -(C^T C A) + g^2 grad(1/2|M|^2). Per ring seed (R 6, core 1.5): "
-          "cos = alignment of the self-transport pull with the rotation's restoring force (1 = same shape, can cancel), "
-          "ratio = |pull| / |restoring|, resid = |restoring - pull| / |restoring| (0 = steady)", flush=True)
+    print(
+        "steady self-feeding balance (Pi = -g M, dA/dt = 0): force = -(C^T C A) + g^2 grad(1/2|M|^2). Per ring seed (R 6, core 1.5): "
+        "cos = alignment of the self-transport pull with the rotation's restoring force (1 = same shape, can cancel), "
+        "ratio = |pull| / |restoring|, resid = |restoring - pull| / |restoring| (0 = steady)",
+        flush=True,
+    )
     for tw in a.twists:
         for amp in a.amps:
             A = seed(o, 6, 1.5, amp, tw * amp)
@@ -39,8 +42,11 @@ def main():
                 r = Rule(o, a.kind, g, cap)
                 lin, nl = gradV(r, A)
                 cos = lin @ nl / (np.linalg.norm(lin) * np.linalg.norm(nl) + 1e-300)
-                print(f"  twist {tw:.0f} amp {amp:5.1f} g {g:4.1f} cap {cap:5.1f}: cos {cos:+.3f} ratio {np.linalg.norm(nl) / np.linalg.norm(lin):9.3e} "
-                      f"resid {np.linalg.norm(lin - nl) / np.linalg.norm(lin):.3f}", flush=True)
+                print(
+                    f"  twist {tw:.0f} amp {amp:5.1f} g {g:4.1f} cap {cap:5.1f}: cos {cos:+.3f} ratio {np.linalg.norm(nl) / np.linalg.norm(lin):9.3e} "
+                    f"resid {np.linalg.norm(lin - nl) / np.linalg.norm(lin):.3f}",
+                    flush=True,
+                )
     print(f"{time.time() - t0:.0f}s")
 
 

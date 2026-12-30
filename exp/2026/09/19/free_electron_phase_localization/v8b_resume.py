@@ -47,7 +47,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         that_x = -mid[:, 1] / safe_rho
         that_y = mid[:, 0] / safe_rho
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
 
         K_plus = n / safe_rho
         theta_k_plus = K_plus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
@@ -57,7 +59,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         K_minus = -n / safe_rho
         theta_k_minus = K_minus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_minus_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k_minus)
-        phi_minus_k = amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        phi_minus_k = (
+            amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        )
 
         phi[:, k] = phi_plus_k + phi_minus_k
     lat.phi = phi
@@ -91,7 +95,9 @@ def run_one(n, r, width, R_domain, phase, n_periods_target, report_every, alpha)
     offsets, w = face_offsets(lat)
     K = n / r
     omega_pred = dispersion_omega(offsets, w, axis=1, K=K)
-    theta, env, rho = build_two_component_ic(lat, offsets, w, n, r, width, omega_pred, phase)
+    theta, env, rho = build_two_component_ic(
+        lat, offsets, w, n, r, width, omega_pred, phase
+    )
     mask = env > 0.05 * env.max()
 
     dt = lat.stable_dt()
@@ -159,7 +165,10 @@ def main():
             for line in f:
                 r_ = json.loads(line)
                 done.add((round(r_["phase"], 6), round(r_["alpha"], 6)))
-        print(f"found {len(done)} already-done results in {RESULTS_FILE}, skipping those", flush=True)
+        print(
+            f"found {len(done)} already-done results in {RESULTS_FILE}, skipping those",
+            flush=True,
+        )
 
     tasks = [
         (n, r, width, R_domain, phase, n_periods_target, report_every, alpha)
@@ -168,7 +177,10 @@ def main():
         if (round(phase, 6), round(alpha, 6)) not in done
     ]
 
-    print(f"running {len(tasks)} remaining (phase,alpha) tasks across {N_WORKERS} workers", flush=True)
+    print(
+        f"running {len(tasks)} remaining (phase,alpha) tasks across {N_WORKERS} workers",
+        flush=True,
+    )
 
     t_start = time.time()
     n_done = 0
@@ -190,9 +202,13 @@ def main():
                     flush=True,
                 )
 
-    print(f"\ndone with remaining tasks in {(time.time()-t_start)/60:.1f} min", flush=True)
+    print(
+        f"\ndone with remaining tasks in {(time.time()-t_start)/60:.1f} min", flush=True
+    )
 
-    print("\n=== full summary (all 32, old + new) from v8b_results.jsonl ===", flush=True)
+    print(
+        "\n=== full summary (all 32, old + new) from v8b_results.jsonl ===", flush=True
+    )
     all_res = []
     with open(RESULTS_FILE) as f:
         for line in f:
@@ -207,7 +223,9 @@ def main():
             grow = 100 * r_["spread_growth"]
             slope = 100 * r_["slope_frac_per_period"]
             agree = "  <-- AGREE" if (grow < 0 and slope < 0) else ""
-            print(f"  alpha={r_['alpha']:.2f}  grow%={grow:+7.2f}  slope%={slope:+7.2f}{agree}")
+            print(
+                f"  alpha={r_['alpha']:.2f}  grow%={grow:+7.2f}  slope%={slope:+7.2f}{agree}"
+            )
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ axis (rho_cyl < rc - a - 4 xi, |z - zc| < a + 4 xi, not in a tube region), floor
 sphere, whole box for a periodic box). (rc, zc) from the coil-only core (rho < 0.25, rho_cyl > rc0 / 2).
 Gradient energy on a sphere only over cells within dt < a + 12 xi or the axis region (pairs on the full 43M-cell
 lattice are too heavy); floor E is then not computed."""
+
 import argparse
 from pathlib import Path
 
@@ -16,13 +17,20 @@ from scipy.spatial import cKDTree
 from equilibrium.substrate.walk import rest_state, to_complex
 
 p = argparse.ArgumentParser()
-p.add_argument("--state", action="append", required=True, help="path to state_t*.npz (pos.npy beside it)")
+p.add_argument(
+    "--state",
+    action="append",
+    required=True,
+    help="path to state_t*.npz (pos.npy beside it)",
+)
 p.add_argument("--m", type=float, default=0.8)
 p.add_argument("--a", type=float, default=10.0)
 p.add_argument("--r0", type=float, required=True)
 p.add_argument("--xi", type=float, default=3.9)
 p.add_argument("--sponge", type=float, default=0.25, help="sphere only")
-p.add_argument("--census_rho", type=float, default=0.6, help="off-structure piece threshold")
+p.add_argument(
+    "--census_rho", type=float, default=0.6, help="off-structure piece threshold"
+)
 p.add_argument("--census_min", type=int, default=10)
 p.add_argument("--box", type=float, default=0.0, help="periodic box side (0 = sphere)")
 args = p.parse_args()
@@ -51,8 +59,12 @@ for f in map(Path, args.state):
     if args.box:
         dz = (dz + args.box / 2) % args.box - args.box / 2
     dt = np.hypot(rho_c - rc, dz)
-    regs = {"interior": dt < a_ - 1.5 * xi, "strands": np.abs(dt - a_) < 1.5 * xi,
-            "near": (dt >= a_ + 1.5 * xi) & (dt < a_ + 4 * xi), "outer": (dt >= a_ + 4 * xi) & (dt < a_ + 10 * xi)}
+    regs = {
+        "interior": dt < a_ - 1.5 * xi,
+        "strands": np.abs(dt - a_) < 1.5 * xi,
+        "near": (dt >= a_ + 1.5 * xi) & (dt < a_ + 4 * xi),
+        "outer": (dt >= a_ + 4 * xi) & (dt < a_ + 10 * xi),
+    }
     tube = dt < a_ + 10 * xi
     regs["axis"] = (rho_c < rc - a_ - 4 * xi) & (np.abs(dz) < a_ + 4 * xi) & ~tube
     regs["floor"] = inner & ~tube & ~regs["axis"]
@@ -75,30 +87,62 @@ for f in map(Path, args.state):
     Dt, Et = sum(D.values()), sum(v_ for k, v_ in E.items() if args.box or k != "floor")
     Ds = D["interior"] + D["strands"] + D["near"]
     Es = E["interior"] + E["strands"] + E["near"]
-    print(f"{f.parent.name} t {t}: rc {rc:.1f} zc {zc:+.1f} coil core {cc.sum()} axis core {(core & ~cc).sum()} "
-          f"floor/cell {D['floor'] / max(regs['floor'].sum(), 1):+.2e}", flush=True)
-    print("   D  " + "  ".join(f"{k} {D[k]:9.0f}" for k in regs) + f"  | total {Dt:.0f}", flush=True)
-    print("   E  " + "  ".join(f"{k} {E[k]:9.1f}" for k in regs) + f"  | total {Et:.1f}"
-          + ("" if args.box else " (floor E not computed)"), flush=True)
-    print(f"   structure (interior + strands + near): D {Ds:.0f}  E {Es:.1f}  E/D {Es / Ds:.4f}", flush=True)
+    print(
+        f"{f.parent.name} t {t}: rc {rc:.1f} zc {zc:+.1f} coil core {cc.sum()} axis core {(core & ~cc).sum()} "
+        f"floor/cell {D['floor'] / max(regs['floor'].sum(), 1):+.2e}",
+        flush=True,
+    )
+    print(
+        "   D  " + "  ".join(f"{k} {D[k]:9.0f}" for k in regs) + f"  | total {Dt:.0f}",
+        flush=True,
+    )
+    print(
+        "   E  "
+        + "  ".join(f"{k} {E[k]:9.1f}" for k in regs)
+        + f"  | total {Et:.1f}"
+        + ("" if args.box else " (floor E not computed)"),
+        flush=True,
+    )
+    print(
+        f"   structure (interior + strands + near): D {Ds:.0f}  E {Es:.1f}  E/D {Es / Ds:.4f}",
+        flush=True,
+    )
     off = np.nonzero((rho < args.census_rho) & inner & (dt >= a_ + 4 * xi))[0]
     if len(off):
         qo = np.mod(pos[off] + args.box / 2, args.box) if args.box else pos[off]
         if args.box:
             qo[qo >= args.box] = 0.0
-        po = cKDTree(qo, boxsize=args.box if args.box else None).query_pairs(1.0 + 1e-6, output_type="ndarray")
-        G = coo_matrix((np.ones(len(po)), (po[:, 0], po[:, 1])), shape=(len(off), len(off)))
+        po = cKDTree(qo, boxsize=args.box if args.box else None).query_pairs(
+            1.0 + 1e-6, output_type="ndarray"
+        )
+        G = coo_matrix(
+            (np.ones(len(po)), (po[:, 0], po[:, 1])), shape=(len(off), len(off))
+        )
         nc, lab = connected_components(G, directed=False)
         cl = []
         for c in range(nc):
             idx = off[lab == c]
             if len(idx) < args.census_min:
                 continue
-            cl.append((len(idx), rho[idx].min(), np.sum((1 - rho)[idx]), np.sum(ec[idx]),
-                       rho_c[idx].mean(), pos[idx, 2].mean() - zc))
+            cl.append(
+                (
+                    len(idx),
+                    rho[idx].min(),
+                    np.sum((1 - rho)[idx]),
+                    np.sum(ec[idx]),
+                    rho_c[idx].mean(),
+                    pos[idx, 2].mean() - zc,
+                )
+            )
         cl.sort(key=lambda c_: -c_[2])
-        print(f"   census off-structure (rho < {args.census_rho}, >= {args.census_min} cells): {len(cl)} pieces, "
-              f"D {sum(c_[2] for c_ in cl):.0f}, E {sum(c_[3] for c_ in cl):.1f}", flush=True)
+        print(
+            f"   census off-structure (rho < {args.census_rho}, >= {args.census_min} cells): {len(cl)} pieces, "
+            f"D {sum(c_[2] for c_ in cl):.0f}, E {sum(c_[3] for c_ in cl):.1f}",
+            flush=True,
+        )
         for c_ in cl[:8]:
-            print(f"     cells {c_[0]:6d} min rho {c_[1]:.2f} D {c_[2]:8.0f} E {c_[3]:7.1f} at rho_cyl {c_[4]:6.1f} "
-                  f"z-zc {c_[5]:+6.1f}", flush=True)
+            print(
+                f"     cells {c_[0]:6d} min rho {c_[1]:.2f} D {c_[2]:8.0f} E {c_[3]:7.1f} at rho_cyl {c_[4]:6.1f} "
+                f"z-zc {c_[5]:+6.1f}",
+                flush=True,
+            )

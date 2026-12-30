@@ -19,7 +19,9 @@ def main():
     ap.add_argument("--seed", type=int, default=5)
     a = ap.parse_args()
     n, c = a.n, a.n / 2
-    P = [np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)]
+    P = [
+        np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)
+    ]
     X = [((p - c) + n / 2) % n - n / 2 for p in P]
     if a.shape == "slab":
         dist = [np.abs(x[..., 0]) - a.w / 2 for x in X]
@@ -56,19 +58,25 @@ def main():
     st = [x / m for x in acc]
     mi = [x / m for x in mac]
     en = [x / m for x in eac]
-    print(f"settle: swap --pool, n {n}, E {a.E}, {a.shape} of minority, width {a.w}, settle {a.settle}, average {a.avg} | "
-          f"swaps/site/tick {sw / a.avg / n**3:.4f}, releases {tp / a.avg / n**3:.4f}, conserved {g.total() == T0} | {time.time() - t0:.0f}s")
+    print(
+        f"settle: swap --pool, n {n}, E {a.E}, {a.shape} of minority, width {a.w}, settle {a.settle}, average {a.avg} | "
+        f"swaps/site/tick {sw / a.avg / n**3:.4f}, releases {tp / a.avg / n**3:.4f}, conserved {g.total() == T0} | {time.time() - t0:.0f}s"
+    )
     D = np.concatenate([d.ravel() for d in dist])
     S = np.concatenate([x.ravel() for x in st])
     M = np.concatenate([x.ravel() for x in mi])
     En = np.concatenate([x.ravel() for x in en])
     farsel = D > a.far
     far, efar = S[farsel].mean(), En[farsel].mean()
-    print(f"  far (d > {a.far}) store {far:.4f}, total energy per site {efar:.4f}; by distance from the surface (outside > 0): store - far, total energy - far, minority")
+    print(
+        f"  far (d > {a.far}) store {far:.4f}, total energy per site {efar:.4f}; by distance from the surface (outside > 0): store - far, total energy - far, minority"
+    )
     for lo in np.arange(-a.w / 2, min(D.max(), a.dmax), 1.0):
         sel = (D >= lo) & (D < lo + 1)
         if sel.any():
-            print(f"    d {lo:+5.1f}..{lo + 1:+5.1f}: store {S[sel].mean() - far:+.4f}  energy {En[sel].mean() - efar:+.4f}  minority {M[sel].mean():.4f}  ({sel.sum()} sites)")
+            print(
+                f"    d {lo:+5.1f}..{lo + 1:+5.1f}: store {S[sel].mean() - far:+.4f}  energy {En[sel].mean() - efar:+.4f}  minority {M[sel].mean():.4f}  ({sel.sum()} sites)"
+            )
     for hh in (0, 1):
         Eh = np.concatenate([x.ravel() for x in eh[hh]]) / (m / 2)
         row = []
@@ -79,7 +87,11 @@ def main():
     if a.shape == "ball":
         Xa = np.concatenate([x.reshape(-1, 3) for x in X])
         U = Xa / np.maximum(np.linalg.norm(Xa, axis=1), 1e-9)[:, None]
-        fam = {"100": np.eye(3), "110": np.array([[1, 1, 0], [1, 0, 1], [0, 1, 1]]) / np.sqrt(2), "111": np.array([[1, 1, 1]]) / np.sqrt(3)}
+        fam = {
+            "100": np.eye(3),
+            "110": np.array([[1, 1, 0], [1, 0, 1], [0, 1, 1]]) / np.sqrt(2),
+            "111": np.array([[1, 1, 1]]) / np.sqrt(3),
+        }
         for nm, vs in fam.items():
             cone = np.max(np.abs(U @ vs.T), 1) > 0.95
             row = []

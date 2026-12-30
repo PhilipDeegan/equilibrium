@@ -17,8 +17,11 @@ for E in ("0.001", "0.003", "0.01"):
     ax[1].plot(r[:, 0] / cr, r[:, 8] / float(E), lw=0.8, label=f"E={E}")
     r = np.load(here / f"rec_dipole_g100_E{E}x.npz")["rec"]
     ax[2].plot(r[:, 0] / cr, r[:, 9] / float(E), lw=0.8, label=f"E={E}")
-for ic, col, lab in (("gauss_g100_E0z", 11, "gauss |p_z|"), ("dipole_g100_E0x", 9, "dipole |p_x|"),
-                     ("dipole_g100_E0x", 6, "dipole |x_c core|")):
+for ic, col, lab in (
+    ("gauss_g100_E0z", 11, "gauss |p_z|"),
+    ("dipole_g100_E0x", 9, "dipole |p_x|"),
+    ("dipole_g100_E0x", 6, "dipole |x_c core|"),
+):
     r = np.load(here / f"rec_{ic}.npz")["rec"]
     ax[3].semilogy(r[:, 0] / cr, np.abs(r[:, col]) + 1e-20, lw=0.8, label=lab)
 ax[0].set_ylabel("gauss z_c(core) / E")

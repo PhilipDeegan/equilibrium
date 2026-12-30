@@ -24,8 +24,11 @@ def run(st, f, n, settle=3000, window=600):
     x = np.concatenate([(w.s[k] - 1).ravel() for k in (0, 1)])
     lv = np.bincount(x)
     per = f"period {first_rep[1]}" if first_rep else "no repeat"
-    print(f"{st:6s} n {n:2d} fill {f:.2f} (E {E}): {per}, swapping pairs {np.mean(pairs):.0f} = {np.mean(pairs) / max(E, 1):.3f} per count, "
-          f"levels {dict(enumerate(lv.tolist()))}, ev-od {(w.s[0] - w.s[1]).mean():+.3f}", flush=True)
+    print(
+        f"{st:6s} n {n:2d} fill {f:.2f} (E {E}): {per}, swapping pairs {np.mean(pairs):.0f} = {np.mean(pairs) / max(E, 1):.3f} per count, "
+        f"levels {dict(enumerate(lv.tolist()))}, ev-od {(w.s[0] - w.s[1]).mean():+.3f}",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

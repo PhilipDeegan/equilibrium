@@ -60,7 +60,15 @@ def main():
             for t in range(args.burn):
                 P, C = step(lut, P, C)
                 if t % 100 == 99:
-                    act.append(float(np.mean(np.concatenate([(C[0] != P[0]).ravel(), (C[1] != P[1]).ravel()]))))
+                    act.append(
+                        float(
+                            np.mean(
+                                np.concatenate(
+                                    [(C[0] != P[0]).ravel(), (C[1] != P[1]).ravel()]
+                                )
+                            )
+                        )
+                    )
             rec = np.zeros((args.rec, 2 * n**3), np.uint8)
             for t in range(args.rec):
                 P, C = step(lut, P, C)
@@ -70,16 +78,20 @@ def main():
             dens = smooth(sw, n, 2)
             frozen = sw == 0
             cyc = (per > 1) & ~frozen
-            line = (f"{name:11s} rho0 {rho:.2f}: activity (switch/cell/tick) burn-in {' '.join(f'{a:.3f}' for a in act[::2])}"
-                    f" -> {sw.mean():.3f}; cells frozen {frozen.mean():.2f}, short cycles (P<={args.pmax}) "
-                    f"{cyc.mean():.2f}, aperiodic {(per == 0).mean():.2f}")
+            line = (
+                f"{name:11s} rho0 {rho:.2f}: activity (switch/cell/tick) burn-in {' '.join(f'{a:.3f}' for a in act[::2])}"
+                f" -> {sw.mean():.3f}; cells frozen {frozen.mean():.2f}, short cycles (P<={args.pmax}) "
+                f"{cyc.mean():.2f}, aperiodic {(per == 0).mean():.2f}"
+            )
             if cyc.sum() > 50:
                 q = np.quantile(dens[cyc], [0.2, 0.8])
                 lo, hi = cyc & (dens <= q[0]), cyc & (dens >= q[1])
                 own_lo = per[lo] * sw[lo]
                 own_hi = per[hi] * sw[hi]
-                line += (f"; cycle period in ticks: low-activity surroundings {np.median(per[lo]):.0f}, "
-                         f"high {np.median(per[hi]):.0f}; periods seen {sorted(set(per[cyc].tolist()))[:10]}")
+                line += (
+                    f"; cycle period in ticks: low-activity surroundings {np.median(per[lo]):.0f}, "
+                    f"high {np.median(per[hi]):.0f}; periods seen {sorted(set(per[cyc].tolist()))[:10]}"
+                )
             print(line + f"  {time.time() - t0:.0f}s", flush=True)
 
 

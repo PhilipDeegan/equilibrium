@@ -14,9 +14,12 @@ Cf, rf = build(3 * nc)
 CcT, CfT = Cc.T.tocsr(), Cf.T.tocsr()
 R, _ = restriction(nc)
 ic, if_ = rc // 2, rf // 2
-print(f"two-scale drift: coarse {nc}^3, fine {3 * nc}^3 (ratio 3), same physical dt (coarse {dtc}, fine {3 * dtc} fine "
-      f"ticks), same step count; fine IC = prolongation of the coarse IC (E and dE/dt), compare R E_fine with E_coarse; "
-      f"setup {time.time() - t0:.0f}s", flush=True)
+print(
+    f"two-scale drift: coarse {nc}^3, fine {3 * nc}^3 (ratio 3), same physical dt (coarse {dtc}, fine {3 * dtc} fine "
+    f"ticks), same step count; fine IC = prolongation of the coarse IC (E and dE/dt), compare R E_fine with E_coarse; "
+    f"setup {time.time() - t0:.0f}s",
+    flush=True,
+)
 for m in (1, 2, 3):
     kc = np.array([2 * np.pi / nc * m, 0, 0])
     lam = nc / m
@@ -41,7 +44,10 @@ for m in (1, 2, 3):
     phc = np.exp(1j * (ic @ kc))
     Ec = (phc[:, None] * u[None, :]).ravel()
     Bc = Cc @ Ec / (1j * wc)
-    print(f"  IC check: |R E_f - E_c| / |E_c| = {np.linalg.norm(R @ Ef - Ec) / np.linalg.norm(Ec):.1e}", flush=True)
+    print(
+        f"  IC check: |R E_f - E_c| / |E_c| = {np.linalg.norm(R @ Ef - Ec) / np.linalg.norm(Ec):.1e}",
+        flush=True,
+    )
     Ec, Bc, Ef, Bf = Ec.real.copy(), Bc.real.copy(), Ef.real.copy(), Bf.real.copy()
     P = 2 * np.pi / wc
     steps = int(periods * P / dtc)
@@ -56,7 +62,13 @@ for m in (1, 2, 3):
         if s % int(P / dtc) == 0:
             rows.append((s * dtc / P, np.linalg.norm(R @ Ef - Ec) / np.linalg.norm(Ec)))
     pred = [2 * abs(np.sin((wf - wc) * t * P / 2)) for t, _ in rows]
-    print(f"  lambda {lam:5.2f}: omega coarse {wc:.5f}, fine (coarse units) {wf:.5f}, dw/w {(wf - wc) / wc:+.2e}; "
-          f"{time.time() - t0:.0f}s", flush=True)
+    print(
+        f"  lambda {lam:5.2f}: omega coarse {wc:.5f}, fine (coarse units) {wf:.5f}, dw/w {(wf - wc) / wc:+.2e}; "
+        f"{time.time() - t0:.0f}s",
+        flush=True,
+    )
     for (t, d), p in list(zip(rows, pred))[::4] + [(rows[-1], pred[-1])]:
-        print(f"     period {t:5.1f}: |R E_f - E_c|/|E_c| {d:.3e}   (phase-drift prediction {p:.3e})", flush=True)
+        print(
+            f"     period {t:5.1f}: |R E_f - E_c|/|E_c| {d:.3e}   (phase-drift prediction {p:.3e})",
+            flush=True,
+        )

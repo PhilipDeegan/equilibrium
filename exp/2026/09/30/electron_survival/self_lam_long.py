@@ -29,7 +29,9 @@ p.add_argument("--crossings", type=float, default=60.0)
 p.add_argument("--eps", type=float, default=0.0)
 p.add_argument("--gs", default="36")
 p.add_argument("--ics", default="gauss,dipole")
-p.add_argument("--snap_every", type=float, default=5.0, help="crossings between snapshots")
+p.add_argument(
+    "--snap_every", type=float, default=5.0, help="crossings between snapshots"
+)
 p.add_argument("--tag", default="")
 p.add_argument("--dt_frac", type=float, default=1.0)
 p.add_argument("--integrator", choices=["euler", "midpoint"], default="euler")
@@ -47,13 +49,17 @@ def build(ic, amp, width):
 
 
 def e_cell(lat):
-    return 0.5 * lat.u**2 + 0.25 * np.sum(np.where(lat.nb >= 0, lat.phi, 0.0) ** 2, axis=1)
+    return 0.5 * lat.u**2 + 0.25 * np.sum(
+        np.where(lat.nb >= 0, lat.phi, 0.0) ** 2, axis=1
+    )
 
 
 def rhs(lat, alpha, u, phi):
     valid = lat.nb >= 0
     nb = np.where(valid, lat.nb, 0)
-    lam = args.eps + alpha * (u**2 + 0.5 * np.sum(np.where(valid, phi, 0.0) ** 2, axis=1))
+    lam = args.eps + alpha * (
+        u**2 + 0.5 * np.sum(np.where(valid, phi, 0.0) ** 2, axis=1)
+    )
     sig = 1.0 / (1.0 + lam)
     sw = np.where(valid, 0.5 * (sig[:, None] + sig[nb]) * _W[None, :], 0.0)
     return -(sw * phi).sum(axis=1), -sw * (u[nb] - u[:, None]), lam
@@ -84,11 +90,21 @@ def split_core(lat, core):
     fi, fk, fj = i[once], k[once], j[once]
     w = _W[fk]
     F = len(fi)
-    G = sp.csr_matrix((np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))), shape=(F, lat.N))
+    G = sp.csr_matrix(
+        (
+            np.concatenate([w, -w]),
+            (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+        ),
+        shape=(F, lat.N),
+    )
     f = lat.phi[fi, fk]
     fg = G @ lsqr(G, f, atol=1e-12, btol=1e-12, iter_lim=20000)[0]
     fc = core[fi] & core[fj]
-    eu, eg, es = 0.5 * np.sum(lat.u[core] ** 2), 0.5 * np.sum(fg[fc] ** 2), 0.5 * np.sum((f - fg)[fc] ** 2)
+    eu, eg, es = (
+        0.5 * np.sum(lat.u[core] ** 2),
+        0.5 * np.sum(fg[fc] ** 2),
+        0.5 * np.sum((f - fg)[fc] ** 2),
+    )
     t = eu + eg + es
     return eu / t, eg / t, es / t
 
@@ -113,10 +129,25 @@ def run(ic, alpha, amp, width, crossings, snap_dir=None, every=20):
             e = e_cell(lat)
             ec = e[core]
             sig = 1.0 / (1.0 + lat.lam[core])
-            rec.append(((s + 1) * dt, ec.sum() / E0_core, np.sum(ec * sig) / ec.sum(), sig.min(),
-                        np.sqrt(np.sum(ec * r[core] ** 2) / ec.sum()), lat.lam.max(), e.sum()))
+            rec.append(
+                (
+                    (s + 1) * dt,
+                    ec.sum() / E0_core,
+                    np.sum(ec * sig) / ec.sum(),
+                    sig.min(),
+                    np.sqrt(np.sum(ec * r[core] ** 2) / ec.sum()),
+                    lat.lam.max(),
+                    e.sum(),
+                )
+            )
         if snap_dir is not None and ((s + 1) % snap_n == 0 or s == n - 1):
-            np.savez(snap_dir / f"state_{s + 1:07d}.npz", t=(s + 1) * dt, u=lat.u, phi=lat.phi, lam=lat.lam)
+            np.savez(
+                snap_dir / f"state_{s + 1:07d}.npz",
+                t=(s + 1) * dt,
+                u=lat.u,
+                phi=lat.phi,
+                lam=lat.lam,
+            )
     return lat, core, np.array(rec)
 
 
@@ -124,6 +155,7 @@ COLS = "t Ecore/E0 sigma_core(E-weighted) sigma_min r_rms lam_max Etot"
 
 if args.mode == "energy":
     from equilibrium.substrate.lattice import SubstrateLattice
+
     for integ in ("euler", "midpoint"):
         for frac in (1.0, 0.5, 0.25):
             lat = SubstrateLattice(radius_cells=8.0)
@@ -139,14 +171,24 @@ if args.mode == "energy":
                     lat.lam[:] = 100.0 * 2.0 * e_cell(lat)
                     lat.step(dt)
                 dev = max(dev, abs(e_cell(lat).sum() / H0 - 1))
-            print(f"{integ:8s} dt_frac={frac:5.3f}: max |H/H0 - 1| over t<100 = {dev:.3e}"
-                  + (f"  iterations mean {np.mean(its):.1f} max {max(its)}" if its else ""), flush=True)
+            print(
+                f"{integ:8s} dt_frac={frac:5.3f}: max |H/H0 - 1| over t<100 = {dev:.3e}"
+                + (
+                    f"  iterations mean {np.mean(its):.1f} max {max(its)}"
+                    if its
+                    else ""
+                ),
+                flush=True,
+            )
 
 elif args.mode == "scaling":
     for alpha, amp in [(4.0, 3.0), (36.0, 1.0)]:
         lat, core, rec = run("gauss", alpha, amp, 1.5, 3.0)
-        print(f"alpha={alpha} amp={amp}: Ecore/E0 {rec[-1, 1]:.12e} lam_max {rec[-1, 5]:.12e} "
-              f"u/amp[0] {lat.u[0] / amp:.12e}", flush=True)
+        print(
+            f"alpha={alpha} amp={amp}: Ecore/E0 {rec[-1, 1]:.12e} lam_max {rec[-1, 5]:.12e} "
+            f"u/amp[0] {lat.u[0] / amp:.12e}",
+            flush=True,
+        )
 
 elif args.mode == "long":
     for ic in args.ics.split(","):
@@ -159,8 +201,10 @@ elif args.mode == "long":
                 lat, core, rec = run(ic, g, 1.0, width, args.crossings, snap_dir=sd)
                 np.save(sd / "pos.npy", lat.pos)
                 np.savez(out / f"long_{name}.npz", rec=rec, cols=COLS)
-                print(f"{name}: {time.time() - t0:.0f}s  split u/grad/sol {'/'.join(f'{x:.3f}' for x in split_core(lat, core))}",
-                      flush=True)
+                print(
+                    f"{name}: {time.time() - t0:.0f}s  split u/grad/sol {'/'.join(f'{x:.3f}' for x in split_core(lat, core))}",
+                    flush=True,
+                )
                 for q in (0.1, 0.25, 0.5, 0.75, 1.0):
                     row = rec[min(int(q * (len(rec) - 1)), len(rec) - 1)]
                     print("   " + "  ".join(f"{v:.4e}" for v in row), flush=True)
@@ -174,10 +218,35 @@ else:
                 t = rec[:, 0]
                 late = rec[t > 0.7 * t[-1]]
                 su, sg, ss = split_core(lat, core)
-                row = (ic, width, g, late[:, 1].mean(), late[:, 2].mean(), late[:, 4].mean(), rec[-1, 5], su, sg, ss)
+                row = (
+                    ic,
+                    width,
+                    g,
+                    late[:, 1].mean(),
+                    late[:, 2].mean(),
+                    late[:, 4].mean(),
+                    rec[-1, 5],
+                    su,
+                    sg,
+                    ss,
+                )
                 rows.append(row)
-                print(f"{ic:6s} w={width:g} g={g:6.1f}: Ecore late {row[3]:.4e}  sigma_core {row[4]:.4e}  "
-                      f"r_rms {row[5]:.3f}  lam_max {row[6]:.3e}  split {su:.3f}/{sg:.3f}/{ss:.3f}", flush=True)
-                np.savez(out / f"scan_{ic}_w{width:g}_g{g:g}{args.tag}.npz", rec=rec, cols=COLS,
-                         u=lat.u, phi=lat.phi, lam=lat.lam, pos=lat.pos)
-    np.save(out / f"scan_rows{args.tag}.npy", np.array(rows, dtype=object), allow_pickle=True)
+                print(
+                    f"{ic:6s} w={width:g} g={g:6.1f}: Ecore late {row[3]:.4e}  sigma_core {row[4]:.4e}  "
+                    f"r_rms {row[5]:.3f}  lam_max {row[6]:.3e}  split {su:.3f}/{sg:.3f}/{ss:.3f}",
+                    flush=True,
+                )
+                np.savez(
+                    out / f"scan_{ic}_w{width:g}_g{g:g}{args.tag}.npz",
+                    rec=rec,
+                    cols=COLS,
+                    u=lat.u,
+                    phi=lat.phi,
+                    lam=lat.lam,
+                    pos=lat.pos,
+                )
+    np.save(
+        out / f"scan_rows{args.tag}.npy",
+        np.array(rows, dtype=object),
+        allow_pickle=True,
+    )

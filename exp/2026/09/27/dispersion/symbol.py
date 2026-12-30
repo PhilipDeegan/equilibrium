@@ -9,6 +9,7 @@ Eigenvalues of the 7x7 owned-face block are omega^2. Transverse modes found by o
 midpoint-sampled plane wave W_m e^{i theta_m / 2} p.d_m. Also: step()'s u sector symbol for comparison,
 and the factorisation of the transverse error into g (gradient) and the reconstruction.
 """
+
 import json
 from pathlib import Path
 
@@ -16,7 +17,9 @@ import numpy as np
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 W, D, MIR = C.W, C.D_HAT, C.K_MIRROR
 Pw, Pg = C._DW_PINV, C._D_PINV
@@ -75,7 +78,9 @@ for r in rows:
         w2, ov = u_sector(k * n, h), 1.0
         meas = r["u"]["dc_c"]
     pred = (2 / dt) * np.arcsin(0.5 * dt * np.sqrt(w2)) / (C0 * k) - 1
-    print(f"{r['mode']}    {r['dir']:6s} {k * h:.3f}  {meas:+.5f}  {np.sqrt(w2) / (C0 * k) - 1:+.5f}  {pred:+.5f}          {ov:.4f}")
+    print(
+        f"{r['mode']}    {r['dir']:6s} {k * h:.3f}  {meas:+.5f}  {np.sqrt(w2) / (C0 * k) - 1:+.5f}  {pred:+.5f}          {ov:.4f}"
+    )
 
 print("\n7 eigenvalues omega^2/(c k)^2 at kh=0.196 (h=0.125):")
 for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0]):
@@ -83,7 +88,9 @@ for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0]):
     ev = np.sort(np.linalg.eigvals(symbol(k * n, 0.125)[0]).real) / (C0 * k) ** 2
     print(f"  n={np.round(n, 3)}: " + " ".join(f"{v:.4g}" for v in ev))
 
-print("\nsmall-kh coefficients of dc/c / (kh)^2 (kh=0.01), and the gradient part alone (|g x p| / k - 1):")
+print(
+    "\nsmall-kh coefficients of dc/c / (kh)^2 (kh=0.01), and the gradient part alone (|g x p| / k - 1):"
+)
 for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0], [1, 2, 3]):
     n = np.array(n, float) / np.linalg.norm(n)
     ref = np.eye(3)[int(np.argmin(np.abs(n)))]
@@ -96,10 +103,14 @@ for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0], [1, 2, 3]):
         tot = (np.sqrt(w2) / (C0 * k) - 1) / 1e-4
         grad = (np.linalg.norm(np.cross(g, pol)) / k - 1) / 1e-4
         u = (np.sqrt(u_sector(k * n, hh)) / (C0 * k) - 1) / 1e-4
-        print(f"  n={np.round(n, 3)} p={np.round(pol, 3)}: T {tot:+.4f}  gradient {grad:+.4f}  rest {tot - grad:+.4f}"
-              f"   u {u:+.4f}  overlap {ov:.5f}")
+        print(
+            f"  n={np.round(n, 3)} p={np.round(pol, 3)}: T {tot:+.4f}  gradient {grad:+.4f}  rest {tot - grad:+.4f}"
+            f"   u {u:+.4f}  overlap {ov:.5f}"
+        )
 
-print("\nsampled plane wave split into eigen-subspaces (|component| / |sample|), and the 2 transverse speeds:")
+print(
+    "\nsampled plane wave split into eigen-subspaces (|component| / |sample|), and the 2 transverse speeds:"
+)
 for kh in (0.785, 0.393, 0.196):
     for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0]):
         n = np.array(n, float) / np.linalg.norm(n)
@@ -117,5 +128,7 @@ for kh in (0.785, 0.393, 0.196):
             null_part = V[:, ~T] @ cvec[~T]
             out.append(np.linalg.norm(null_part) / np.linalg.norm(samp))
         sp = np.sort(np.sqrt(ev[T].real) / (C0 * k) - 1)
-        print(f"  kh={kh:.3f} n={np.round(n, 3)}: null-mode fraction {out[0]:.4f} / {out[1]:.4f}   "
-              f"transverse dc/c {sp[0]:+.5f} {sp[1]:+.5f}")
+        print(
+            f"  kh={kh:.3f} n={np.round(n, 3)}: null-mode fraction {out[0]:.4f} / {out[1]:.4f}   "
+            f"transverse dc/c {sp[0]:+.5f} {sp[1]:+.5f}"
+        )

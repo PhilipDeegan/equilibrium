@@ -15,7 +15,13 @@ CcT, CfT = Cc.T.tocsr(), Cf.T.tocsr()
 R, _ = restriction(nc)
 ic, if_ = rc // 2, rf // 2
 Nc = nc**3
-ks = 2 * np.pi * np.stack(np.meshgrid(*[np.fft.fftfreq(nc) * nc / nc] * 3, indexing="ij"), -1).reshape(-1, 3)
+ks = (
+    2
+    * np.pi
+    * np.stack(
+        np.meshgrid(*[np.fft.fftfreq(nc) * nc / nc] * 3, indexing="ij"), -1
+    ).reshape(-1, 3)
+)
 
 
 def prolong_map(kc):
@@ -52,11 +58,17 @@ I, loc = if_ // 3, if_ % 3
 lidx = (loc[:, 0] * 3 + loc[:, 1]) * 3 + loc[:, 2]
 Ef = Yf.reshape(nc, nc, nc, 27, 8)[I[:, 0], I[:, 1], I[:, 2], lidx].reshape(-1)
 bw = np.array(band_w)
-print(f"gapped-band packet: coarse {nc}^3 / fine {3 * nc}^3, seed Gaussian width 1.5 coarse cells projected on the 4 "
-      f"gapped branches (coarse omega {bw.min():.2f}..{bw.max():.2f} per coarse tick), B = 0 start; fine IC = prolongation; "
-      f"setup {time.time() - t0:.0f}s", flush=True)
-print(f"  IC: |R E_f - E_c|/|E_c| {np.linalg.norm(R @ Ef - Ec) / np.linalg.norm(Ec):.1e}; fine energy / coarse energy "
-      f"(per-bond sums, x 9^2/27 scale) {np.sum(Ef**2) * 81 / 27 / np.sum(Ec**2):.2f}", flush=True)
+print(
+    f"gapped-band packet: coarse {nc}^3 / fine {3 * nc}^3, seed Gaussian width 1.5 coarse cells projected on the 4 "
+    f"gapped branches (coarse omega {bw.min():.2f}..{bw.max():.2f} per coarse tick), B = 0 start; fine IC = prolongation; "
+    f"setup {time.time() - t0:.0f}s",
+    flush=True,
+)
+print(
+    f"  IC: |R E_f - E_c|/|E_c| {np.linalg.norm(R @ Ef - Ec) / np.linalg.norm(Ec):.1e}; fine energy / coarse energy "
+    f"(per-bond sums, x 9^2/27 scale) {np.sum(Ef**2) * 81 / 27 / np.sum(Ec**2):.2f}",
+    flush=True,
+)
 rcb = np.repeat(ic.astype(float), 8, axis=0)
 rfb = np.repeat(if_.astype(float) / 3, 8, axis=0)
 inner_c = ((rcb - c) ** 2).sum(1) <= 9
@@ -75,6 +87,9 @@ for s in range(1, int(tend / dtc) + 1):
         loc_c = (Ec[inner_c] ** 2).sum() / (Ec**2).sum()
         loc_f = (Ef[inner_f] ** 2).sum() / (Ef**2).sum()
         corr_c = (Ec @ E0c) / np.linalg.norm(E0c) ** 2
-        print(f"  t {t:5.2f} (coarse periods ~{t * 4.8 / 6.283:5.1f}): mismatch |R E_f - E_c|/|E_c| {mis:.3f}; "
-              f"energy within 3 coarse cells: coarse {loc_c:.3f}, fine {loc_f:.3f}; |R E_f|/|E_c| "
-              f"{np.linalg.norm(R @ Ef) / np.linalg.norm(Ec):.3f}", flush=True)
+        print(
+            f"  t {t:5.2f} (coarse periods ~{t * 4.8 / 6.283:5.1f}): mismatch |R E_f - E_c|/|E_c| {mis:.3f}; "
+            f"energy within 3 coarse cells: coarse {loc_c:.3f}, fine {loc_f:.3f}; |R E_f|/|E_c| "
+            f"{np.linalg.norm(R @ Ef) / np.linalg.norm(Ec):.3f}",
+            flush=True,
+        )

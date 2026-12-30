@@ -49,10 +49,26 @@ KINDS = {
     "const_iron": WallBoundary("const_iron", 1.0, 100.0),
     "glass": WallBoundary("glass", 1.0, 1.0, [Population("bound", 3.0, 1.0)]),
     "metal": WallBoundary("metal", 1.0, 1.0, [Population("free", 1.0)]),
-    "metal_drude": WallBoundary("metal_drude", 1.0, 1.0, [Population("free", 1.0, loss=0.1)]),
-    "iron": WallBoundary("iron", 1.0, 1.0, [Population("free", 1.0)], [Population("bound", 99.0, 0.05)]),
-    "iron_real": WallBoundary("iron_real", 1.0, 1.0, [Population("free", 1.0)], [Population("bound", 99.0, 1e-5)]),
-    "iron_res": WallBoundary("iron_res", 1.0, 1.0, [Population("free", 0.3)], [Population("bound", 9.0, 0.05)]),
+    "metal_drude": WallBoundary(
+        "metal_drude", 1.0, 1.0, [Population("free", 1.0, loss=0.1)]
+    ),
+    "iron": WallBoundary(
+        "iron", 1.0, 1.0, [Population("free", 1.0)], [Population("bound", 99.0, 0.05)]
+    ),
+    "iron_real": WallBoundary(
+        "iron_real",
+        1.0,
+        1.0,
+        [Population("free", 1.0)],
+        [Population("bound", 99.0, 1e-5)],
+    ),
+    "iron_res": WallBoundary(
+        "iron_res",
+        1.0,
+        1.0,
+        [Population("free", 0.3)],
+        [Population("bound", 9.0, 0.05)],
+    ),
     "metal_slow": WallBoundary("metal_slow", 1.0, 1.0, [Population("free", 0.3)]),
 }
 
@@ -65,6 +81,7 @@ DXI = WT / (1 - T) ** 2
 
 def pieces(N, W, layer):
     from types import SimpleNamespace
+
     layer = [SimpleNamespace(eps=1.0, mu=1.0)] * N
     C0, im, eps = structure(N, 0.0, 0.0, layer)
     Cx, _, _ = structure(N, np.pi / 2, 0.0, layer)
@@ -111,12 +128,16 @@ def lifshitz(d, w1, w2):
             for w in (a, b):
                 e, m = w.eps(xi), w.mu(xi)
                 km = np.sqrt(k * k + e * m * xi * xi / C_LAT**2)
-                r.append(((e * kap - km) / (e * kap + km), (m * kap - km) / (m * kap + km)))
+                r.append(
+                    ((e * kap - km) / (e * kap + km), (m * kap - km) / (m * kap + km))
+                )
             ex = np.exp(-2 * kap * d)
             out += np.log1p(-r[0][0] * r[1][0] * ex) + np.log1p(-r[0][1] * r[1][1] * ex)
         return k * out
 
-    val, _ = integrate.dblquad(lambda k, xi: f(k, xi), 1e-9, 60 * C_LAT / d, 0, 60 / d, epsabs=1e-13)
+    val, _ = integrate.dblquad(
+        lambda k, xi: f(k, xi), 1e-9, 60 * C_LAT / d, 0, 60 / d, epsabs=1e-13
+    )
     return val / (4 * np.pi**2)
 
 
@@ -130,20 +151,30 @@ def main():
     a = ap.parse_args()
     lo, hi = KINDS[a.lo], KINDS[a.hi]
     ds = [int(x) for x in a.ds.split(",")]
-    print(f"charge-profile walls {a.lo} | {a.hi} (W {a.W}, conductor beyond, M {a.M}^2, imaginary-frequency sum, 64 nodes)", flush=True)
+    print(
+        f"charge-profile walls {a.lo} | {a.hi} (W {a.W}, conductor beyond, M {a.M}^2, imaginary-frequency sum, 64 nodes)",
+        flush=True,
+    )
     t0 = time.time()
     E, L = {}, {}
     for d in ds:
         E[d] = energy(d, a.W, a.M, lo, hi)
         L[d] = lifshitz(d, lo, hi)
-        print(f"  gap {d:3d}: lattice {E[d]:.10f}   continuum Lifshitz {L[d]:+.3e}  ({time.time() - t0:.0f}s)", flush=True)
+        print(
+            f"  gap {d:3d}: lattice {E[d]:.10f}   continuum Lifshitz {L[d]:+.3e}  ({time.time() - t0:.0f}s)",
+            flush=True,
+        )
     ref = np.pi**2 * C_LAT / 720
-    print("  local second differences x d^5/12 / (pi^2 c/720): lattice vs continuum (same estimator)")
+    print(
+        "  local second differences x d^5/12 / (pi^2 c/720): lattice vs continuum (same estimator)"
+    )
     for d in ds:
         if d - 1 in E and d + 1 in E:
             dl = (E[d + 1] - 2 * E[d] + E[d - 1]) * d**5 / 12 / ref
             dc = (L[d + 1] - 2 * L[d] + L[d - 1]) * d**5 / 12 / ref
-            print(f"    gap {d:3d}: lattice {dl:+.4f}   continuum {dc:+.4f}", flush=True)
+            print(
+                f"    gap {d:3d}: lattice {dl:+.4f}   continuum {dc:+.4f}", flush=True
+            )
 
 
 if __name__ == "__main__":

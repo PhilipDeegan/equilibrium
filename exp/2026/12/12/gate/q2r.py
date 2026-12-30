@@ -41,7 +41,10 @@ def corr_length(s):
     v = (x * x).mean()
     if v == 0:
         return 0.0, []
-    c = [float(np.mean([(x * np.roll(x, l, axis=ax)).mean() for ax in (0, 1, 2)]) / v) for l in range(1, 9)]
+    c = [
+        float(np.mean([(x * np.roll(x, l, axis=ax)).mean() for ax in (0, 1, 2)]) / v)
+        for l in range(1, 9)
+    ]
     for l, val in enumerate(c, 1):
         if val < np.exp(-1):
             return float(l), c
@@ -79,10 +82,13 @@ def main():
     flips = []
     for s in range(a.steps):
         flips.append(g.step())
-    late = flips[a.steps // 2:]
+    late = flips[a.steps // 2 :]
     xi = np.mean([corr_length(x)[0] for x in g.s])
-    print(f"{a.kind:7s} q {a.q:.3f} n {a.n}: energy {E0 / nb:.4f} (conserved {g.energy() == E0}), |m| {abs(g.mag()):.3f}, "
-          f"flips per site per tick {np.mean(late) / a.n**3:.4f}, island length {xi:.1f} | {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"{a.kind:7s} q {a.q:.3f} n {a.n}: energy {E0 / nb:.4f} (conserved {g.energy() == E0}), |m| {abs(g.mag()):.3f}, "
+        f"flips per site per tick {np.mean(late) / a.n**3:.4f}, island length {xi:.1f} | {time.time() - t0:.0f}s",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

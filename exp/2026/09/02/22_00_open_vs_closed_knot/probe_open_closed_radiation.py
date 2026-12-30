@@ -108,7 +108,9 @@ def add_toroidal(lat, r_sph, centre=None, amplitude=1.0):
     valid = nb >= 0
     safe_nb = np.where(valid, nb, 0)
     mid = 0.5 * (pos[:, None, :] + pos[safe_nb])
-    env_mid = _toroidal_envelope(mid.reshape(-1, 3), r_sph, centre).reshape(pos.shape[0], 14)
+    env_mid = _toroidal_envelope(mid.reshape(-1, 3), r_sph, centre).reshape(
+        pos.shape[0], 14
+    )
     tang_mid = _phihat(mid.reshape(-1, 3), centre).reshape(pos.shape[0], 14, 3)
     diff = pos[safe_nb] - pos[:, None, :]
     dlen = np.linalg.norm(diff, axis=-1, keepdims=True)

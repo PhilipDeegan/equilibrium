@@ -23,8 +23,13 @@ def counts(A, B, ax):
 
 def seeds(n, rng, count):
     out = []
-    pts = [(x, y, z) for x in range(-2, 3) for y in range(-2, 3) for z in range(-2, 3)
-           if x * x + y * y + z * z <= 6 and (x % 2 == y % 2 == z % 2)]
+    pts = [
+        (x, y, z)
+        for x in range(-2, 3)
+        for y in range(-2, 3)
+        for z in range(-2, 3)
+        if x * x + y * y + z * z <= 6 and (x % 2 == y % 2 == z % 2)
+    ]
     for k in range(count):
         size = rng.integers(3, 8)
         pick = rng.choice(len(pts), size=size, replace=False)
@@ -85,7 +90,9 @@ def canon(state, n):
         for p in sites(A, B):
             tagged.append((tag, *p))
     tagged = np.array(tagged)
-    anchors = tagged[tagged[:, 0] == 1][:, 1:] if (tagged[:, 0] == 1).any() else tagged[:, 1:]
+    anchors = (
+        tagged[tagged[:, 0] == 1][:, 1:] if (tagged[:, 0] == 1).any() else tagged[:, 1:]
+    )
     best = None
     for a in anchors:
         rel = tagged.copy()
@@ -107,7 +114,13 @@ def exact(rule, seed, n, T, cap):
         if key in seen:
             t0, a0 = seen[key]
             d = (a - a0 + n) % (2 * n) - n
-            return dict(P=t - t0, d=d, K=flips[t] - flips[t0], pop=int(CA.sum() + CB.sum()), t0=t0)
+            return dict(
+                P=t - t0,
+                d=d,
+                K=flips[t] - flips[t0],
+                pop=int(CA.sum() + CB.sum()),
+                t0=t0,
+            )
         seen[key] = (t, a)
         na, nb = counts(CA, CB, ax)
         NA, NB = lut[na] ^ PA, lut[nb] ^ PB
@@ -129,8 +142,11 @@ def main():
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     rules = np.arange(0, 1 << 15, 2)
-    print(f"second-order totalistic rules with f(0)=0: {len(rules)}; box {args.n}^3 x 2 sublattices; "
-          f"cap {args.cap} live cells; filter {args.T} ticks, exact {args.T2}", flush=True)
+    print(
+        f"second-order totalistic rules with f(0)=0: {len(rules)}; box {args.n}^3 x 2 sublattices; "
+        f"cap {args.cap} live cells; filter {args.T} ticks, exact {args.T2}",
+        flush=True,
+    )
     t0 = time.time()
     found = []
     for k, seed in enumerate(seeds(args.n, rng, args.seeds)):
@@ -145,16 +161,21 @@ def main():
                 found.append((int(r), k, res))
             else:
                 inplace += 1
-        print(f"seed {k} ({'prev=cur' if k % 2 else 'prev=0'}, {int(seed[1][0].sum() + seed[1][1].sum())} cells): "
-              f"compact after {args.T} ticks {len(surv)}, recurring in place {inplace}, shifted {movers}; "
-              f"{time.time() - t0:.0f}s", flush=True)
+        print(
+            f"seed {k} ({'prev=cur' if k % 2 else 'prev=0'}, {int(seed[1][0].sum() + seed[1][1].sum())} cells): "
+            f"compact after {args.T} ticks {len(surv)}, recurring in place {inplace}, shifted {movers}; "
+            f"{time.time() - t0:.0f}s",
+            flush=True,
+        )
     print(f"shifted recurrences: {len(found)}", flush=True)
     for r, k, res in sorted(found, key=lambda x: (x[2]["P"], x[0]))[:60]:
         born = [i for i in range(15) if r >> i & 1]
         speed = np.linalg.norm(res["d"]) / 2 / res["P"]
-        print(f"  rule f=1 at counts {born} seed {k}: period {res['P']} shift {tuple(int(x) for x in res['d'])} "
-              f"speed {speed:.3f} cells/tick, switches per period {res['K']}, pop {res['pop']}, onset {res['t0']}",
-              flush=True)
+        print(
+            f"  rule f=1 at counts {born} seed {k}: period {res['P']} shift {tuple(int(x) for x in res['d'])} "
+            f"speed {speed:.3f} cells/tick, switches per period {res['K']}, pop {res['pop']}, onset {res['t0']}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

@@ -26,13 +26,17 @@ for a, d in runs:
         ax[row, 0].semilogy(xx, gf, label=f"alpha {a:g}")
         ax[row, 1].plot(xx, E, label=f"alpha {a:g}")
         ax[row, 2].semilogy(xx, amp, label=f"alpha {a:g}")
-        for c, yl in enumerate(["grid-scale fraction of u (tube)", "E_tube / E0", "|a_(n,+1)| / initial"]):
+        for c, yl in enumerate(
+            ["grid-scale fraction of u (tube)", "E_tube / E0", "|a_(n,+1)| / initial"]
+        ):
             ax[row, c].set_xlabel(xl)
             ax[row, c].set_ylabel(yl)
     k = np.argmax(gf > 0.1) if np.any(gf > 0.1) else None
-    print(f"alpha {a:5g}: sigma_tube(0) {sig[0]:.3f}  grid frac end {gf[-1]:.3e}"
-          + (f"  > 0.1 at t = {t[k]:.2f} (tau {tau[k]:.2f})" if k else "  never > 0.1")
-          + f"  E_tube end {E[-1]:.3f}  |a| end {amp[-1]:.3f}  lam_max end {r[-1, 5]:.2f}")
+    print(
+        f"alpha {a:5g}: sigma_tube(0) {sig[0]:.3f}  grid frac end {gf[-1]:.3e}"
+        + (f"  > 0.1 at t = {t[k]:.2f} (tau {tau[k]:.2f})" if k else "  never > 0.1")
+        + f"  E_tube end {E[-1]:.3f}  |a| end {amp[-1]:.3f}  lam_max end {r[-1, 5]:.2f}"
+    )
 ax[0, 0].legend(fontsize=8)
 fig.tight_layout()
 fig.savefig(here / "alpha_scan.png", dpi=100)

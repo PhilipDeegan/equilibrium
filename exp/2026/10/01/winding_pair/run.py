@@ -61,7 +61,9 @@ psi = np.arctan2(z, rho - args.r0)
 d = np.hypot(rho - args.r0, z)
 env = np.exp(-(d**2) / (2 * args.w**2))
 tube = d < 3 * args.w
-assert np.all(np.linalg.norm(lat.pos[tube], axis=1) < 0.75 * args.R), "tube reaches the sponge"
+assert np.all(
+    np.linalg.norm(lat.pos[tube], axis=1) < 0.75 * args.R
+), "tube reaches the sponge"
 
 
 def chi(sn, q):
@@ -74,7 +76,8 @@ def e_cell(u, phi):
 
 def seed(comps, alpha, scale, n_iter=400, mix=0.3, tol=1e-10):
     """u = scale sum env cos chi; phi = scale sum sigma_f w (v_j - v_i) / omega_c, with sigma from the seeded state itself
-    (fixed point) and omega_c^2 the sigma-weighted Rayleigh quotient of v_c -> u_t(0) = omega_c scale env sin chi_c."""
+    (fixed point) and omega_c^2 the sigma-weighted Rayleigh quotient of v_c -> u_t(0) = omega_c scale env sin chi_c.
+    """
     u = scale * sum(env * np.cos(chi(sn, q)) for sn, q in comps)
     dvs = []
     for sn, q in comps:
@@ -123,8 +126,11 @@ E0 = e_cell(lat.u, lat.phi)[tube].sum()
 basis = np.array([np.exp(-1j * chi(sn, q)) * env for sn, q in MODES]) / np.sum(env**2)
 dt = lat.stable_dt()
 n_steps = int(round(args.crossings * 2 * args.R / c / dt))
-print(f"{args.case} alpha={args.alpha:g} N={lat.N} omegas={['%.4f' % o for o in omegas]} scale={s:.4f} "
-      f"E_tube0/E_tot={E0 / e_cell(lat.u, lat.phi).sum():.4f} E0={E0:.3f} seed_res={seed_res:.1e} steps={n_steps}", flush=True)
+print(
+    f"{args.case} alpha={args.alpha:g} N={lat.N} omegas={['%.4f' % o for o in omegas]} scale={s:.4f} "
+    f"E_tube0/E_tot={E0 / e_cell(lat.u, lat.phi).sum():.4f} E0={E0:.3f} seed_res={seed_res:.1e} steps={n_steps}",
+    flush=True,
+)
 
 rec, amps = [], []
 t0 = time.time()
@@ -134,18 +140,39 @@ for st in range(n_steps + 1):
         e = e_cell(lat.u, lat.phi)
         et = e[tube]
         sig = 1.0 / (1.0 + lam[tube])
-        rec.append((st * dt, et.sum() / E0, np.sum(et * sig) / et.sum(), np.sum(e[tube] * z[tube]) / et.sum(),
-                    np.sqrt(np.sum(et * rho[tube] ** 2) / et.sum()), lam.max(), e.sum()))
+        rec.append(
+            (
+                st * dt,
+                et.sum() / E0,
+                np.sum(et * sig) / et.sum(),
+                np.sum(e[tube] * z[tube]) / et.sum(),
+                np.sqrt(np.sum(et * rho[tube] ** 2) / et.sum()),
+                lam.max(),
+                e.sum(),
+            )
+        )
         amps.append(basis @ lat.u)
         if st % (args.every * 2000) == 0:
-            print(f"  t={st * dt:8.2f} Etube/E0={rec[-1][1]:.4f} sigma={rec[-1][2]:.4f} rho_rms={rec[-1][4]:.3f} "
-                  f"lam_max={rec[-1][5]:.3f} |a|={' '.join('%.3f' % abs(a) for a in amps[-1])} "
-                  f"({time.time() - t0:.0f}s)", flush=True)
+            print(
+                f"  t={st * dt:8.2f} Etube/E0={rec[-1][1]:.4f} sigma={rec[-1][2]:.4f} rho_rms={rec[-1][4]:.3f} "
+                f"lam_max={rec[-1][5]:.3f} |a|={' '.join('%.3f' % abs(a) for a in amps[-1])} "
+                f"({time.time() - t0:.0f}s)",
+                flush=True,
+            )
     if st < n_steps:
         lat.u, lat.phi, lam = step_midpoint(args.alpha, lat.u, lat.phi, dt)
         lat.apply_sponge(dt)
 
-np.savez(out / f"{args.case}_a{args.alpha:g}{args.tag}.npz", rec=np.array(rec), amps=np.array(amps), modes=np.array(MODES),
-         omegas=np.array(omegas), cols="t Etube/E0 sigma_tube z_c rho_rms lam_max Etot", u=lat.u, phi=lat.phi,
-         pos=lat.pos, args=str(vars(args)))
+np.savez(
+    out / f"{args.case}_a{args.alpha:g}{args.tag}.npz",
+    rec=np.array(rec),
+    amps=np.array(amps),
+    modes=np.array(MODES),
+    omegas=np.array(omegas),
+    cols="t Etube/E0 sigma_tube z_c rho_rms lam_max Etot",
+    u=lat.u,
+    phi=lat.phi,
+    pos=lat.pos,
+    args=str(vars(args)),
+)
 print(f"done {time.time() - t0:.0f}s", flush=True)

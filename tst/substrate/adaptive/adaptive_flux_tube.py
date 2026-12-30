@@ -215,7 +215,9 @@ def _face_seq_centroid_offset(axis: str, face_seq) -> np.ndarray:
     pts = [np.array([0.0, 0.0])]
     for f in face_seq[:-1]:
         pts.append(pts[-1] + unit2d[int(f)])
-    offset_2d = np.array(pts).mean(axis=0)  # (x=d2/d4-axis component, y=d1/d3-axis component)
+    offset_2d = np.array(pts).mean(
+        axis=0
+    )  # (x=d2/d4-axis component, y=d1/d3-axis component)
     return offset_2d[1] * _FACE_3D_DIR[int(d1)] + offset_2d[0] * _FACE_3D_DIR[int(d4)]
 
 
@@ -1044,7 +1046,9 @@ def init_toroidal_winding(
     plane_axis = int(np.argmin(np.var(rel, axis=0)))
     perp = [i for i in range(3) if i != plane_axis]
     theta = np.unwrap(np.arctan2(rel[:, perp[1]], rel[:, perp[0]]))
-    theta_wrapped_end = theta[0] + 2.0 * np.pi  # theta "at idx=N_ring" (closing the loop)
+    theta_wrapped_end = (
+        theta[0] + 2.0 * np.pi
+    )  # theta "at idx=N_ring" (closing the loop)
 
     phi = cluster.leaf_phi.copy()  # (14, N_leaves)
     fixed = cluster.leaf_fixed_phi.copy()  # (N_leaves,) uint16

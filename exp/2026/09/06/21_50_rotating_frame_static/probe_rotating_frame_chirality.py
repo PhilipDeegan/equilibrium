@@ -58,14 +58,23 @@ def static_two_body_lam(pos):
     earth_pos = np.array([R_ORBIT, 0.0, 0.0])
     r_earth = np.linalg.norm(pos - earth_pos[None, :], axis=1)
     safe_r_earth = np.where(r_earth > 0, r_earth, 1.0)
-    lam_earth = np.where(r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH)
+    lam_earth = np.where(
+        r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH
+    )
 
     return np.clip(lam_sun + lam_earth, 0.0, LAM_MAX)
 
 
 def run(omega, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     lat.lam = static_two_body_lam(lat.pos)  # set ONCE -- genuinely time-independent
     dt = lat.stable_dt()
 
@@ -96,12 +105,24 @@ def run(omega, label):
 
 def main():
     lat0 = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p0 = seed_traveling_wave(lat0, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p0 = seed_traveling_wave(
+        lat0,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     omega = p0["omega"] / 30.0  # same schematic scale as the earlier (confounded) test
 
     r_lc = light_cylinder_radius(C_LATTICE, omega)
-    print(f"N={lat0.N} R={R} omega={omega:.5f} r_lc={r_lc:.2f} (domain R={R}, {'OK' if R < r_lc else 'VIOLATED'})", flush=True)
-    assert R < r_lc, f"domain radius {R} exceeds light-cylinder radius {r_lc:.2f} -- rotating-frame description invalid here"
+    print(
+        f"N={lat0.N} R={R} omega={omega:.5f} r_lc={r_lc:.2f} (domain R={R}, {'OK' if R < r_lc else 'VIOLATED'})",
+        flush=True,
+    )
+    assert (
+        R < r_lc
+    ), f"domain radius {R} exceeds light-cylinder radius {r_lc:.2f} -- rotating-frame description invalid here"
 
     trace_pos = run(+omega, "omega=+")
     trace_neg = run(-omega, "omega=-")
@@ -116,8 +137,12 @@ def main():
 
     cy_p, cy_m = trace_pos[-1, 3], trace_neg[-1, 3]
     cx_p, cx_m = trace_pos[-1, 2], trace_neg[-1, 2]
-    print(f"\nfinal cy(+omega)={cy_p:+.6f} cy(-omega)={cy_m:+.6f} sum(should be ~0 if antisymmetric)={cy_p+cy_m:+.7f}")
-    print(f"final cx(+omega)={cx_p:+.6f} cx(-omega)={cx_m:+.6f} diff(should be ~0 if symmetric)={cx_p-cx_m:+.7f}")
+    print(
+        f"\nfinal cy(+omega)={cy_p:+.6f} cy(-omega)={cy_m:+.6f} sum(should be ~0 if antisymmetric)={cy_p+cy_m:+.7f}"
+    )
+    print(
+        f"final cx(+omega)={cx_p:+.6f} cx(-omega)={cx_m:+.6f} diff(should be ~0 if symmetric)={cx_p-cx_m:+.7f}"
+    )
 
 
 if __name__ == "__main__":

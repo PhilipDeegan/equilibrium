@@ -21,10 +21,26 @@ for seed in (5, 6, 7):
         h.step()
         if s in (0, 8, 16, 24, 32, 40, 48):
             d = [density(h)[k] - density(g)[k] for k in (0, 1)]
-            sh = np.array([sum(d[k][(rr[k] >= a) & (rr[k] < a + 3)].sum() for k in (0, 1)) for a in edges])
-            vol = np.array([sum(((rr[k] >= a) & (rr[k] < a + 3)).sum() for k in (0, 1)) for a in edges])
+            sh = np.array(
+                [
+                    sum(d[k][(rr[k] >= a) & (rr[k] < a + 3)].sum() for k in (0, 1))
+                    for a in edges
+                ]
+            )
+            vol = np.array(
+                [
+                    sum(((rr[k] >= a) & (rr[k] < a + 3)).sum() for k in (0, 1))
+                    for a in edges
+                ]
+            )
             prof.setdefault(s, []).append(sh / vol)
-print(f"excess per site in 3-cell shells, bump +{amp} within radius {w / 2}, fill 4, n {n}, mean of 3 seeds; shells start at {list(edges)}")
+print(
+    f"excess per site in 3-cell shells, bump +{amp} within radius {w / 2}, fill 4, n {n}, mean of 3 seeds; shells start at {list(edges)}"
+)
 for s, v in prof.items():
     m = np.mean(v, 0)
-    print(f"  t {s:2d}: " + " ".join(f"{x:+.3f}" for x in m) + f"  | peak shell at r {edges[np.argmax(m)] + 1.5}")
+    print(
+        f"  t {s:2d}: "
+        + " ".join(f"{x:+.3f}" for x in m)
+        + f"  | peak shell at r {edges[np.argmax(m)] + 1.5}"
+    )

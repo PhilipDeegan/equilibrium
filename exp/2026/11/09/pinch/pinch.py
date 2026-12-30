@@ -7,6 +7,7 @@ Energy-exact in continuous time (RK4 here, drift printed). phi changes by gradie
 is frozen (circulation cannot move or change); what can respond is compression u and the gradient part of phi.
 um = inf, beta = 0 is plain step() (div-free phi static, u stays 0).
 usage: pinch.py --seed S --P 96 --a 6 --beta 0.5 --um 0.3 --T 60"""
+
 import argparse
 import time
 from pathlib import Path
@@ -81,8 +82,13 @@ E0 = energy(u, phi)
 loop0 = None
 SH = np.array([0.5, 1.0, 1.5, 2.5]) * args.a
 nst, ev = int(round(args.T / args.dt)), max(1, int(round(args.every / args.dt)))
-print(f"P {args.P} a {args.a} N {N} beta {beta} um {um} dt {args.dt} steps {nst}  E0 {E0:.6e}", flush=True)
-print("   t     dE/E       umax     umin    <u>r<a/2  <u>a/2..a  <u>a..1.5a  <u>1.5a..2.5a  Eu/E   circE in/out(r>1.5a)")
+print(
+    f"P {args.P} a {args.a} N {N} beta {beta} um {um} dt {args.dt} steps {nst}  E0 {E0:.6e}",
+    flush=True,
+)
+print(
+    "   t     dE/E       umax     umin    <u>r<a/2  <u>a/2..a  <u>a..1.5a  <u>1.5a..2.5a  Eu/E   circE in/out(r>1.5a)"
+)
 tw = time.time()
 t, nxt, st = 0.0, 0.0, 0
 while True:
@@ -94,10 +100,13 @@ while True:
         mu = [u[bins == b].mean() for b in range(4)]
         ce = 0.25 * np.sum(sface(u) * phi**2, 1)
         xm = u.max() / um if np.isfinite(um) else 0.0
-        print(f"{t:6.1f}  {E / E0 - 1:+.2e}  {u.max():+.4f}  {u.min():+.4f}  "
-              + "  ".join(f"{m:+.5f}" for m in mu)
-              + f"  {Eu / E:.4f}  {ce[r < 1.5 * args.a].sum() / E:.4f}/{ce[r > 1.5 * args.a].sum() / E:.4f}"
-              + f"  x_max {xm:.4f}  steps {st}  ({time.time() - tw:.0f} s)", flush=True)
+        print(
+            f"{t:6.1f}  {E / E0 - 1:+.2e}  {u.max():+.4f}  {u.min():+.4f}  "
+            + "  ".join(f"{m:+.5f}" for m in mu)
+            + f"  {Eu / E:.4f}  {ce[r < 1.5 * args.a].sum() / E:.4f}/{ce[r > 1.5 * args.a].sum() / E:.4f}"
+            + f"  x_max {xm:.4f}  steps {st}  ({time.time() - tw:.0f} s)",
+            flush=True,
+        )
         if not np.isfinite(E):
             break
     if t >= args.T - 1e-12 or not np.isfinite(t):

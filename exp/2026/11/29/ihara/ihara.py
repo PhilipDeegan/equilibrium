@@ -114,7 +114,12 @@ def mobius(n):
 
 
 def primes_from_traces(N):
-    return np.array([sum(mobius(L // k) * N[k - 1] for k in range(1, L + 1) if L % k == 0) / L for L in range(1, len(N) + 1)])
+    return np.array(
+        [
+            sum(mobius(L // k) * N[k - 1] for k in range(1, L + 1) if L % k == 0) / L
+            for L in range(1, len(N) + 1)
+        ]
+    )
 
 
 def local_spacings(lam, win=20, keep=0.8):
@@ -139,7 +144,9 @@ def kesten_mckay(x, d):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=12, help="Kelvin cells per side (2 n^3 sites)")
+    ap.add_argument(
+        "--n", type=int, default=12, help="Kelvin cells per side (2 n^3 sites)"
+    )
     ap.add_argument("--n-cubic", type=int, default=15)
     ap.add_argument("--Lmax", type=int, default=16)
     ap.add_argument("--seed", type=int, default=3)
@@ -152,10 +159,16 @@ def main():
     V3, E3 = kelvin_edges(3)
     d3 = check_simple(V3, E3)
     brute = hashimoto_traces(V3, E3, 8)
-    spec = traces_from_spectrum(np.linalg.eigvalsh(adjacency(V3, E3)), d3, V3, len(E3), 8)
-    log(f"Ihara-Bass check, Kelvin n=3 (V={V3}, d={d3}): tr(B^L) brute {brute[:6].astype(int)} | spectrum "
-        f"{np.round(spec[:6]).astype(int)} | max rel diff {np.max(np.abs(brute - spec) / np.maximum(brute, 1)):.1e}")
-    log(f"  prime cycles L=1..8 (n=3): {np.round(primes_from_traces(brute)).astype(int)}")
+    spec = traces_from_spectrum(
+        np.linalg.eigvalsh(adjacency(V3, E3)), d3, V3, len(E3), 8
+    )
+    log(
+        f"Ihara-Bass check, Kelvin n=3 (V={V3}, d={d3}): tr(B^L) brute {brute[:6].astype(int)} | spectrum "
+        f"{np.round(spec[:6]).astype(int)} | max rel diff {np.max(np.abs(brute - spec) / np.maximum(brute, 1)):.1e}"
+    )
+    log(
+        f"  prime cycles L=1..8 (n=3): {np.round(primes_from_traces(brute)).astype(int)}"
+    )
 
     V, E = kelvin_edges(a.n)
     d = check_simple(V, E)
@@ -179,16 +192,22 @@ def main():
         nt = lam[~triv]
         res[k] = dict(lam=lam, d=dg, V=Vg, m=len(Eg), nt=nt)
         s = local_spacings(lam)
-        log(f"{k:22s} d={dg:2d} 2sqrt(q)={2 * np.sqrt(q):.3f}  max|lam| non-trivial {np.max(np.abs(nt)):.3f}  "
+        log(
+            f"{k:22s} d={dg:2d} 2sqrt(q)={2 * np.sqrt(q):.3f}  max|lam| non-trivial {np.max(np.abs(nt)):.3f}  "
             f"outside Ramanujan {np.mean(np.abs(nt) > 2 * np.sqrt(q) + 1e-9):.3f}  bipartite {np.isclose(lam.min(), -dg)}  "
-            f"spacings: var {s.var():.3f}, degenerate (s<1e-6) {np.mean(s < 1e-6):.3f}")
+            f"spacings: var {s.var():.3f}, degenerate (s<1e-6) {np.mean(s < 1e-6):.3f}"
+        )
 
     # random magnetic phases on the Kelvin edges: Hermitian, not real symmetric (time reversal broken)
     for frac in (0.05, 1.0):
-        lam = np.linalg.eigvalsh(adjacency(V, E, phase=rng.uniform(-np.pi, np.pi, m) * frac))
+        lam = np.linalg.eigvalsh(
+            adjacency(V, E, phase=rng.uniform(-np.pi, np.pi, m) * frac)
+        )
         s = local_spacings(lam)
         res[f"Kelvin, random flux {frac:g}"] = dict(lam=lam, d=d, V=V, m=m, nt=lam)
-        log(f"Kelvin, random flux {frac:4g}   spacings: var {s.var():.3f}, degenerate {np.mean(s < 1e-6):.3f}")
+        log(
+            f"Kelvin, random flux {frac:4g}   spacings: var {s.var():.3f}, degenerate {np.mean(s < 1e-6):.3f}"
+        )
     log("reference spacing var: GOE 0.273 (surmise; 0.286 exact), GUE 0.178, Poisson 1")
 
     # prime cycle counts from the spectrum
@@ -197,12 +216,22 @@ def main():
     prim = {}
     for k in graphs:
         r = res[k]
-        prim[k] = primes_from_traces(traces_from_spectrum(r["lam"], r["d"], r["V"], r["m"], a.Lmax))
+        prim[k] = primes_from_traces(
+            traces_from_spectrum(r["lam"], r["d"], r["V"], r["m"], a.Lmax)
+        )
     for L in range(1, a.Lmax + 1):
-        print(f"{L:3d} " + " ".join(f"{prim[k][L - 1] / ((res[k]['d'] - 1) ** L / L):20.4f}" for k in graphs))
+        print(
+            f"{L:3d} "
+            + " ".join(
+                f"{prim[k][L - 1] / ((res[k]['d'] - 1) ** L / L):20.4f}" for k in graphs
+            )
+        )
 
     fig, ax = plt.subplots(2, 3, figsize=(17, 10))
-    for k, c in zip(("cubic", "Kelvin", "Kelvin, 10% rewired", "random 14-regular"), ("C7", "C0", "C1", "C3")):
+    for k, c in zip(
+        ("cubic", "Kelvin", "Kelvin, 10% rewired", "random 14-regular"),
+        ("C7", "C0", "C1", "C3"),
+    ):
         r = res[k]
         q = r["d"] - 1
         lam = r["nt"]
@@ -210,14 +239,28 @@ def main():
         u = np.concatenate([(lam + rt) / (2 * q), (lam - rt) / (2 * q)]) * np.sqrt(q)
         ax[0, 0].plot(u.real, u.imag, ".", ms=2, color=c, label=k, alpha=0.6)
     th = np.linspace(0, 2 * np.pi, 400)
-    ax[0, 0].plot(np.cos(th), np.sin(th), "k", lw=0.8, label="|u| = 1/sqrt(q)  (graph RH)")
+    ax[0, 0].plot(
+        np.cos(th), np.sin(th), "k", lw=0.8, label="|u| = 1/sqrt(q)  (graph RH)"
+    )
     ax[0, 0].set_aspect("equal")
     ax[0, 0].set_title("Ihara zeta poles u * sqrt(q)")
     ax[0, 0].legend(fontsize=7, markerscale=4)
     x = np.linspace(-14, 14, 800)
-    for k, c in zip(("Kelvin", "Kelvin, 10% rewired", "random 14-regular"), ("C0", "C1", "C3")):
-        ax[0, 1].hist(res[k]["lam"], bins=120, range=(-14, 14), density=True, histtype="step", color=c, label=k)
-    ax[0, 1].plot(x, kesten_mckay(x, 14), "k", lw=1, label="Kesten-McKay (tree, d = 14)")
+    for k, c in zip(
+        ("Kelvin", "Kelvin, 10% rewired", "random 14-regular"), ("C0", "C1", "C3")
+    ):
+        ax[0, 1].hist(
+            res[k]["lam"],
+            bins=120,
+            range=(-14, 14),
+            density=True,
+            histtype="step",
+            color=c,
+            label=k,
+        )
+    ax[0, 1].plot(
+        x, kesten_mckay(x, 14), "k", lw=1, label="Kesten-McKay (tree, d = 14)"
+    )
     for sgn in (-1, 1):
         ax[0, 1].axvline(sgn * 2 * np.sqrt(13), color="k", ls=":", lw=0.8)
     ax[0, 1].set_title("adjacency spectrum (dotted: +-2 sqrt(13))")
@@ -236,16 +279,42 @@ def main():
     s = np.linspace(0, 3.5, 300)
     for j, (keys, title) in enumerate(
         (
-            (("Kelvin", "Kelvin, 1% rewired", "Kelvin, 10% rewired", "random 14-regular"), "rewiring (real symmetric)"),
-            (("Kelvin", "Kelvin, random flux 0.05", "Kelvin, random flux 1"), "random flux (time reversal broken)"),
+            (
+                (
+                    "Kelvin",
+                    "Kelvin, 1% rewired",
+                    "Kelvin, 10% rewired",
+                    "random 14-regular",
+                ),
+                "rewiring (real symmetric)",
+            ),
+            (
+                ("Kelvin", "Kelvin, random flux 0.05", "Kelvin, random flux 1"),
+                "random flux (time reversal broken)",
+            ),
         )
     ):
         axx = ax[1, j]
         for k, c in zip(keys, ("C0", "C5", "C1", "C3")):
-            axx.hist(local_spacings(res[k]["lam"]), bins=50, range=(0, 3.5), density=True, histtype="step", lw=1.4, color=c, label=k)
+            axx.hist(
+                local_spacings(res[k]["lam"]),
+                bins=50,
+                range=(0, 3.5),
+                density=True,
+                histtype="step",
+                lw=1.4,
+                color=c,
+                label=k,
+            )
         axx.plot(s, np.exp(-s), "C7--", lw=1, label="Poisson")
         axx.plot(s, np.pi / 2 * s * np.exp(-np.pi * s**2 / 4), "k--", lw=1, label="GOE")
-        axx.plot(s, 32 / np.pi**2 * s**2 * np.exp(-4 * s**2 / np.pi), "k:", lw=1.2, label="GUE")
+        axx.plot(
+            s,
+            32 / np.pi**2 * s**2 * np.exp(-4 * s**2 / np.pi),
+            "k:",
+            lw=1.2,
+            label="GUE",
+        )
         axx.set_ylim(0, 1.3)
         axx.set_xlabel("unfolded spacing s")
         axx.set_title(title)

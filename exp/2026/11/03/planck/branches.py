@@ -1,5 +1,7 @@
 """A1 step 1 precondition: how many of step()'s degrees of freedom propagate? One-step map of the periodic BCC box
-(n^3 unit cells, 2 u + 14 face values each) built column by column; eigenvalues 1 = static, else oscillating."""
+(n^3 unit cells, 2 u + 14 face values each) built column by column; eigenvalues 1 = static, else oscillating.
+"""
+
 import sys
 from pathlib import Path
 
@@ -18,7 +20,7 @@ dim = sum(sizes)
 def setv(v):
     o = 0
     for f, s in zip(b.fields(), sizes):
-        f.reshape(-1)[:] = v[o:o + s]
+        f.reshape(-1)[:] = v[o : o + s]
         o += s
 
 
@@ -35,5 +37,7 @@ for j in range(dim):
     M[:, j] = getv()
 ev = np.linalg.eigvals(M)
 static = np.sum(np.abs(ev - 1) < 1e-9)
-print(f"n {n}: dof {dim} (per unit cell 16), static {static} ({static / n**3:.3f} per cell), "
-      f"oscillating {dim - static} ({(dim - static) / n**3:.3f} per cell), |ev| max-1 {np.abs(ev).max() - 1:.1e}")
+print(
+    f"n {n}: dof {dim} (per unit cell 16), static {static} ({static / n**3:.3f} per cell), "
+    f"oscillating {dim - static} ({(dim - static) / n**3:.3f} per cell), |ev| max-1 {np.abs(ev).max() - 1:.1e}"
+)

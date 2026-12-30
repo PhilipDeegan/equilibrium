@@ -52,7 +52,11 @@ def midplane_current(lat):
     safe_nb = np.where(valid, nb, 0)
     nbr_x = pos[safe_nb, 0]
     x_rep = pos[:, 0, None].repeat(14, axis=1)
-    crossing = valid & near[:, None] & (((x_rep < 0) & (nbr_x > 0)) | ((x_rep > 0) & (nbr_x < 0)))
+    crossing = (
+        valid
+        & near[:, None]
+        & (((x_rep < 0) & (nbr_x > 0)) | ((x_rep > 0) & (nbr_x < 0)))
+    )
     sign = np.where(x_rep < 0, 1.0, -1.0)
     W = np.where(np.arange(14) < 8, 3.0, 1.0)
     return float(np.sum(np.where(crossing, sign * W[None, :] * lat.phi, 0.0)))
@@ -79,13 +83,27 @@ def main():
     hist_b = run("b")
 
     print("\n=== superposition check: I_mid(both, recorded) vs I_mid(A)+I_mid(B) ===")
-    print(f"{'step':>6}  {'I_A':>14}  {'I_B':>14}  {'I_A+I_B':>14}  {'I_both(recorded)':>18}  {'match?':>8}")
+    print(
+        f"{'step':>6}  {'I_A':>14}  {'I_B':>14}  {'I_A+I_B':>14}  {'I_both(recorded)':>18}  {'match?':>8}"
+    )
     # recorded combined-run values, from output.log (6000-step run)
     recorded = {
-        0: 0.0, 100: 1.268274e-12, 200: 9.462796e-07, 300: 2.118930e-03, 400: 2.116286e-01,
-        500: 2.263817e+00, 600: 5.326450e+00, 700: 8.238656e+00, 800: 1.115261e+01,
-        900: 1.407619e+01, 1000: 1.698049e+01, 2000: 4.643760e+01, 3000: 7.071002e+01,
-        4000: 9.724516e+01, 5000: 1.172649e+02, 6000: 1.415012e+02,
+        0: 0.0,
+        100: 1.268274e-12,
+        200: 9.462796e-07,
+        300: 2.118930e-03,
+        400: 2.116286e-01,
+        500: 2.263817e00,
+        600: 5.326450e00,
+        700: 8.238656e00,
+        800: 1.115261e01,
+        900: 1.407619e01,
+        1000: 1.698049e01,
+        2000: 4.643760e01,
+        3000: 7.071002e01,
+        4000: 9.724516e01,
+        5000: 1.172649e02,
+        6000: 1.415012e02,
     }
     for step, ia in hist_a:
         ib = dict(hist_b)[step]
@@ -93,7 +111,9 @@ def main():
             both = recorded[step]
             summed = ia + ib
             rel = abs(summed - both) / (abs(both) + 1e-30)
-            print(f"{step:6d}  {ia:14.6e}  {ib:14.6e}  {summed:14.6e}  {both:18.6e}  {rel:8.2e}")
+            print(
+                f"{step:6d}  {ia:14.6e}  {ib:14.6e}  {summed:14.6e}  {both:18.6e}  {rel:8.2e}"
+            )
 
 
 if __name__ == "__main__":

@@ -24,7 +24,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from equilibrium.substrate.walk import A_REAL, HS, J4, healing_g, real, rest_state, symbol_dirac
+from equilibrium.substrate.walk import (
+    A_REAL,
+    HS,
+    J4,
+    healing_g,
+    real,
+    rest_state,
+    symbol_dirac,
+)
 
 here = Path(__file__).parent
 p = argparse.ArgumentParser()
@@ -56,7 +64,12 @@ def plane_state(k):
     i = int(np.argmax(np.abs(V.conj().T @ v0)))
     om = -np.angle(lam[i])
     vk = V[:, i] * np.exp(-1j * np.angle(V[:, i] @ v0.conj()))
-    Y0 = np.concatenate([np.stack([vk[:2].real, vk[:2].imag], -1).ravel(), np.stack([vk[2:].real, vk[2:].imag], -1).ravel()])
+    Y0 = np.concatenate(
+        [
+            np.stack([vk[:2].real, vk[:2].imag], -1).ravel(),
+            np.stack([vk[2:].real, vk[2:].imag], -1).ravel(),
+        ]
+    )
     return Y0 / np.linalg.norm(Y0), om
 
 
@@ -69,7 +82,9 @@ def H_of(k, q):
 def growth(k, Q):
     Y0, om = plane_state(k)
     Z0 = (H_of(k, np.zeros(3)) @ Y0).real
-    assert np.allclose(Z0, rot8(-om) @ Y0, atol=1e-10), "plane state is not a hop + mass eigenstate"
+    assert np.allclose(
+        Z0, rot8(-om) @ Y0, atol=1e-10
+    ), "plane state is not a hop + mass eigenstate"
     rho0 = Z0 @ Z0
     dT = rot8(-g * rho0) @ (np.eye(8) - 2 * g * np.outer(J8 @ Z0, Z0))
     C = rot8(om + g * rho0) @ dT
@@ -88,10 +103,18 @@ print(f"m {m} g {g:.4f} (xi {args.xi}); q grid {len(Q)} points", flush=True)
 for gg in (g, -g):
     g_save, g = g, gg
     a, q, _ = growth(np.zeros(3), Q)
-    print(f"  sanity k = 0, g {gg:+.4f}: max |lambda| - 1 = {a:.2e}" + (f" at q {np.round(q, 2)}" if q is not None else ""))
+    print(
+        f"  sanity k = 0, g {gg:+.4f}: max |lambda| - 1 = {a:.2e}"
+        + (f" at q {np.round(q, 2)}" if q is not None else "")
+    )
     g = g_save
 ks = np.linspace(0, 1.5, 31)
-dirs = {"[100]": [1, 0, 0], "[111]": [1, 1, 1], "-[111]": [-1, -1, -1], "[110]": [1, 1, 0]}
+dirs = {
+    "[100]": [1, 0, 0],
+    "[111]": [1, 1, 1],
+    "-[111]": [-1, -1, -1],
+    "[110]": [1, 1, 0],
+}
 res = {}
 for lab, d in dirs.items():
     d = np.array(d, float) / np.linalg.norm(d)
@@ -101,8 +124,13 @@ for lab, d in dirs.items():
         rows.append((kk, a, om))
     res[lab] = np.array(rows)
     first = next((r[0] for r in rows if r[1] > 1e-9), None)
-    print(f"  {lab}: first k with growth > 1e-9: {first}; growth per tick at k 0.2 / 0.4 / 0.8 / 1.2: "
-          + " / ".join(f"{np.interp(x, ks, res[lab][:, 1]):.2e}" for x in (0.2, 0.4, 0.8, 1.2)), flush=True)
+    print(
+        f"  {lab}: first k with growth > 1e-9: {first}; growth per tick at k 0.2 / 0.4 / 0.8 / 1.2: "
+        + " / ".join(
+            f"{np.interp(x, ks, res[lab][:, 1]):.2e}" for x in (0.2, 0.4, 0.8, 1.2)
+        ),
+        flush=True,
+    )
 fig, ax = plt.subplots(1, 2, figsize=(13, 5))
 for lab, r in res.items():
     ax[0].semilogy(r[:, 0], np.maximum(r[:, 1], 1e-16), "o-", ms=3, label=lab)
@@ -116,4 +144,11 @@ ax[1].set_ylabel("omega(k) of the plane state")
 ax[1].legend()
 fig.tight_layout()
 fig.savefig(here / f"gradient_m{m:g}_xi{args.xi:g}{args.tag}.png", dpi=90)
-np.savez(here / f"gradient_m{m:g}_xi{args.xi:g}{args.tag}.npz", ks=ks, **{k_.strip('-[]').replace(']', '') + ('m' if k_.startswith('-') else ''): v for k_, v in res.items()})
+np.savez(
+    here / f"gradient_m{m:g}_xi{args.xi:g}{args.tag}.npz",
+    ks=ks,
+    **{
+        k_.strip("-[]").replace("]", "") + ("m" if k_.startswith("-") else ""): v
+        for k_, v in res.items()
+    },
+)

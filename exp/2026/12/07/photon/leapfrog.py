@@ -20,7 +20,9 @@ def incidence(lat):
             rows.append(k)
             cols.append(hexidx[(e, o)])
             vals.append(s)
-    return csr_matrix((vals, (rows, cols)), shape=(len(plaq), lat.m * 8)).astype(np.int64)
+    return csr_matrix((vals, (rows, cols)), shape=(len(plaq), lat.m * 8)).astype(
+        np.int64
+    )
 
 
 def site_field(lat, E):
@@ -53,14 +55,21 @@ def main():
     C = incidence(lat)
     CT = C.T.tocsr()
     lam = eigsh((CT @ C).astype(float), k=1, return_eigenvectors=False)[0]
-    print(f"n={args.n}: {C.shape[1]} bonds, {C.shape[0]} plaquettes; max eigenvalue of curl^T curl {lam:.1f} "
-          f"(leapfrog stable for dt < {2 / np.sqrt(lam):.3f}); {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"n={args.n}: {C.shape[1]} bonds, {C.shape[0]} plaquettes; max eigenvalue of curl^T curl {lam:.1f} "
+        f"(leapfrog stable for dt < {2 / np.sqrt(lam):.3f}); {time.time() - t0:.0f}s",
+        flush=True,
+    )
     E0 = np.zeros(C.shape[1], np.int64)
     for i in range(lat.m):
         d = int(np.flatnonzero(lat.onb[i] == lat.ref[i])[0])
         E0[i * 8 + d] = 1
-    for name, dt, mod in (("real, dt 0.25", 0.25, None), ("real, dt 1 (integer step)", 1.0, None),
-                          ("integers mod 4", 1, 4), ("integers mod 2^20", 1, 1 << 20)):
+    for name, dt, mod in (
+        ("real, dt 0.25", 0.25, None),
+        ("real, dt 1 (integer step)", 1.0, None),
+        ("integers mod 4", 1, 4),
+        ("integers mod 2^20", 1, 1 << 20),
+    ):
         E = E0.astype(float if mod is None else np.int64)
         B = np.zeros(C.shape[0], E.dtype)
         series = []
@@ -80,8 +89,11 @@ def main():
         print(f"{name}: max |E_y| last 50 {amp:.3g}", flush=True)
         for kx, fp, share in rows:
             kk = 2 * np.pi * kx / args.n
-            print(f"     k={kx}/{args.n}: peak f {fp:.4f} per step holding {share:.2f}; "
-                  f"omega/(k dt) = {2 * np.pi * fp / (kk * dt):.3f}", flush=True)
+            print(
+                f"     k={kx}/{args.n}: peak f {fp:.4f} per step holding {share:.2f}; "
+                f"omega/(k dt) = {2 * np.pi * fp / (kk * dt):.3f}",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

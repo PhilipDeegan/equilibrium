@@ -17,7 +17,9 @@ from equilibrium.substrate import continuous as C
 
 p = argparse.ArgumentParser()
 p.add_argument("--P", type=int, default=24)
-p.add_argument("--kmax", type=float, default=2.0, help="seed band, in units of 2 pi / side")
+p.add_argument(
+    "--kmax", type=float, default=2.0, help="seed band, in units of 2 pi / side"
+)
 p.add_argument("--amp", type=float, default=0.3, help="rms of the seeded phi")
 p.add_argument("--kappa", type=float, default=1.0)
 p.add_argument("--T", type=float, default=300.0)
@@ -45,7 +47,9 @@ assert len({tuple(g) for g in G}) == ac.N
 rng = np.random.default_rng(args.seed)
 
 par = G.sum(1) % 2
-assert all(((G[par == q] % 2) == q).all() for q in (0, 1)), "sublattices should be all-even / all-odd on the half grid"
+assert all(
+    ((G[par == q] % 2) == q).all() for q in (0, 1)
+), "sublattices should be all-even / all-odd on the half grid"
 subs = [np.nonzero(par == q)[0] for q in (0, 1)]
 subG = [G[ix] // 2 for ix in subs]
 ns = tuple(int(m) for m in subG[0].max(0) + 1)
@@ -77,7 +81,9 @@ def spectrum(u, phi):
         for f, w in [(u, 0.5)] + [(phi[:, k], 0.25) for k in range(14)]:
             grid[:] = 0
             grid[tuple(g.T)] = f[ix]
-            e += w * np.bincount(shell.ravel(), (np.abs(np.fft.fftn(grid)) ** 2).ravel(), minlength=nsh)
+            e += w * np.bincount(
+                shell.ravel(), (np.abs(np.fft.fftn(grid)) ** 2).ravel(), minlength=nsh
+            )
     return e / grid.size
 
 
@@ -93,7 +99,9 @@ u = smooth_field()
 u *= args.amp / np.sqrt(np.mean(u**2))
 ac.u, ac.phi = u, phi
 
-ref = spectrum(rng.standard_normal(ac.N), C._antisym(ac, rng.standard_normal((ac.N, 14))))
+ref = spectrum(
+    rng.standard_normal(ac.N), C._antisym(ac, rng.standard_normal((ac.N, 14)))
+)
 ref /= ref.sum()
 
 
@@ -106,8 +114,10 @@ nsteps = int(round(args.T / dt))
 every = max(1, int(round(args.every / dt)))
 E0 = energy()
 kseed = int(np.ceil(args.kmax))
-print(f"N {ac.N} grid {tuple(n)} side {side[0]:.2f} dt {dt:.4f} steps {nsteps} E0 {E0:.4e} setup {time.time() - t0:.1f}s",
-      flush=True)
+print(
+    f"N {ac.N} grid {tuple(n)} side {side[0]:.2f} dt {dt:.4f} steps {nsteps} E0 {E0:.4e} setup {time.time() - t0:.1f}s",
+    flush=True,
+)
 print("equip ref shell share: " + " ".join(f"{x:.3f}" for x in ref[:14]))
 rec = []
 t1 = time.time()
@@ -115,15 +125,25 @@ for i in range(nsteps + 1):
     if i % every == 0:
         s = spectrum(ac.u, ac.phi)
         sh = s / s.sum()
-        hi = sh[kseed + 1:].sum()
-        top = sh[nsh // 2:].sum()
+        hi = sh[kseed + 1 :].sum()
+        top = sh[nsh // 2 :].sum()
         el = time.time() - t1
-        print(f"t {i * dt:7.1f} E/E0-1 {energy() / E0 - 1:+.2e}  above seed {hi:.3f} (equip {ref[kseed + 1:].sum():.3f})  "
-              f"top half k {top:.3f} (equip {ref[nsh // 2:].sum():.3f})  shells " +
-              " ".join(f"{x:.3f}" for x in sh[:10]) + f"  eta {el / max(i, 1) * (nsteps - i):.0f}s", flush=True)
+        print(
+            f"t {i * dt:7.1f} E/E0-1 {energy() / E0 - 1:+.2e}  above seed {hi:.3f} (equip {ref[kseed + 1:].sum():.3f})  "
+            f"top half k {top:.3f} (equip {ref[nsh // 2:].sum():.3f})  shells "
+            + " ".join(f"{x:.3f}" for x in sh[:10])
+            + f"  eta {el / max(i, 1) * (nsteps - i):.0f}s",
+            flush=True,
+        )
         rec.append((i * dt, s))
     if i < nsteps:
         alat.step_cartan(0, dt, args.kappa, 3)
 if args.out:
-    np.savez(args.out, t=[r[0] for r in rec], s=np.array([r[1] for r in rec]), ref=ref, args=str(vars(args)))
+    np.savez(
+        args.out,
+        t=[r[0] for r in rec],
+        s=np.array([r[1] for r in rec]),
+        ref=ref,
+        args=str(vars(args)),
+    )
 print(f"done {time.time() - t0:.0f}s")

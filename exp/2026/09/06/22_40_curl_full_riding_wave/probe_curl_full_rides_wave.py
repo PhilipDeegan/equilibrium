@@ -80,7 +80,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -106,7 +106,14 @@ def triangle_centres(lat, triples):
 
 def run(lat0, c2, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     centre = np.array([0.0, 0.0, Z0_WAVE])
     bump = BUMP_AMP * build_phi_tor_local(lat, centre, BUMP_SCALE, BUMP_SCALE)
     lat.phi = lat.phi + bump
@@ -123,7 +130,11 @@ def run(lat0, c2, label):
     circ_rms0 = float(np.sqrt(np.mean(np.concatenate(vals0) ** 2)))
 
     def total_h():
-        return float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2) + 0.5 * c2 * sum(np.sum(psi_i**2) for psi_i in psi))
+        return float(
+            np.sum(lat.u**2)
+            + 0.5 * np.sum(lat.phi**2)
+            + 0.5 * c2 * sum(np.sum(psi_i**2) for psi_i in psi)
+        )
 
     print(
         f"[{label}] N={lat.N} R={R} HALF_LEN={HALF_LEN} wavelength={p['wavelength']:.3f} "
@@ -145,16 +156,24 @@ def run(lat0, c2, label):
             vals = np.concatenate(circ_D(lat.phi, triples))
             weight = vals**2
             wsum = float(np.sum(weight))
-            circ_centroid_z = float(np.sum(weight * tri_pos_z) / wsum) if wsum > 0 else float("nan")
+            circ_centroid_z = (
+                float(np.sum(weight * tri_pos_z) / wsum) if wsum > 0 else float("nan")
+            )
             circ_rms = float(np.sqrt(np.mean(vals**2)))
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             hr = total_h() / h0
             t_phys = (step + 1) * dt
-            trace.append((t_phys, circ_rms / circ_rms0, circ_centroid_z, u_centroid_z, hr))
+            trace.append(
+                (t_phys, circ_rms / circ_rms0, circ_centroid_z, u_centroid_z, hr)
+            )
             print(
                 f"[{label}] step={step:6d} t={t_phys:7.2f} circ_rms/circ_rms0={circ_rms/circ_rms0:.4f} "
                 f"circ_centroid_z={circ_centroid_z:+8.3f} u_centroid_z={u_centroid_z:+8.3f} "

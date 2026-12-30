@@ -78,10 +78,15 @@ def main():
         return 0.5 * (E @ E + B @ B), S.sum(), 0.5 * (v * v + (rates * x) ** 2).sum()
 
     tot0 = sum(parts())
-    probes = np.where(cav & ~near)[0][rng.choice((cav & ~near).sum(), 256, replace=False)]
-    print(f"thermal JeansCube 3c (closed): {K} elements, intake ONLY through own cycles (1-{M} x rate {a.wlo}-{a.whi}, coupling {a.qc}); "
-          f"cycles drain {a.eta}/time into a store (cap {a.cap}), store fires h m w packets into its cycles round-robin over affordable m; "
-          f"neighbour exchange {a.kappa} above {a.theta} cap; total {tot0:.0f}, walls hold {a.wallshare:.0%} at start", flush=True)
+    probes = np.where(cav & ~near)[0][
+        rng.choice((cav & ~near).sum(), 256, replace=False)
+    ]
+    print(
+        f"thermal JeansCube 3c (closed): {K} elements, intake ONLY through own cycles (1-{M} x rate {a.wlo}-{a.whi}, coupling {a.qc}); "
+        f"cycles drain {a.eta}/time into a store (cap {a.cap}), store fires h m w packets into its cycles round-robin over affordable m; "
+        f"neighbour exchange {a.kappa} above {a.theta} cap; total {tot0:.0f}, walls hold {a.wallshare:.0%} at start",
+        flush=True,
+    )
     edges = np.array([0, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 3.5])
     rec = []
     for s in range(int(a.t / dt)):
@@ -114,19 +119,35 @@ def main():
         U = S + 0.5 * (v * v + (rates * x) ** 2).sum(1)
         i, j = pairs[:, 0], pairs[:, 1]
         open_ = np.maximum(U[i], U[j]) > a.theta * a.cap
-        fl = np.clip(a.kappa * dt * (S[i] - S[j]) * open_, -0.5 * np.abs(S[i] - S[j]), 0.5 * np.abs(S[i] - S[j]))
+        fl = np.clip(
+            a.kappa * dt * (S[i] - S[j]) * open_,
+            -0.5 * np.abs(S[i] - S[j]),
+            0.5 * np.abs(S[i] - S[j]),
+        )
         np.add.at(S, i, -fl)
         np.add.at(S, j, fl)
         rec.append(E[probes].copy())
         if (s + 1) % int(a.win / dt) == 0:
             X = np.array(rec)
             fr = np.fft.rfftfreq(len(X), d=dt) * 2 * np.pi
-            sp = (np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2).sum(1)
-            band = np.array([sp[(fr >= edges[k]) & (fr < edges[k + 1])].sum() for k in range(len(edges) - 1)])
+            sp = (
+                np.abs(np.fft.rfft(X * np.hanning(len(X))[:, None], axis=0)) ** 2
+            ).sum(1)
+            band = np.array(
+                [
+                    sp[(fr >= edges[k]) & (fr < edges[k + 1])].sum()
+                    for k in range(len(edges) - 1)
+                ]
+            )
             band /= max(band.sum(), 1e-300)
             fe, se, oe = parts()
-            print(f"  t {(s + 1) * dt:6.0f}: field {fe:8.1f} store {se:8.1f} cycles {oe:8.1f} (drift {(fe + se + oe) / tot0 - 1:+.1e}) "
-                  f"| spectrum " + " ".join(f"{edges[k]:.2f}:{band[k]:.3f}" for k in range(len(band))) + f" | {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  t {(s + 1) * dt:6.0f}: field {fe:8.1f} store {se:8.1f} cycles {oe:8.1f} (drift {(fe + se + oe) / tot0 - 1:+.1e}) "
+                f"| spectrum "
+                + " ".join(f"{edges[k]:.2f}:{band[k]:.3f}" for k in range(len(band)))
+                + f" | {time.time() - t0:.0f}s",
+                flush=True,
+            )
             rec = []
 
 

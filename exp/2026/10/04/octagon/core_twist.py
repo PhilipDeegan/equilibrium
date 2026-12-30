@@ -2,6 +2,7 @@
 centre (min rho cell); project the cell state on the two positive-frequency rest states v1 (seeded) and v2 (its
 degenerate partner) and the negative-frequency pair; report core rho, |v1|^2, |v2|^2, |neg|^2 and the phase winding
 of v1 and v2 along the loop. usage: core_twist.py state.npz [...]"""
+
 import sys
 from pathlib import Path
 
@@ -34,6 +35,9 @@ for f in map(Path, sys.argv[1:]):
     psi = np.concatenate([to_complex(L[idx]), to_complex(R[idx])], 1)
     a1, a2 = psi @ v1.conj(), psi @ v2.conj()
     an = psi @ V[:, neg_f].conj()
-    print(f"{f.parent.name[10:22]} t {int(ck['t'])}: core-centre rho {rho[idx].mean():.4f} (max {rho[idx].max():.4f}); "
-          f"|v1|^2 {np.mean(abs(a1)**2):.4f} |v2|^2 {np.mean(abs(a2)**2):.4f} |neg|^2 {np.mean((abs(an)**2).sum(1)):.4f}; "
-          f"winding along loop v1 {wind(a1):+.2f} v2 {wind(a2):+.2f}; min |v2| {abs(a2).min():.3f}", flush=True)
+    print(
+        f"{f.parent.name[10:22]} t {int(ck['t'])}: core-centre rho {rho[idx].mean():.4f} (max {rho[idx].max():.4f}); "
+        f"|v1|^2 {np.mean(abs(a1)**2):.4f} |v2|^2 {np.mean(abs(a2)**2):.4f} |neg|^2 {np.mean((abs(an)**2).sum(1)):.4f}; "
+        f"winding along loop v1 {wind(a1):+.2f} v2 {wind(a2):+.2f}; min |v2| {abs(a2).min():.3f}",
+        flush=True,
+    )

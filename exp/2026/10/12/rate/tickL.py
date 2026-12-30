@@ -12,6 +12,7 @@ construction; defects = elementary triangles (hex a, hex b, square b - a) with a
 Modes: --test pulse  (matched Gaussian u bump vs C++ step(), theta 0: must agree to round-off while no wrap engages)
        --test ring   (theta = q Omega / 2 of a ring over the 27 images minus the uniform term (pair_box.py); track the
                       defect triangles: count, centroid rho / z, winding sum)"""
+
 import argparse
 
 import numpy as np
@@ -50,7 +51,7 @@ def offsets(th):
 
 def tick(u, th):
     u = u - dt * SIG * (offsets(th) * W2[None, :]).sum(1)
-    q = (offsets(th)**2 * W2[None, :]).sum(1) / (2 * W2.sum()) if args.kappa else 0.0
+    q = (offsets(th) ** 2 * W2[None, :]).sum(1) / (2 * W2.sum()) if args.kappa else 0.0
     th = (th - dt * SIG * (u + args.kappa * q)) % TWO_PI
     return u, th
 
@@ -93,9 +94,12 @@ def wrapx(x):
 
 SIG = 1.0 + args.g * np.sin(TWO_PI * wrapx(pos)[:, 0] / side)
 nst, ev = int(round(args.T / dt)), max(1, int(round(args.every / dt)))
-print(f"{args.test}: P {args.P} N {N} dt {dt:.4f} ticks {nst} kappa {args.kappa} triangles/cell {len(tri)}", flush=True)
+print(
+    f"{args.test}: P {args.P} N {N} dt {dt:.4f} ticks {nst} kappa {args.kappa} triangles/cell {len(tri)}",
+    flush=True,
+)
 if args.test == "pulse":
-    G = np.exp(-np.sum(wrapx(pos)**2, 1) / (2 * 4.0**2))
+    G = np.exp(-np.sum(wrapx(pos) ** 2, 1) / (2 * 4.0**2))
     eps = 1e-3
     u, th = eps * G, np.zeros(N)
     ac.u, ac.phi = eps * G, np.zeros((N, 14))
@@ -105,12 +109,21 @@ if args.test == "pulse":
         if (s + 1) % ev == 0:
             us = ac.u
             dphi = np.abs(W[None, :] * offsets(th) - ac.phi).max()
-            print(f"  t {(s + 1) * dt:6.2f}: max |u - u_step| / max |u| {np.abs(u - us).max() / np.abs(us).max():.2e}; "
-                  f"max |phi - phi_step| {dphi:.2e}", flush=True)
+            print(
+                f"  t {(s + 1) * dt:6.2f}: max |u - u_step| / max |u| {np.abs(u - us).max() / np.abs(us).max():.2e}; "
+                f"max |phi - phi_step| {dphi:.2e}",
+                flush=True,
+            )
 else:
     s_ = np.linspace(0, TWO_PI, 400, endpoint=False)
     ring = np.stack([args.R0 * np.cos(s_), args.R0 * np.sin(s_), 0 * s_], 1)
-    shifts = np.array([[a, b, c] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)], float) * side
+    shifts = (
+        np.array(
+            [[a, b, c] for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1)],
+            float,
+        )
+        * side
+    )
 
     def phase(X):
         return 0.5 * solid_angle(ring, X, shifts=shifts, n_threads=args.threads)
@@ -138,7 +151,10 @@ else:
                 d_ = f"defect triangles {len(n)} (sum n {n.sum():+d}, |n|>1: {(np.abs(n) > 1).sum()}), rho {rr.mean():6.2f} +- {rr.std():4.2f}, z {zc:+7.3f}, x {xc:+7.3f}"
             else:
                 d_ = "no defects"
-            E = 0.5 * np.sum(u**2) + 0.25 * np.sum((W[None, :] * offsets(th))**2)
-            print(f"  t {s * dt:6.2f}: {d_}; max |u| {np.abs(u).max():.3e}; E {E:.3f}", flush=True)
+            E = 0.5 * np.sum(u**2) + 0.25 * np.sum((W[None, :] * offsets(th)) ** 2)
+            print(
+                f"  t {s * dt:6.2f}: {d_}; max |u| {np.abs(u).max():.3e}; E {E:.3f}",
+                flush=True,
+            )
         if s < nst:
             u, th = tick(u, th)

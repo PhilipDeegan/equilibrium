@@ -53,8 +53,15 @@ def build_cluster():
 
 def run_lam(alat, cl, lam_target, r_from_center, mask_window, deficit, dt):
     _, r_axis = init_electron_dipole_ic_vecpot(
-        cl, R_sph=1.0, scale=ELECTRON_SCALE, B0=1.0, lam_target=lam_target, u_bg=0.0,
-        amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+        cl,
+        R_sph=1.0,
+        scale=ELECTRON_SCALE,
+        B0=1.0,
+        lam_target=lam_target,
+        u_bg=0.0,
+        amplitude=1.0,
+        div_clean=True,
+        clean_rtol=1e-8,
     )
     phi0 = np.array(cl.leaf_phi)
     lam0 = np.array(cl.leaf_lam)
@@ -87,7 +94,12 @@ def run_lam(alat, cl, lam_target, r_from_center, mask_window, deficit, dt):
         f"max={lam_a.max():.4f}  ({time.time()-t0:.1f}s)",
         flush=True,
     )
-    return {"lam_target": lam_target, "times": times, "deficit": deficit_hist, "frac_rate": float(frac_rate)}
+    return {
+        "lam_target": lam_target,
+        "times": times,
+        "deficit": deficit_hist,
+        "frac_rate": float(frac_rate),
+    }
 
 
 def main():
@@ -100,14 +112,22 @@ def main():
     mask_window = r_from_center <= 3.0 * width
     print(f"N={cl.n_leaves}  electron_scale={ELECTRON_SCALE}  dt={dt:.4e}", flush=True)
 
-    print(f"\n=== lam-target sweep for zero-rate crossing, {N_STEPS} steps each ===", flush=True)
+    print(
+        f"\n=== lam-target sweep for zero-rate crossing, {N_STEPS} steps each ===",
+        flush=True,
+    )
     results = {}
     for lam_target in LAM_TARGETS:
-        results[lam_target] = run_lam(alat, cl, lam_target, r_from_center, mask_window, deficit, dt)
+        results[lam_target] = run_lam(
+            alat, cl, lam_target, r_from_center, mask_window, deficit, dt
+        )
 
     print("\n=== summary: frac_rate vs lam_target ===", flush=True)
     for lam_target in LAM_TARGETS:
-        print(f"  lam_target={lam_target:5.1f}  frac_rate={results[lam_target]['frac_rate']:+.4e}/t", flush=True)
+        print(
+            f"  lam_target={lam_target:5.1f}  frac_rate={results[lam_target]['frac_rate']:+.4e}/t",
+            flush=True,
+        )
 
     lams = np.array(LAM_TARGETS)
     rates = np.array([results[l]["frac_rate"] for l in LAM_TARGETS])
@@ -125,7 +145,10 @@ def main():
     for lam_target in LAM_TARGETS:
         out[f"t_{lam_target:g}"] = results[lam_target]["times"]
         out[f"deficit_{lam_target:g}"] = results[lam_target]["deficit"]
-    np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/results_lam_sweep_v5.npz", **out)
+    np.savez(
+        "exp/2026/09/21/electron_dipole_perturb_restoring/results_lam_sweep_v5.npz",
+        **out,
+    )
     print("\nsaved results_lam_sweep_v5.npz", flush=True)
 
 

@@ -75,7 +75,9 @@ def total_energy(cl):
 
 
 def _seed_vecpot(cl, pos, cell_size):
-    init_electron_dipole_ic_vecpot(cl, R_sph=gallery.R_SPH, scale=gallery.SCALE, amplitude=1.0)
+    init_electron_dipole_ic_vecpot(
+        cl, R_sph=gallery.R_SPH, scale=gallery.SCALE, amplitude=1.0
+    )
     return None
 
 
@@ -91,8 +93,14 @@ def _seed_spheromak(cl, pos, cell_size):
 
 def _seed_dipole_mode(cl, pos, cell_size):
     seed_dipole_ic(
-        cl, pos, cell_size, gallery.SCALE, gallery._FACE_HOP, gallery._FACE_NORM,
-        r_sph=gallery.R_SPH, amplitude=1.0,
+        cl,
+        pos,
+        cell_size,
+        gallery.SCALE,
+        gallery._FACE_HOP,
+        gallery._FACE_NORM,
+        r_sph=gallery.R_SPH,
+        amplitude=1.0,
     )
     return None
 
@@ -146,7 +154,11 @@ def run_one(name, seed_fn):
         centre = pos[ring_js].mean(axis=0)
 
     E0 = total_energy(cl)
-    circ0 = phi_ring_circulation(cl, ring_js, centre) if ring_js is not None else float("nan")
+    circ0 = (
+        phi_ring_circulation(cl, ring_js, centre)
+        if ring_js is not None
+        else float("nan")
+    )
     energy0 = gallery.energy_density(cl)
     r0, prof0, counts0 = radial_profile(cl, energy0, gallery.PLOT_R)
     print(
@@ -170,7 +182,11 @@ def run_one(name, seed_fn):
             r_mid, prof_mid, counts_mid = radial_profile(cl, energy_mid, gallery.PLOT_R)
         if step_i % REPORT_EVERY == 0:
             E = total_energy(cl)
-            circ = phi_ring_circulation(cl, ring_js, centre) if ring_js is not None else float("nan")
+            circ = (
+                phi_ring_circulation(cl, ring_js, centre)
+                if ring_js is not None
+                else float("nan")
+            )
             steps_hist.append(step_i)
             E_hist.append(E / E0 if E0 else float("nan"))
             circ_hist.append(circ)
@@ -179,13 +195,19 @@ def run_one(name, seed_fn):
     energy_end = gallery.energy_density(cl)
     r_end, prof_end, counts_end = radial_profile(cl, energy_end, gallery.PLOT_R)
 
-    drift_mid = shape_drift(r0, prof0, r_mid, prof_mid, gallery.PLOT_R) if prof_mid is not None else float("nan")
+    drift_mid = (
+        shape_drift(r0, prof0, r_mid, prof_mid, gallery.PLOT_R)
+        if prof_mid is not None
+        else float("nan")
+    )
     drift_end = shape_drift(r0, prof0, r_end, prof_end, gallery.PLOT_R)
 
     if not np.isnan(circ0) and abs(circ0) > 1e-6:
         circ_erosion_frac = float((circ0 - circ_hist[-1]) / circ0)
     elif not np.isnan(circ0):
-        circ_erosion_frac = float(abs(circ_hist[-1]))  # started ~0: report raw drift, not a ratio
+        circ_erosion_frac = float(
+            abs(circ_hist[-1])
+        )  # started ~0: report raw drift, not a ratio
     else:
         circ_erosion_frac = float("nan")
 
@@ -217,7 +239,11 @@ def main():
             print(f"    FAILED: {exc}", flush=True)
             results.append({"name": name, "FAILED": str(exc)})
 
-    print("\n=== FINAL SUMMARY (plain step(), NO step_cross, N_STEPS={}) ===".format(N_STEPS))
+    print(
+        "\n=== FINAL SUMMARY (plain step(), NO step_cross, N_STEPS={}) ===".format(
+            N_STEPS
+        )
+    )
     for r in results:
         if "FAILED" in r:
             print(f"{r['name']:60s} FAILED: {r['FAILED']}")

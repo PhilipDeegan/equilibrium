@@ -1,5 +1,6 @@
 """Packet check of the real-form walk on our lattice against the exact symbol: centroid velocity vs group velocity
-d omega / dk of the seeded branch, norm conservation away from the sponge, packet width growth."""
+d omega / dk of the seeded branch, norm conservation away from the sponge, packet width growth.
+"""
 
 import time
 from pathlib import Path
@@ -15,8 +16,13 @@ pos = lat.pos
 s0 = 5.0
 rows = []
 for m in (0.0, 0.2):
-    for lab, kd, kmag in (("[100]", [1, 0, 0], 0.6), ("[111]", [1, 1, 1], 0.6), ("[-1-1-1]", [-1, -1, -1], 0.6),
-                          ("[100] k 1.2", [1, 0, 0], 1.2), ("rest k 0", [1, 0, 0], 0.0)):
+    for lab, kd, kmag in (
+        ("[100]", [1, 0, 0], 0.6),
+        ("[111]", [1, 1, 1], 0.6),
+        ("[-1-1-1]", [-1, -1, -1], 0.6),
+        ("[100] k 1.2", [1, 0, 0], 1.2),
+        ("rest k 0", [1, 0, 0], 0.0),
+    ):
         n = np.array(kd, float) / np.linalg.norm(kd)
         k0 = kmag * n
         D = symbol_dirac(k0, m)
@@ -30,7 +36,9 @@ for m in (0.0, 0.2):
             return -np.angle(l2[int(np.argmax(np.abs(V2.conj().T @ v)))])
 
         eps = 1e-5
-        vg = np.array([(om_b(k0 + eps * e) - om_b(k0 - eps * e)) / (2 * eps) for e in np.eye(3)])
+        vg = np.array(
+            [(om_b(k0 + eps * e) - om_b(k0 - eps * e)) / (2 * eps) for e in np.eye(3)]
+        )
         env = np.exp(-np.sum(pos**2, 1) / (2 * s0**2)) * np.exp(1j * pos @ k0)
         w = DiracWalk(lat, m=m)
         psi = env[:, None] * v[None, :]
@@ -49,9 +57,11 @@ for m in (0.0, 0.2):
                 w.step()
         cs = np.array(cs)
         vel = np.polyfit(np.arange(T + 1), cs, 1)[0]
-        rows.append(f"m {m:.1f} {lab:12s} k {kmag}: omega {om[b]:+.4f}  v_group {np.round(vg, 4).tolist()} |{np.linalg.norm(vg):.4f}|"
-                    f"  v_centroid {np.round(vel, 4).tolist()} |{np.linalg.norm(vel):.4f}|  width {ws[0]:.2f} -> {ws[-1]:.2f}"
-                    f"  norm {rho.sum() / N0:.6f}  ({time.time() - t0:.0f}s)")
+        rows.append(
+            f"m {m:.1f} {lab:12s} k {kmag}: omega {om[b]:+.4f}  v_group {np.round(vg, 4).tolist()} |{np.linalg.norm(vg):.4f}|"
+            f"  v_centroid {np.round(vel, 4).tolist()} |{np.linalg.norm(vel):.4f}|  width {ws[0]:.2f} -> {ws[-1]:.2f}"
+            f"  norm {rho.sum() / N0:.6f}  ({time.time() - t0:.0f}s)"
+        )
         print(rows[-1], flush=True)
 print(f"c = 1/sqrt3 = {1 / np.sqrt(3):.4f} hex hops per tick")
 (here / "packet.log").write_text("\n".join(rows) + "\n")

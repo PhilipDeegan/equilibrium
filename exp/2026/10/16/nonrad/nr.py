@@ -1,7 +1,9 @@
 """10-16 nonrad: imposed neutral rotating cores moving along +z at v in the hop / triangle DEC sector (vacuum).
 Electric dipole P = p(t) g (J = dP/dt, bound charge only, conserved), toroidal dipole T: M = alpha sig^2 curl(T(t) g)
 (J = curl M). p, T rotate in xy at omega (T leads by psi). Radiation = energy outside a co-moving sphere of radius Rf,
-growth per unit distance travelled. Philip: core = rotating + translating charge structure, wake = its field."""
+growth per unit distance travelled. Philip: core = rotating + translating charge structure, wake = its field.
+"""
+
 import argparse
 import time
 
@@ -17,13 +19,17 @@ p.add_argument("--v", type=float, default=1.0)
 p.add_argument("--rot", type=float, default=0.5)
 p.add_argument("--sig", type=float, default=3.0)
 p.add_argument("--wP", type=float, default=1.0, help="electric dipole weight")
-p.add_argument("--alpha", type=float, default=0.0, help="toroidal dipole weight (units sig^2)")
+p.add_argument(
+    "--alpha", type=float, default=0.0, help="toroidal dipole weight (units sig^2)"
+)
 p.add_argument("--psi", type=float, default=0.0, help="toroidal phase lead (deg)")
 p.add_argument("--T", type=float, default=40.0)
 p.add_argument("--dt", type=float, default=0.25)
 p.add_argument("--Rf", type=float, default=12.0)
 p.add_argument("--z0", type=float, default=-20.0)
-p.add_argument("--anapole", action="store_true", help="P = dT/dt exactly (alpha sets T)")
+p.add_argument(
+    "--anapole", action="store_true", help="P = dT/dt exactly (alpha sets T)"
+)
 p.add_argument("--ramp", type=float, default=5.0)
 p.add_argument("--every", type=float, default=10.0)
 args = p.parse_args()
@@ -40,15 +46,20 @@ wrapx = lambda x: (x + side / 2) % side - side / 2
 rows, cols, vals, tri = [], [], [], []
 ids = np.arange(N)
 for t, (s, k, m) in enumerate(C._DEC_TRIS):
-    for (cellv, kk, sg) in (("0", k, 1.0), ("k", m, 1.0), ("0", s, -1.0)):
+    for cellv, kk, sg in (("0", k, 1.0), ("k", m, 1.0), ("0", s, -1.0)):
         base = ids if cellv == "0" else nb[:, k]
         if kk in CAN:
             cell, c, se = base, CAN.index(kk), 1.0
         else:
             cell, c, se = nb[base, kk], CAN.index(MIR[kk]), -1.0
-        rows.append(ids * 12 + t); cols.append(cell * 7 + c); vals.append(np.full(N, sg * se))
+        rows.append(ids * 12 + t)
+        cols.append(cell * 7 + c)
+        vals.append(np.full(N, sg * se))
     tri.append((D[k] + D[s]) / 3)
-Cm = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(12 * N, 7 * N))
+Cm = sp.csr_matrix(
+    (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+    shape=(12 * N, 7 * N),
+)
 CT = Cm.T.tocsr()
 S1 = np.tile(star1, N)
 DC = D[CAN]
@@ -75,9 +86,14 @@ def src_raw(t):
     X = wrapx(mid - np.array([0.13, 0.07, zs]))
     g = np.exp(-np.sum(X**2, 1) / (2 * args.sig**2))
     ph = args.rot * t
-    g = g * np.sin(0.5 * np.pi * np.clip(t / args.ramp, 0, 1))**2
+    g = g * np.sin(0.5 * np.pi * np.clip(t / args.ramp, 0, 1)) ** 2
     Pe = args.wP * g * (dirs[:, 0] * np.cos(ph) + dirs[:, 1] * np.sin(ph))
-    Te = args.alpha * args.sig**2 * g * (dirs[:, 0] * np.cos(ph + psi) + dirs[:, 1] * np.sin(ph + psi))
+    Te = (
+        args.alpha
+        * args.sig**2
+        * g
+        * (dirs[:, 0] * np.cos(ph + psi) + dirs[:, 1] * np.sin(ph + psi))
+    )
     if args.anapole:
         return Te, star2 * (Cm @ FG(Te)), zs
     return FG(Pe), star2 * (Cm @ FG(Te)), zs
@@ -97,13 +113,16 @@ def energies(zs):
     behind = (dz < -args.Rf / 2) & (dz > -side / 2 + 2)
     rr = np.hypot(*wrapx(pos[:, :2] - np.array([0.13, 0.07])).T)
     global RHO
-    RHO = np.sqrt(np.sum(u[slab] * rr[slab]**2) / max(u[slab].sum(), 1e-300))
+    RHO = np.sqrt(np.sum(u[slab] * rr[slab] ** 2) / max(u[slab].sum(), 1e-300))
     return u[behind].sum(), u[slab].sum()
 
 
 nst = int(round(args.T / args.dt))
 ev = int(round(args.every / args.dt))
-print(f"P {args.P} N {N} v {args.v} rot {args.rot} sig {args.sig} wP {args.wP} alpha {args.alpha} psi {args.psi} Rf {args.Rf}", flush=True)
+print(
+    f"P {args.P} N {N} v {args.v} rot {args.rot} sig {args.sig} wP {args.wP} alpha {args.alpha} psi {args.psi} Rf {args.Rf}",
+    flush=True,
+)
 hist = []
 t0 = time.time()
 Pp, _, _ = src(-0.5 * args.dt)
@@ -113,7 +132,10 @@ for st in range(nst + 1):
         zs = args.z0 + args.v * t
         Ef, En = energies(zs)
         hist.append((t, Ef, En))
-        print(f"  t {t:5.1f}  E_behind {Ef:.4e}  E_slab {En:.4e}  rho_rms(slab) {RHO:.2f}  ({time.time() - t0:.0f} s)", flush=True)
+        print(
+            f"  t {t:5.1f}  E_behind {Ef:.4e}  E_slab {En:.4e}  rho_rms(slab) {RHO:.2f}  ({time.time() - t0:.0f} s)",
+            flush=True,
+        )
     if st == nst:
         break
     b -= 0.5 * args.dt * (Cm @ a)
@@ -124,4 +146,6 @@ for st in range(nst + 1):
 h = np.array(hist)
 late = h[h[:, 0] >= args.T / 2]
 rate = np.polyfit(late[:, 0] * args.v, late[:, 1], 1)[0]
-print(f"RESULT dE_behind / d(distance) {rate:.4e}   E_slab(end) {h[-1, 2]:.4e}   ratio {rate / h[-1, 2]:.4e}")
+print(
+    f"RESULT dE_behind / d(distance) {rate:.4e}   E_slab(end) {h[-1, 2]:.4e}   ratio {rate / h[-1, 2]:.4e}"
+)

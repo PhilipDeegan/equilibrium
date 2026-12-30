@@ -32,12 +32,26 @@ def main():
         x = lat.coords(idx).astype(float)
         r = np.linalg.norm(x, axis=1)
         pred = 1.75 * (n / (math.pi * np.maximum(r, 1e-9)) + r**2 / 6 - R**2 / 2)
-        res[L] = dict(n=n, R=R, x=x * L, r=r * L, u=u[idx] * L**2, pred=pred * L**2, lat=lat, occ=occ)
+        res[L] = dict(
+            n=n,
+            R=R,
+            x=x * L,
+            r=r * L,
+            u=u[idx] * L**2,
+            pred=pred * L**2,
+            lat=lat,
+            occ=occ,
+        )
         oc = lat.coords(np.flatnonzero(occ)).astype(float)
         rb = (3 * 4 * len(oc) / (4 * math.pi)) ** (1 / 3)
-        ext = [(oc @ (np.array(d) / np.linalg.norm(d))).max() / rb for d in DIRS.values()]
+        ext = [
+            (oc @ (np.array(d) / np.linalg.norm(d))).max() / rb for d in DIRS.values()
+        ]
         rel = np.abs(u[idx] / pred - 1)
-        print(f"L={L}: tokens {n}, ball radius {R:.1f} own units = {R * L:.1f} fine units, {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"L={L}: tokens {n}, ball radius {R:.1f} own units = {R * L:.1f} fine units, {time.time() - t0:.0f}s",
+            flush=True,
+        )
         edges = [0, 1, 2, 3, 4, 6, 8, 12, 16, 24]
         cells = []
         for a, b in zip(edges[:-1], edges[1:]):
@@ -45,8 +59,10 @@ def main():
             if m.any():
                 cells.append(f"{a}-{b}:{rel[m].mean():.1e}")
         print(f"   |u/pred - 1| by r in own units: " + "  ".join(cells), flush=True)
-        print(f"   isotropy spread {max(ext) - min(ext):.3f} relative = {(max(ext) - min(ext)) * rb * L:.2f} fine units",
-              flush=True)
+        print(
+            f"   isotropy spread {max(ext) - min(ext):.3f} relative = {(max(ext) - min(ext)) * rb * L:.2f} fine units",
+            flush=True,
+        )
 
     f = res[1]
     for L in (3, 9):
@@ -70,8 +86,11 @@ def main():
             m = (cr / L >= a) & (cr / L < b) & (cr < 0.8 * c["R"] * L)
             if m.any():
                 parts.append(f"{a}-{b}:{rel[m].mean():.1e}")
-        print(f"L={L} coarse run vs fine run averaged over its blocks, |coarse/fine - 1| by r in coarse cells: "
-              + "  ".join(parts), flush=True)
+        print(
+            f"L={L} coarse run vs fine run averaged over its blocks, |coarse/fine - 1| by r in coarse cells: "
+            + "  ".join(parts),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

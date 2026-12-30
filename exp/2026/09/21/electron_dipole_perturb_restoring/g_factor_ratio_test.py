@@ -109,32 +109,53 @@ def main():
     pos = np.array(cl.leaf_pos)
     centre = pos[ring_js].mean(axis=0)
     r_ring = float(np.mean(np.linalg.norm(pos[ring_js, :2] - centre[:2], axis=1)))
-    print(f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}", flush=True)
+    print(
+        f"N={cl.n_leaves}  ring tiles={len(ring_js)}  r_ring={r_ring:.3f}", flush=True
+    )
 
     # --- single-ring (one winding) ---
     seed_constant_current(cl, ring_js, ring_faces, amplitude=AMPLITUDE)
     gamma_single = phi_ring_circulation(cl, ring_js, centre)
     H_single = energy_near(cl, centre, r_ring)
-    print(f"single-ring : Gamma={gamma_single:.4e}  H_near={H_single:.4e}  Gamma/H={gamma_single/H_single:.4e}", flush=True)
+    print(
+        f"single-ring : Gamma={gamma_single:.4e}  H_near={H_single:.4e}  Gamma/H={gamma_single/H_single:.4e}",
+        flush=True,
+    )
 
     # --- double-ring dipole (poloidal, two lobes) ---
     # scale calibrated so the dipole's own r_axis lands close to r_ring
     # (empirically r_axis ~ 0.6106*scale for this construction)
     scale_guess = r_ring / 0.6106
     _, r_axis = init_electron_dipole_ic_vecpot(
-        cl, R_sph=1.0, scale=scale_guess, B0=1.0, lam_target=0.0, u_bg=0.0,
-        amplitude=AMPLITUDE, div_clean=True, clean_rtol=1e-8,
+        cl,
+        R_sph=1.0,
+        scale=scale_guess,
+        B0=1.0,
+        lam_target=0.0,
+        u_bg=0.0,
+        amplitude=AMPLITUDE,
+        div_clean=True,
+        clean_rtol=1e-8,
     )
-    print(f"double-ring : scale={scale_guess:.3f}  r_axis={r_axis:.3f}  (target r_ring={r_ring:.3f})", flush=True)
+    print(
+        f"double-ring : scale={scale_guess:.3f}  r_axis={r_axis:.3f}  (target r_ring={r_ring:.3f})",
+        flush=True,
+    )
     gamma_double = phi_ring_circulation(cl, ring_js, centre)
     H_double = energy_near(cl, centre, r_ring)
-    print(f"double-ring : Gamma={gamma_double:.4e}  H_near={H_double:.4e}  Gamma/H={gamma_double/H_double:.4e}", flush=True)
+    print(
+        f"double-ring : Gamma={gamma_double:.4e}  H_near={H_double:.4e}  Gamma/H={gamma_double/H_double:.4e}",
+        flush=True,
+    )
 
     ratio_single = gamma_single / H_single
     ratio_double = gamma_double / H_double
     g_eff = ratio_double / ratio_single
     print(f"\n=== result ===", flush=True)
-    print(f"(Gamma/H)_double / (Gamma/H)_single = {g_eff:.4f}   (target ~2.0 if this matches the electron's g-factor anomaly)", flush=True)
+    print(
+        f"(Gamma/H)_double / (Gamma/H)_single = {g_eff:.4f}   (target ~2.0 if this matches the electron's g-factor anomaly)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

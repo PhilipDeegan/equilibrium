@@ -10,7 +10,22 @@ SQ = [(2, 0, 0), (-2, 0, 0), (0, 2, 0), (0, -2, 0), (0, 0, 2), (0, 0, -2)]
 ORDERS = {
     "listed": HEX + SQ,
     "interleaved": [v for pair in zip(HEX, SQ) for v in pair] + HEX[6:],
-    "opposites": [HEX[0], HEX[7], SQ[0], SQ[1], HEX[1], HEX[6], SQ[2], SQ[3], HEX[2], HEX[5], SQ[4], SQ[5], HEX[3], HEX[4]],
+    "opposites": [
+        HEX[0],
+        HEX[7],
+        SQ[0],
+        SQ[1],
+        HEX[1],
+        HEX[6],
+        SQ[2],
+        SQ[3],
+        HEX[2],
+        HEX[5],
+        SQ[4],
+        SQ[5],
+        HEX[3],
+        HEX[4],
+    ],
 }
 
 
@@ -92,8 +107,11 @@ def shape(lat, occ):
 
 def report(tag, lat, occ):
     n, r_in, r_out, r_ball = shape(lat, occ)
-    print(f"  {tag:28s} n={n:7d} r_ball={r_ball:6.2f} r_in={r_in:6.2f} r_out={r_out:6.2f} "
-          f"(r_out-r_in)/r_ball={(r_out - r_in) / r_ball:.3f}", flush=True)
+    print(
+        f"  {tag:28s} n={n:7d} r_ball={r_ball:6.2f} r_in={r_in:6.2f} r_out={r_out:6.2f} "
+        f"(r_out-r_in)/r_ball={(r_out - r_in) / r_ball:.3f}",
+        flush=True,
+    )
 
 
 def main():
@@ -108,12 +126,18 @@ def main():
         lat = Lattice(half, ORDERS[name])
         t0 = time.time()
         occ, rot, steps = aggregate(lat, args.n, "seq")
-        print(f"rotor order '{name}': {steps} routings, {time.time() - t0:.1f}s", flush=True)
+        print(
+            f"rotor order '{name}': {steps} routings, {time.time() - t0:.1f}s",
+            flush=True,
+        )
         report("rotor aggregation", lat, occ)
         if args.check_order:
             for mode in ("fifo", "lifo"):
                 occ2, rot2, _ = aggregate(lat, args.n, mode)
-                print(f"  order independence seq vs {mode}: cluster {occ == occ2}, rotors {rot == rot2}", flush=True)
+                print(
+                    f"  order independence seq vs {mode}: cluster {occ == occ2}, rotors {rot == rot2}",
+                    flush=True,
+                )
 
     lat = Lattice(half, ORDERS["listed"])
     report("hop ball (reference)", lat, hop_ball(lat, args.n))

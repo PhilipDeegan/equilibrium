@@ -2,6 +2,7 @@
 Two-tick map with parity U(k) = S_par(k) S(k), S_par = B S(-k) B; U is unitary with doubly degenerate eigenvalues
 e^{-+i Om}, so H2 = i log U = (Om / sin Om) i (U - U^dag) / 2, cos Om = Re tr U / 4. psi (N, 4) complex on cells at grid
 index ix (N, 3) in [0, P) (zero off the BCC sites)."""
+
 import numpy as np
 
 from equilibrium.substrate.walk import AS, HS
@@ -45,7 +46,14 @@ def quasi_energy(psi, ix, P, m):
     E = 0.0
     for F, i, Om, G in _slabs(psi, ix, P, m):
         f = F[:, i].transpose(1, 2, 0)
-        E += np.real(np.sum(f.conj() * np.einsum("...ij,...j->...i", (Om / np.sin(Om))[..., None, None] * G, f)))
+        E += np.real(
+            np.sum(
+                f.conj()
+                * np.einsum(
+                    "...ij,...j->...i", (Om / np.sin(Om))[..., None, None] * G, f
+                )
+            )
+        )
     return E / (2 * P**3)
 
 
@@ -68,5 +76,5 @@ def deg_norm(psi, ix, P, m):
     """norm at the k with Om ~ pi (no branch distinction there)."""
     nd = 0.0
     for F, i, Om, G in _slabs(psi, ix, P, m):
-        nd += np.sum(np.abs(F[:, i].transpose(1, 2, 0)[np.sin(Om) < 1e-7])**2)
+        nd += np.sum(np.abs(F[:, i].transpose(1, 2, 0)[np.sin(Om) < 1e-7]) ** 2)
     return nd / P**3

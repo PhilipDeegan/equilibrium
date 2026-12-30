@@ -1,7 +1,10 @@
 import numpy as np
+
 src = open("gradient.py").read()
 src = src[: src.index("ax_ = np.linspace")]
-import sys; sys.argv = ["x"]
+import sys
+
+sys.argv = ["x"]
 exec(src)
 ax_ = np.linspace(-np.pi, np.pi, 12, endpoint=False) + np.pi / 12
 Q = np.stack(np.meshgrid(ax_, ax_, ax_, indexing="ij"), -1).reshape(-1, 3)
@@ -14,7 +17,12 @@ P, _ = np.linalg.qr(P)
 
 
 def growth_Y(Y0c, k=np.zeros(3)):
-    Y0 = np.concatenate([np.stack([Y0c[:2].real, Y0c[:2].imag], -1).ravel(), np.stack([Y0c[2:].real, Y0c[2:].imag], -1).ravel()])
+    Y0 = np.concatenate(
+        [
+            np.stack([Y0c[:2].real, Y0c[:2].imag], -1).ravel(),
+            np.stack([Y0c[2:].real, Y0c[2:].imag], -1).ravel(),
+        ]
+    )
     Y0 /= np.linalg.norm(Y0)
     Z0 = (H_of(k, np.zeros(3)) @ Y0).real
     om_ = -np.angle(np.vdot(Y0c, symbol_dirac(k, m) @ Y0c) / np.vdot(Y0c, Y0c))

@@ -26,7 +26,12 @@ B = np.array([args.D / 2, 0.0, 0.0])
 Boff = A + np.array([0.0, args.D, 0.0])
 lam = np.full(ac.N, args.lam_bg)
 if args.w >= 0:
-    on = (np.abs(pos[:, 1]) <= args.w) & (np.abs(pos[:, 2]) <= args.w) & (pos[:, 0] >= A[0] - 2) & (pos[:, 0] <= B[0] + 2)
+    on = (
+        (np.abs(pos[:, 1]) <= args.w)
+        & (np.abs(pos[:, 2]) <= args.w)
+        & (pos[:, 0] >= A[0] - 2)
+        & (pos[:, 0] <= B[0] + 2)
+    )
     lam[on] = args.lam_s
 ac.cl.set_leaf_lam(lam)
 r2 = np.sum((pos - A) ** 2, 1)
@@ -36,8 +41,11 @@ iB = int(np.argmin(np.sum((pos - B) ** 2, 1)))
 iO = int(np.argmin(np.sum((pos - Boff) ** 2, 1)))
 dt = C.stable_dt(ac)
 n = int(round(args.T / dt))
-print(f"N={ac.N} dt={dt:.4f} steps={n} strip_cells={int((lam == args.lam_s).sum()) if args.w >= 0 else 0} "
-      f"B={pos[iB]} Boff={pos[iO]} setup {time.time() - t0:.1f}s", flush=True)
+print(
+    f"N={ac.N} dt={dt:.4f} steps={n} strip_cells={int((lam == args.lam_s).sum()) if args.w >= 0 else 0} "
+    f"B={pos[iB]} Boff={pos[iO]} setup {time.time() - t0:.1f}s",
+    flush=True,
+)
 t = np.arange(1, n + 1) * dt
 uB, uO = np.empty(n), np.empty(n)
 t1 = time.time()
@@ -51,7 +59,9 @@ for i in range(n):
 
 def arrivals(x):
     m = np.abs(x).max()
-    return [float(t[np.argmax(np.abs(x) >= f * m)]) for f in (1e-3, 1e-2, 1e-1, 0.5)] + [float(t[np.argmax(np.abs(x))]), m]
+    return [
+        float(t[np.argmax(np.abs(x) >= f * m)]) for f in (1e-3, 1e-2, 1e-1, 0.5)
+    ] + [float(t[np.argmax(np.abs(x))]), m]
 
 
 aB, aO = arrivals(uB), arrivals(uO)

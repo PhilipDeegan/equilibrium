@@ -63,7 +63,10 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from equilibrium import lattice as _lat
-from equilibrium.substrate.energy_flux import face_unit_vectors, local_energy_flux_vector
+from equilibrium.substrate.energy_flux import (
+    face_unit_vectors,
+    local_energy_flux_vector,
+)
 from tst.substrate.adaptive import compute_dt
 from tst.substrate.adaptive.adaptive_flux_tube import (
     find_toroidal_ring,
@@ -72,18 +75,32 @@ from tst.substrate.adaptive.adaptive_flux_tube import (
     winding_number,
 )
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--R", type=float, default=30.0)
 parser.add_argument("--hops", type=int, default=4)
 parser.add_argument("--mode", type=str, default="square", choices=["square", "octagon"])
 parser.add_argument("--amplitude", type=float, default=1.0)
 parser.add_argument("--lam-ring", type=float, default=1.0)
 parser.add_argument("--axis", default="z")
-parser.add_argument("--n-steps", type=int, default=8000)  # matches the earlier full run's duration (t~41)
+parser.add_argument(
+    "--n-steps", type=int, default=8000
+)  # matches the earlier full run's duration (t~41)
 parser.add_argument("--coarse-log-every", type=int, default=50)
-parser.add_argument("--fine-start-t", type=float, default=6.0, help="physical time to switch to fine logging")
+parser.add_argument(
+    "--fine-start-t",
+    type=float,
+    default=6.0,
+    help="physical time to switch to fine logging",
+)
 parser.add_argument("--fine-log-every", type=int, default=2)
-parser.add_argument("--fine-duration-t", type=float, default=12.0, help="physical time span of the fine-logging burst")
+parser.add_argument(
+    "--fine-duration-t",
+    type=float,
+    default=12.0,
+    help="physical time span of the fine-logging burst",
+)
 parser.add_argument("--sponge", type=float, default=0.15)
 parser.add_argument("--damp-max", type=float, default=0.003)
 parser.add_argument("--threads", type=int, default=8)
@@ -106,8 +123,17 @@ parser.add_argument(
     help="optional comma-separated explicit physical times to render a frame at, in addition "
     "to the --plot-every-t cadence; the final step is always plotted too",
 )
-parser.add_argument("--out-prefix", type=str, default="exp/2026/09/08/12_15_poynting_time_evolution/fine")
-parser.add_argument("--slab-half-thickness", type=float, default=1.5, help="|y| < this, cell units, for the XZ cross-section plot slab")
+parser.add_argument(
+    "--out-prefix",
+    type=str,
+    default="exp/2026/09/08/12_15_poynting_time_evolution/fine",
+)
+parser.add_argument(
+    "--slab-half-thickness",
+    type=float,
+    default=1.5,
+    help="|y| < this, cell units, for the XZ cross-section plot slab",
+)
 parser.add_argument(
     "--final-state-out",
     type=str,
@@ -116,7 +142,10 @@ parser.add_argument(
     "filename automatically (e.g. 'foo.h5' -> 'foo_step0003900.h5'), no sidecar file needed",
 )
 parser.add_argument(
-    "--restart-from", type=str, default=None, help="resume from an HDF5 state saved via --final-state-out"
+    "--restart-from",
+    type=str,
+    default=None,
+    help="resume from an HDF5 state saved via --final-state-out",
 )
 parser.add_argument(
     "--start-step",
@@ -138,11 +167,17 @@ def _apply_sponge_bc(cl, args):
     r_all = np.linalg.norm(np.array(cl.leaf_pos), axis=1)
     r_max = float(r_all.max())
     r_inner = r_max * (1.0 - args.sponge)
-    cl.set_bc(_lat.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=args.damp_max, r_all=r_all, r_inner=r_inner))
+    cl.set_bc(
+        _lat.BoundaryCondition.quadratic_sponge(
+            target=0.0, damp_max=args.damp_max, r_all=r_all, r_inner=r_inner
+        )
+    )
 
 
 def _find_ring(cl, args):
-    ring_js, ring_faces = find_toroidal_ring(cl, axis=args.axis, mode=args.mode, hops=args.hops)
+    ring_js, ring_faces = find_toroidal_ring(
+        cl, axis=args.axis, mode=args.mode, hops=args.hops
+    )
     if ring_js is None:
         print("ERROR: no toroidal ring found")
         sys.exit(1)
@@ -168,7 +203,9 @@ def build_fresh_ic(args):
     _apply_sponge_bc(cl, args)
 
     ring_js, ring_faces = _find_ring(cl, args)
-    omega = init_toroidal_winding(cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True)
+    omega = init_toroidal_winding(
+        cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True
+    )
     ring_centre, ring_r = _ring_geometry(cl, ring_js)
 
     lam = np.array(cl.leaf_lam)
@@ -228,7 +265,9 @@ def main():
     ax_idx = {"x": 0, "y": 1, "z": 2}[args.axis]
     perp = [i for i in range(3) if i != ax_idx]
     shells = [float(s) for s in args.shells.split(",")]
-    explicit_plot_times = sorted(float(s) for s in args.plot_times.split(",")) if args.plot_times else []
+    explicit_plot_times = (
+        sorted(float(s) for s in args.plot_times.split(",")) if args.plot_times else []
+    )
 
     if args.restart_from:
         alat, cl, ring_centre, ring_r, dt, start_step = reload_ic(args)
@@ -249,7 +288,9 @@ def main():
         t_end = (start_step + args.n_steps) * dt
         first = math.ceil(t_start / args.plot_every_t) * args.plot_every_t
         cadence_plot_times = list(np.arange(first, t_end + 1e-9, args.plot_every_t))
-    plot_times = sorted(set(round(t_, 6) for t_ in cadence_plot_times + explicit_plot_times))
+    plot_times = sorted(
+        set(round(t_, 6) for t_ in cadence_plot_times + explicit_plot_times)
+    )
     print(f"shells={shells} plot_times={plot_times}", flush=True)
 
     nb_j = leaf_nb_j(cl)
@@ -263,7 +304,9 @@ def main():
     r_from_centre = np.linalg.norm(rel, axis=1)
 
     shell_masks = [
-        equatorial & (r_from_centre >= r0 - args.shell_width_frac * r0) & (r_from_centre <= r0 + args.shell_width_frac * r0)
+        equatorial
+        & (r_from_centre >= r0 - args.shell_width_frac * r0)
+        & (r_from_centre <= r0 + args.shell_width_frac * r0)
         for r0 in shells
     ]
     # union of the (tiny) shell masks -- the off-plot-step trace only ever needs
@@ -287,12 +330,18 @@ def main():
     pos_slab, nb_slab = pos[slab_idx], nb_j[slab_idx]
     n_hat_slab = face_unit_vectors(pos, nb_slab, pos_own=pos_slab)
     x_slab, z_slab = pos_slab[:, 0], pos_slab[:, 2]
-    print(f"slab |y|<{args.slab_half_thickness}: {slab_idx.size} / {pos.shape[0]} cells", flush=True)
+    print(
+        f"slab |y|<{args.slab_half_thickness}: {slab_idx.size} / {pos.shape[0]} cells",
+        flush=True,
+    )
 
     fine_start_step = int(round(args.fine_start_t / dt))
     fine_end_step = int(round((args.fine_start_t + args.fine_duration_t) / dt))
     plot_steps = sorted(set(int(round(t_ / dt)) for t_ in plot_times))
-    print(f"fine logging: steps [{fine_start_step},{fine_end_step}) every {args.fine_log_every}", flush=True)
+    print(
+        f"fine logging: steps [{fine_start_step},{fine_end_step}) every {args.fine_log_every}",
+        flush=True,
+    )
     print(f"plot steps: {plot_steps}", flush=True)
 
     np.save(f"{args.out_prefix}_pos.npy", pos)
@@ -311,7 +360,9 @@ def main():
         c = np.log10(np.clip(Smag_slab, 10.0**vmin, None))
 
         fig, ax = plt.subplots(figsize=(6, 5.5))
-        sc = ax.scatter(x_slab, z_slab, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0)
+        sc = ax.scatter(
+            x_slab, z_slab, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0
+        )
         ax.set_title(
             f"Poynting-ring |S|, XZ slice (|y|<{args.slab_half_thickness:.1f})\n"
             f"t={t_phys:.3f}  log10|S| in [{vmin:.1f},{vmax:.1f}]",
@@ -348,22 +399,34 @@ def main():
             # trace: always the shell union only, same per-cell math regardless
             # of want_plot, just skips the N-2e6 cells nobody's looking at
             phi_u = phi_full[:, union_idx].T
-            S3_u = local_energy_flux_vector(pos_u, nb_u, phi_u, u_after, n_hat=n_hat_u, u_own=u_after[union_idx])
+            S3_u = local_energy_flux_vector(
+                pos_u, nb_u, phi_u, u_after, n_hat=n_hat_u, u_own=u_after[union_idx]
+            )
             Smag_u = np.linalg.norm(S3_u, axis=1)
-            row_vals = [float(np.mean(Smag_u[sm])) if sm.any() else float("nan") for sm in shell_sub_masks]
+            row_vals = [
+                float(np.mean(Smag_u[sm])) if sm.any() else float("nan")
+                for sm in shell_sub_masks
+            ]
             t_phys = (global_step + 1) * dt
             row = [t_phys] + row_vals
             trace.append(row)
             if global_step % 500 == 0 or want_plot:
                 print(
                     f"step={global_step:6d} t={t_phys:8.3f} "
-                    + " ".join(f"S[r={r0:.0f}]={v:.3e}" for r0, v in zip(shells, row[1:])),
+                    + " ".join(
+                        f"S[r={r0:.0f}]={v:.3e}" for r0, v in zip(shells, row[1:])
+                    ),
                     flush=True,
                 )
             if want_plot:
                 phi_slab = phi_full[:, slab_idx].T
                 S3_slab = local_energy_flux_vector(
-                    pos_slab, nb_slab, phi_slab, u_after, n_hat=n_hat_slab, u_own=u_after[slab_idx]
+                    pos_slab,
+                    nb_slab,
+                    phi_slab,
+                    u_after,
+                    n_hat=n_hat_slab,
+                    u_own=u_after[slab_idx],
                 )
                 Smag_slab = np.linalg.norm(S3_slab, axis=1)
                 save_frame(t_phys, Smag_slab)
@@ -377,14 +440,23 @@ def main():
         from pathlib import Path as _Path
 
         base = _Path(args.final_state_out)
-        state_path = base.with_name(f"{base.stem}_step{global_step:07d}{base.suffix or '.h5'}")
+        state_path = base.with_name(
+            f"{base.stem}_step{global_step:07d}{base.suffix or '.h5'}"
+        )
         alat.save(str(state_path))
-        print(f"saved final state: {state_path}  (step={global_step}, t={global_step * dt:.3f})", flush=True)
+        print(
+            f"saved final state: {state_path}  (step={global_step}, t={global_step * dt:.3f})",
+            flush=True,
+        )
 
     # period estimate from the fine-logged window at the innermost shell (strongest signal)
-    fine_mask = (trace[:, 0] >= args.fine_start_t) & (trace[:, 0] < args.fine_start_t + args.fine_duration_t)
+    fine_mask = (trace[:, 0] >= args.fine_start_t) & (
+        trace[:, 0] < args.fine_start_t + args.fine_duration_t
+    )
     tt, ss = trace[fine_mask, 0], trace[fine_mask, 1]
-    peaks = [tt[i] for i in range(1, len(ss) - 1) if ss[i] > ss[i - 1] and ss[i] > ss[i + 1]]
+    peaks = [
+        tt[i] for i in range(1, len(ss) - 1) if ss[i] > ss[i - 1] and ss[i] > ss[i + 1]
+    ]
     print(f"\nfine-window peaks at shell r={shells[0]}: {[round(p,4) for p in peaks]}")
     if len(peaks) > 1:
         diffs = np.diff(peaks)

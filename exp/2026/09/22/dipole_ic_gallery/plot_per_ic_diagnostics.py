@@ -142,7 +142,9 @@ def plot_construction(title, filename, seed_fn):
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 10.5))
     ax_lin, ax_log, ax_eq, ax_rad = axes.ravel()
 
-    sc = ax_lin.scatter(x_m, z_m, c=e_m, s=3, cmap="inferno", vmin=0.0, vmax=max(e_max, 1e-12))
+    sc = ax_lin.scatter(
+        x_m, z_m, c=e_m, s=3, cmap="inferno", vmin=0.0, vmax=max(e_max, 1e-12)
+    )
     ax_lin.set_title("meridional (x-z), linear scale")
     ax_lin.set_xlim(-gallery.PLOT_R, gallery.PLOT_R)
     ax_lin.set_ylim(-gallery.PLOT_R, gallery.PLOT_R)
@@ -151,7 +153,11 @@ def plot_construction(title, filename, seed_fn):
 
     e_m_clipped = np.clip(e_m, floor, None)
     sc2 = ax_log.scatter(
-        x_m, z_m, c=e_m_clipped, s=3, cmap="inferno",
+        x_m,
+        z_m,
+        c=e_m_clipped,
+        s=3,
+        cmap="inferno",
         norm=LogNorm(vmin=floor, vmax=max(e_max, floor * 10)),
     )
     ax_log.set_title(f"meridional (x-z), LOG scale (floor={floor:.1e})")
@@ -164,7 +170,11 @@ def plot_construction(title, filename, seed_fn):
 
     e_e_clipped = np.clip(e_e, floor, None)
     sc3 = ax_eq.scatter(
-        x_e, y_e, c=e_e_clipped, s=3, cmap="inferno",
+        x_e,
+        y_e,
+        c=e_e_clipped,
+        s=3,
+        cmap="inferno",
         norm=LogNorm(vmin=floor, vmax=max(e_max, floor * 10)),
     )
     ax_eq.set_title("equatorial (x-y), LOG scale")
@@ -177,8 +187,16 @@ def plot_construction(title, filename, seed_fn):
 
     prof_plot = np.where(np.isnan(prof), floor, np.clip(prof, floor, None))
     ax_rad.semilogy(r_c, prof_plot, marker=".", ms=3, lw=1.0, color="darkorange")
-    ax_rad.axvline(R_BOUNDARY, color="cyan", ls="--", lw=1.2, label=f"r=R_sph*scale={R_BOUNDARY:.0f}")
-    ax_rad.axhline(tail_floor, color="grey", ls=":", lw=0.8, label="tail-floor threshold")
+    ax_rad.axvline(
+        R_BOUNDARY,
+        color="cyan",
+        ls="--",
+        lw=1.2,
+        label=f"r=R_sph*scale={R_BOUNDARY:.0f}",
+    )
+    ax_rad.axhline(
+        tail_floor, color="grey", ls=":", lw=0.8, label="tail-floor threshold"
+    )
     ax_rad.set_ylim(floor * 0.5, max(e_max, floor * 10) * 2)
     ax_rad.set_xlim(0, gallery.PLOT_R)
     ax_rad.set_title(f"radial mean energy density -> {verdict}", fontsize=9.5)
@@ -224,7 +242,9 @@ def main():
 
     print("\n=== SUMMARY ===")
     for r in results:
-        print(f"{r['title']:55s} tail_frac={r['tail_frac_above_floor']:.3f}  {r['verdict']}")
+        print(
+            f"{r['title']:55s} tail_frac={r['tail_frac_above_floor']:.3f}  {r['verdict']}"
+        )
 
 
 if __name__ == "__main__":

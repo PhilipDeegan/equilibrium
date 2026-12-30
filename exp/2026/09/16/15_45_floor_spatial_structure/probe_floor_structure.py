@@ -51,7 +51,9 @@ cp = np.array([0.0, 0.0, d])
 cm = np.array([0.0, 0.0, -d])
 rp = np.linalg.norm(pos - cp, axis=1)
 rm = np.linalg.norm(pos - cm, axis=1)
-u_ic = AMP * np.exp(-(rp**2) / (2.0 * SIGMA**2)) - AMP * np.exp(-(rm**2) / (2.0 * SIGMA**2))
+u_ic = AMP * np.exp(-(rp**2) / (2.0 * SIGMA**2)) - AMP * np.exp(
+    -(rm**2) / (2.0 * SIGMA**2)
+)
 cl.set_leaf_u(u_ic.copy())
 
 nb = np.array(cl.leaf_nb)
@@ -83,7 +85,9 @@ def save_frame(round_trip, t_phys):
     c = np.log10(np.clip(e_slab, 10.0**vmin, None))
 
     fig, ax = plt.subplots(figsize=(6, 5.5))
-    sc = ax.scatter(x_slab, z_slab, c=c, s=14, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0)
+    sc = ax.scatter(
+        x_slab, z_slab, c=c, s=14, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0
+    )
     ax.set_title(
         f"round_trip={round_trip} t={t_phys:.2f}  log10(u^2+phi^2) in [{vmin:.1f},{vmax:.1f}]\n"
         f"whole-domain u^2 sum / IC = {float(np.sum(np.array(cl.leaf_u)**2))/energy_ic:.3e}",

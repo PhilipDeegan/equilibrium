@@ -110,7 +110,11 @@ def main():
             print(f"{name}: RING-FIND FAILED")
             continue
         ring_radius, circ = r
-        verdict = "CIRCULATION-FREE (poloidal only)" if abs(circ) < 1e-6 else "REAL CIRCULATION (carries decay-enabling free energy)"
+        verdict = (
+            "CIRCULATION-FREE (poloidal only)"
+            if abs(circ) < 1e-6
+            else "REAL CIRCULATION (carries decay-enabling free energy)"
+        )
         print(f"{name}: ring_radius={ring_radius:.2f}  circ={circ:.6e}  -> {verdict}")
 
 

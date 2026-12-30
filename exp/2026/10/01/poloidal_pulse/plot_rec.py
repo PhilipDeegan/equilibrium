@@ -24,9 +24,17 @@ for k, fn in enumerate(sorted(here.glob("pulse_*_rec.npz"))):
     ax[1, 1].semilogy(t, np.maximum(r[:, 11], 1e-6), **kw)
     ax[1, 2].plot(t, r[:, 7], **kw)
     ax[1, 2].plot(t, r[:, 8], color=f"C{k}", ls="--")
-for a, yl in zip(ax.flat, ["E_tube (solid), E_struct (dashed)", "net poloidal circulation C0 / initial",
-                           "|C1| / initial (travelling concentration)", "phase of C1 (orbit angle, rad)",
-                           "grid-scale fraction of u (tube)", "u: b0 (solid), |b1| (dashed) / initial"]):
+for a, yl in zip(
+    ax.flat,
+    [
+        "E_tube (solid), E_struct (dashed)",
+        "net poloidal circulation C0 / initial",
+        "|C1| / initial (travelling concentration)",
+        "phase of C1 (orbit angle, rad)",
+        "grid-scale fraction of u (tube)",
+        "u: b0 (solid), |b1| (dashed) / initial",
+    ],
+):
     a.set_xlabel("t")
     a.set_ylabel(yl)
 ax[0, 1].legend(fontsize=8)

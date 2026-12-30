@@ -28,8 +28,11 @@ def main():
     ap.add_argument("--periods", type=int, default=200)
     args = ap.parse_args()
     plaqs = cells()
-    print(f"single-period periodic box (cube of side lambda), one photon-branch mode along x, integer E and B, "
-          f"rounded reversible leapfrog dt = 1/{args.q}, amplitude {args.amp:.0f}", flush=True)
+    print(
+        f"single-period periodic box (cube of side lambda), one photon-branch mode along x, integer E and B, "
+        f"rounded reversible leapfrog dt = 1/{args.q}, amplitude {args.amp:.0f}",
+        flush=True,
+    )
     for lam in (4, 6, 8, 12, 16):
         t0 = time.time()
         lat = Lattice(lam, 0)
@@ -61,7 +64,11 @@ def main():
             if key in seen and rec is None:
                 rec = (seen[key], s)
             seen[key] = s
-            if abs(s / steps_per_period - round(s / steps_per_period)) < 0.5 / steps_per_period and s > 1:
+            if (
+                abs(s / steps_per_period - round(s / steps_per_period))
+                < 0.5 / steps_per_period
+                and s > 1
+            ):
                 d = np.abs(E - E0).max() / args.amp
                 if round(s / steps_per_period) == 1:
                     best = (d, s)
@@ -69,11 +76,14 @@ def main():
         Ec_end = E.astype(float) / args.amp
         overlap = np.vdot(Ec, Ec_end + 0j) / np.vdot(Ec, Ec)
         phase_turns = np.angle(overlap) / (2 * np.pi)
-        print(f"lambda {lam:2d} cells: omega {w:.4f} (omega/k {w / (2 * np.pi / lam):.4f}), steps per period "
-              f"{steps_per_period:.2f}; exact recurrence {('at step %d (from %d)' % (rec[1], rec[0])) if rec else 'none'} "
-              f"in {nsteps} steps; after 1 period max |E - E0| / amp {best[0]:.2e}; after {args.periods} periods: "
-              f"energy ratio {energy / energy0:.6f}, mode overlap |{abs(overlap):.4f}|; "
-              f"value changes per period {switches / args.periods:.0f}; {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"lambda {lam:2d} cells: omega {w:.4f} (omega/k {w / (2 * np.pi / lam):.4f}), steps per period "
+            f"{steps_per_period:.2f}; exact recurrence {('at step %d (from %d)' % (rec[1], rec[0])) if rec else 'none'} "
+            f"in {nsteps} steps; after 1 period max |E - E0| / amp {best[0]:.2e}; after {args.periods} periods: "
+            f"energy ratio {energy / energy0:.6f}, mode overlap |{abs(overlap):.4f}|; "
+            f"value changes per period {switches / args.periods:.0f}; {time.time() - t0:.0f}s",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

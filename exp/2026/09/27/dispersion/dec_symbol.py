@@ -9,17 +9,23 @@ Hodge stars from the Kelvin cell (edge s = 1/(2 sqrt2)): *0 = 1/2 (cell volume);
 In continuum units c = 1 (checked below). Compares with continuous.py's step() (u sector) and the LS
 curl_curl_sym symbol (symbol.py), at the same kh (h = hex distance).
 """
+
 import itertools
 
 import numpy as np
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 s3 = np.sqrt(3.0)
 HEX = [np.array(v) * 0.5 for v in itertools.product((1, -1), repeat=3)]
-SQ = [np.array(v, float) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+SQ = [
+    np.array(v, float)
+    for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+]
 ALL = HEX + SQ
 
 
@@ -32,8 +38,13 @@ oidx = {key(v): i for i, v in enumerate(owned)}
 star1 = np.array([3 / 8 if abs(abs(v[0]) - 0.5) < 1e-9 else 1 / 8 for v in owned])
 star0 = 0.5
 star2 = 1.0
-tris = [(eh, es) for es in owned if abs(abs(es).max() - 1) < 1e-9 for eh in HEX
-        if any(np.allclose(es - eh, x) for x in HEX)]
+tris = [
+    (eh, es)
+    for es in owned
+    if abs(abs(es).max() - 1) < 1e-9
+    for eh in HEX
+    if any(np.allclose(es - eh, x) for x in HEX)
+]
 assert len(tris) == 12, len(tris)
 
 
@@ -53,7 +64,12 @@ def d0(k):
 
 def d1(k):
     z = np.zeros(3)
-    return np.array([edge_row(z, eh, k) + edge_row(eh, es - eh, k) + edge_row(es, -es, k) for eh, es in tris])
+    return np.array(
+        [
+            edge_row(z, eh, k) + edge_row(eh, es - eh, k) + edge_row(es, -es, k)
+            for eh, es in tris
+        ]
+    )
 
 
 def check_exact():
@@ -73,10 +89,14 @@ k_small = 1e-3
 for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0], [1, 2, 3]):
     n = np.array(n, float) / np.linalg.norm(n)
     w0, w1 = spectra(k_small * n)
-    print(f"continuum check n={np.round(n, 3)}: u omega^2/k^2 = {w0 / k_small**2:.6f}; "
-          f"1-form omega^2/k^2 = " + " ".join(f"{v / k_small**2:.4g}" for v in w1))
+    print(
+        f"continuum check n={np.round(n, 3)}: u omega^2/k^2 = {w0 / k_small**2:.6f}; "
+        f"1-form omega^2/k^2 = " + " ".join(f"{v / k_small**2:.4g}" for v in w1)
+    )
 
-print("\ndc/c / (kh)^2 at kh = 0.01 (h = hex distance = sqrt3/2 a); T = the two lowest nonzero 1-form modes")
+print(
+    "\ndc/c / (kh)^2 at kh = 0.01 (h = hex distance = sqrt3/2 a); T = the two lowest nonzero 1-form modes"
+)
 kh = 0.01
 for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0], [1, 2, 3]):
     n = np.array(n, float) / np.linalg.norm(n)
@@ -84,26 +104,41 @@ for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0], [1, 2, 3]):
     w0, w1 = spectra(k * n)
     nz = w1[w1 > 1e-6 * k**2]
     T = np.sqrt(nz[:2]) / k - 1
-    print(f"  n={np.round(n, 3)}: u {(np.sqrt(w0) / k - 1) / kh**2:+.4f}   DEC T {T[0] / kh**2:+.4f} {T[1] / kh**2:+.4f}"
-          f"   zero modes {int((w1 <= 1e-6 * k**2).sum())}")
+    print(
+        f"  n={np.round(n, 3)}: u {(np.sqrt(w0) / k - 1) / kh**2:+.4f}   DEC T {T[0] / kh**2:+.4f} {T[1] / kh**2:+.4f}"
+        f"   zero modes {int((w1 <= 1e-6 * k**2).sum())}"
+    )
 
-print("\nfull 1-form spectrum omega/(c k) at kh = 0.196 and omega h / c (grid frequencies of the extra modes):")
+print(
+    "\nfull 1-form spectrum omega/(c k) at kh = 0.196 and omega h / c (grid frequencies of the extra modes):"
+)
 kh = 0.196
 for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0]):
     n = np.array(n, float) / np.linalg.norm(n)
     k = kh / (s3 / 2)
     _, w1 = spectra(k * n)
     w = np.sqrt(np.clip(w1, 0, None))
-    print(f"  n={np.round(n, 3)}: omega/ck = " + " ".join(f"{v / k:.4f}" for v in w) +
-          "   omega h/c = " + " ".join(f"{v * s3 / 2:.3f}" for v in w))
+    print(
+        f"  n={np.round(n, 3)}: omega/ck = "
+        + " ".join(f"{v / k:.4f}" for v in w)
+        + "   omega h/c = "
+        + " ".join(f"{v * s3 / 2:.3f}" for v in w)
+    )
 
-print("\nbranch at the zone edge along x (kh = pi/ sqrt3 * sqrt3/2 ... sampled): omega h / c")
+print(
+    "\nbranch at the zone edge along x (kh = pi/ sqrt3 * sqrt3/2 ... sampled): omega h / c"
+)
 for kh in (0.5, 1.0, 1.5, 2.0, 2.5):
     k = kh / (s3 / 2)
     _, w1 = spectra(k * np.array([1.0, 0, 0]))
-    print(f"  kh={kh}: " + " ".join(f"{v:.3f}" for v in np.sqrt(np.clip(w1, 0, None)) * s3 / 2))
+    print(
+        f"  kh={kh}: "
+        + " ".join(f"{v:.3f}" for v in np.sqrt(np.clip(w1, 0, None)) * s3 / 2)
+    )
 
-print("\nsmooth transverse plane wave sampled as edge integrals a_e = A(mid).e: fraction in the 4 gapped modes")
+print(
+    "\nsmooth transverse plane wave sampled as edge integrals a_e = A(mid).e: fraction in the 4 gapped modes"
+)
 for kh in (0.785, 0.393, 0.196):
     for n in ([1, 0, 0], [1, 1, 1], [1, 1, 0]):
         n = np.array(n, float) / np.linalg.norm(n)

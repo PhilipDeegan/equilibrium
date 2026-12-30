@@ -40,9 +40,16 @@ class ChargeExteriorChecks:
         """psi r / fit along [100], [110], [111] at mid radius: within the measured lattice
         anisotropy (2.4% [100], 0.5% diagonals at R = 12, 2026-09-29)."""
         r, b, m, _, _, a = self._fit()
-        for n in (np.array([1, 0, 0.0]), np.array([1, 1, 0.0]) / np.sqrt(2), np.ones(3) / np.sqrt(3)):
+        for n in (
+            np.array([1, 0, 0.0]),
+            np.array([1, 1, 0.0]) / np.sqrt(2),
+            np.ones(3) / np.sqrt(3),
+        ):
             sel = m & ((self.pos @ n) / np.maximum(r, 1e-12) > 0.97)
-            ratio = np.mean((self.psi[sel] - self.psi[self.shell].mean()) / (a * (1 / r[sel] - 1 / b)))
+            ratio = np.mean(
+                (self.psi[sel] - self.psi[self.shell].mean())
+                / (a * (1 / r[sel] - 1 / b))
+            )
             self.assertLess(abs(ratio - 1.0), 0.035, f"direction {n}: {ratio:.4f}")
 
     def test_eps_is_c2_over_cell_volume(self):
@@ -60,4 +67,6 @@ class ChargeExteriorChecks:
         rule; a mechanism that holds charge would make this fail)."""
         _, _, core_div = self.evolve(self.phi, held=False, t_end=18.0 / self.c)
         late = np.abs(np.asarray(core_div)[len(core_div) // 2 :]).mean()
-        self.assertLess(late, 0.2 * Q, f"mean |core div| over the second half: {late:.3f}")
+        self.assertLess(
+            late, 0.2 * Q, f"mean |core div| over the second half: {late:.3f}"
+        )

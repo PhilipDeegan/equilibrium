@@ -2,7 +2,9 @@
 n = +-1 on faces crossing a disc (the ring = the disc edge). For fixed n, theta relaxes (linear): E_min(n) =
 1/2 sum_faces |div-free part of -2 pi W n|^2. Scan disc centre / height over one lattice period; spread of E_min = the
 landscape the defect line sees. Commensurate (z-normal ring moved along z, all edge faces flip together; kinked path
-added) vs incommensurate (in-plane shift, tilted ring). Barrier scale: dE/dR x one layer spacing h."""
+added) vs incommensurate (in-plane shift, tilted ring). Barrier scale: dE/dR x one layer spacing h.
+"""
+
 import argparse
 import sys
 import time
@@ -91,25 +93,43 @@ for R in args.R:
     Eh = [energy(n_disc(centre, np.array([0, 0, 1.0]), R + d), "r") for d in (-h, h)]
     dEdR = (Eh[1] - Eh[0]) / (2 * h)
     E0 = energy(n_disc(centre, np.array([0, 0, 1.0]), R), "r")
-    print(f"R {R:5.1f}: E {E0:10.3f}  E / 2piR {E0 / (2 * np.pi * R):7.3f}  dE/dR * h {dEdR * h:8.3f}  "
-          f"({time.time() - t0:.0f} s)", flush=True)
+    print(
+        f"R {R:5.1f}: E {E0:10.3f}  E / 2piR {E0 / (2 * np.pi * R):7.3f}  dE/dR * h {dEdR * h:8.3f}  "
+        f"({time.time() - t0:.0f} s)",
+        flush=True,
+    )
     En = [energy(kinked(centre, R, h, 2 * np.pi, g), "k") for g in (1, -1)]
     sgn = 1 if En[0] < En[1] else -1
     Ez = energy(n_disc(centre + [0, 0, h], np.array([0, 0, 1.0]), R), "k")
-    print(f"   full-hop check: cyl sign {sgn}, E(disc+cyl) - E(disc at z+h) {min(En) - Ez:+.3e}", flush=True)
+    print(
+        f"   full-hop check: cyl sign {sgn}, E(disc+cyl) - E(disc at z+h) {min(En) - Ez:+.3e}",
+        flush=True,
+    )
     s = np.linspace(0, 2 * h, args.n, endpoint=False)
     cases = {
-        "z-ring moved z (commensurate)": lambda: (n_disc(centre + [0, 0, d], np.array([0, 0, 1.0]), R) for d in s),
-        "z-ring moved x (in-plane)": lambda: (n_disc(centre + [d, 0, 0], np.array([0, 0, 1.0]), R) for d in s),
-        "tilted ring moved along normal": lambda: (n_disc(centre + d * tilt / np.linalg.norm(tilt), tilt, R) for d in s),
-        "tilted ring moved lateral": lambda: (n_disc(centre + d * lat_dir, tilt, R) for d in s),
-        "z-ring kinked hop (alpha 0..2pi)": lambda: (kinked(centre, R, h, a, sgn) for a in np.linspace(0, 2 * np.pi, args.n + 1)),
+        "z-ring moved z (commensurate)": lambda: (
+            n_disc(centre + [0, 0, d], np.array([0, 0, 1.0]), R) for d in s
+        ),
+        "z-ring moved x (in-plane)": lambda: (
+            n_disc(centre + [d, 0, 0], np.array([0, 0, 1.0]), R) for d in s
+        ),
+        "tilted ring moved along normal": lambda: (
+            n_disc(centre + d * tilt / np.linalg.norm(tilt), tilt, R) for d in s
+        ),
+        "tilted ring moved lateral": lambda: (
+            n_disc(centre + d * lat_dir, tilt, R) for d in s
+        ),
+        "z-ring kinked hop (alpha 0..2pi)": lambda: (
+            kinked(centre, R, h, a, sgn) for a in np.linspace(0, 2 * np.pi, args.n + 1)
+        ),
     }
     for name, mk in cases.items():
         if args.cases and not any(c in name for c in args.cases):
             continue
         E = np.array([energy(n, name) for n in mk()])
         dE = E.max() - E.min()
-        print(f"   {name:34s} spread {dE:8.3f}  / (dE/dR h) {dE / (dEdR * h):6.3f}  / E {dE / E0:.2e}  "
-              f"per length {dE / (2 * np.pi * R):.4f}  [{' '.join(f'{e - E0:+.2f}' for e in E)}]  ({time.time() - t0:.0f} s)",
-              flush=True)
+        print(
+            f"   {name:34s} spread {dE:8.3f}  / (dE/dR h) {dE / (dEdR * h):6.3f}  / E {dE / E0:.2e}  "
+            f"per length {dE / (2 * np.pi * R):.4f}  [{' '.join(f'{e - E0:+.2f}' for e in E)}]  ({time.time() - t0:.0f} s)",
+            flush=True,
+        )

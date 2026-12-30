@@ -6,6 +6,7 @@ far field |S| = pddot^2 sin^2(th) / (16 pi^2 c^3 r^2), <P> = I0^2 w^2/(12 pi c^3
 Measure <S.rhat> over a window that closes before the wall reflection
 (E held 0 near the edge) returns to the outermost shell.
 """
+
 import argparse
 import time
 
@@ -13,7 +14,9 @@ import numpy as np
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 from equilibrium.substrate.lattice import SubstrateLattice
 
 p = argparse.ArgumentParser()
@@ -53,7 +56,10 @@ t_start = r_shells[-1] / c + 2 * per
 t_end = (2 * args.R - r_shells[-1]) / c - 3 * args.h / c
 n_per = int(np.floor((t_end - t_start) / per))
 t_end = t_start + n_per * per
-print(f"w={w:.3f} period={per:.3f} window=[{t_start:.2f},{t_end:.2f}] ({n_per} periods) N={lat.N}", flush=True)
+print(
+    f"w={w:.3f} period={per:.3f} window=[{t_start:.2f},{t_end:.2f}] ({n_per} periods) N={lat.N}",
+    flush=True,
+)
 
 ae = C.AE(lat)
 dt = C.stable_dt(lat)
@@ -81,7 +87,10 @@ for i in range(1, n + 1):
             np.add.at(cnt[a], np.clip(idx, 0, len(th_edges) - 2), 1)
         n_meas += 1
     if i % 400 == 0:
-        print(f"  step {i}/{n} t={t_now:.2f} |u|max={np.abs(lat.u).max():.2e} ({time.time()-t0:.0f}s)", flush=True)
+        print(
+            f"  step {i}/{n} t={t_now:.2f} |u|max={np.abs(lat.u).max():.2e} ({time.time()-t0:.0f}s)",
+            flush=True,
+        )
 
 Sbar = acc / np.maximum(cnt, 1)
 thc = 0.5 * (th_edges[1:] + th_edges[:-1])
@@ -92,14 +101,30 @@ for a, Rs in enumerate(r_shells):
     ring = 2 * np.pi * Rs**2 * np.sin(thc) * (th_edges[1] - th_edges[0])
     P = float((Sbar[a] * ring).sum())
     fit = float((Sbar[a] * np.sin(thc) ** 2).sum() / (np.sin(thc) ** 4).sum())
-    resid = float(np.sqrt(np.mean((Sbar[a] - fit * np.sin(thc) ** 2) ** 2)) / max(abs(fit), 1e-30))
-    print(f"r={Rs:4.1f} P/P_th={P/P_th:.3f}  r^2*S_eq={Rs**2*Sbar[a, len(thc)//2]:.4e}"
-          f"  sin^2 fit amp/theory={fit/S_amp_th(Rs):.3f}  pattern resid={resid:.3f}"
-          f"  pole/eq={Sbar[a,0]/Sbar[a,len(thc)//2]:+.3f}")
+    resid = float(
+        np.sqrt(np.mean((Sbar[a] - fit * np.sin(thc) ** 2) ** 2)) / max(abs(fit), 1e-30)
+    )
+    print(
+        f"r={Rs:4.1f} P/P_th={P/P_th:.3f}  r^2*S_eq={Rs**2*Sbar[a, len(thc)//2]:.4e}"
+        f"  sin^2 fit amp/theory={fit/S_amp_th(Rs):.3f}  pattern resid={resid:.3f}"
+        f"  pole/eq={Sbar[a,0]/Sbar[a,len(thc)//2]:+.3f}"
+    )
     print("      S(th)/S_th_eq: " + " ".join(f"{v/S_amp_th(Rs):+.3f}" for v in Sbar[a]))
 eq = Sbar[:, len(thc) // 2]
 slope = np.polyfit(np.log(r_shells), np.log(np.abs(eq)), 1)[0]
 print(f"equatorial slope d log S / d log r = {slope:.3f} (theory -2)")
 if args.out:
-    np.savez(args.out, r_shells=r_shells, th_edges=th_edges, Sbar=Sbar, h=args.h, R=args.R,
-             w=w, P_th=P_th, u=lat.u, phi=lat.phi, e=ae.e, pos=lat.pos)
+    np.savez(
+        args.out,
+        r_shells=r_shells,
+        th_edges=th_edges,
+        Sbar=Sbar,
+        h=args.h,
+        R=args.R,
+        w=w,
+        P_th=P_th,
+        u=lat.u,
+        phi=lat.phi,
+        e=ae.e,
+        pos=lat.pos,
+    )

@@ -34,13 +34,17 @@ def _residual_rms(radius_cells, dt, seed=0):
     N = lat.N
     lat.u = rng.normal(size=N) * 0.7
     lat.phi = rng.normal(size=(N, 14)) * 0.3
-    lat.lam = np.abs(rng.normal(size=N)) * 0.5  # nonuniform sigma -- gravity-relevant case
+    lat.lam = (
+        np.abs(rng.normal(size=N)) * 0.5
+    )  # nonuniform sigma -- gravity-relevant case
 
     sigma = 1.0 / (1.0 + lat.lam)
     nb = lat.nb
     valid = nb >= 0
     safe_nb = np.where(valid, nb, 0)
-    sigma_face = (sigma[:, None] + np.where(valid, sigma[safe_nb], sigma[:, None])) / 2.0
+    sigma_face = (
+        sigma[:, None] + np.where(valid, sigma[safe_nb], sigma[:, None])
+    ) / 2.0
 
     u_old, phi_old = lat.u.copy(), lat.phi.copy()
     E_old = _local_energy(u_old, phi_old, sigma, sigma_face, valid)
@@ -52,10 +56,15 @@ def _residual_rms(radius_cells, dt, seed=0):
 
     # Pair phi(before)/u(after), matching step()'s own du-from-old-phi,
     # dphi-from-new-u ordering (see energy_flux module docstring).
-    S = local_energy_flux_vector(lat.pos, nb, phi_old, u_new, w_face=W_FACE, sigma_face=sigma_face)
+    S = local_energy_flux_vector(
+        lat.pos, nb, phi_old, u_new, w_face=W_FACE, sigma_face=sigma_face
+    )
     S_scalar_out = np.where(
         valid,
-        sigma_face * W_FACE[None, :] * phi_old * (0.5 * (u_new[:, None] + np.where(valid, u_new[safe_nb], u_new[:, None]))),
+        sigma_face
+        * W_FACE[None, :]
+        * phi_old
+        * (0.5 * (u_new[:, None] + np.where(valid, u_new[safe_nb], u_new[:, None]))),
         0.0,
     ).sum(axis=1)
     pred_dE = -dt * S_scalar_out

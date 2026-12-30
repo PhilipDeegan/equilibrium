@@ -32,17 +32,31 @@ here = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument("--case", default="pair_opp")
 p.add_argument("--alpha", type=float, default=8.0)
-p.add_argument("--lam_shape", choices=["self", "core", "ball", "shell", "sheath", "tube"], default="self",
-               help="self: lam = alpha 2 e (C++ midpoint); otherwise a FIXED centred depletion, alpha ignored, linear step")
+p.add_argument(
+    "--lam_shape",
+    choices=["self", "core", "ball", "shell", "sheath", "tube"],
+    default="self",
+    help="self: lam = alpha 2 e (C++ midpoint); otherwise a FIXED centred depletion, alpha ignored, linear step",
+)
 p.add_argument("--lam0", type=float, default=4.0, help="peak of the fixed depletion")
-p.add_argument("--lam_s", type=float, default=0.0, help="width of the fixed depletion (0: shape default)")
+p.add_argument(
+    "--lam_s",
+    type=float,
+    default=0.0,
+    help="width of the fixed depletion (0: shape default)",
+)
 p.add_argument("--R", type=float, default=56.0)
 p.add_argument("--r0", type=float, default=12.0)
 p.add_argument("--w", type=float, default=8.0 / 3.0)
 p.add_argument("--n", type=int, default=3)
 p.add_argument("--steps", type=int, default=100)
 p.add_argument("--every", type=int, default=10, help="steps between records")
-p.add_argument("--snap_every", type=int, default=0, help="steps between HDF5 snapshots (0: IC and final only)")
+p.add_argument(
+    "--snap_every",
+    type=int,
+    default=0,
+    help="steps between HDF5 snapshots (0: IC and final only)",
+)
 p.add_argument("--threads", type=int, default=8)
 p.add_argument("--dt_frac", type=float, default=1.0)
 p.add_argument("--tag", default="")
@@ -55,7 +69,12 @@ CASES = {
     "pair_cnt": [(1, 1), (-1, 1)],
     "pair_same": [(1, 1), (-1, -1)],
 }
-MODES = [(1, 0), (1, 1), (1, -1), (-1, 1)]  # (sign of n, q); (-1,-1) is the conjugate of (1,1) for real u
+MODES = [
+    (1, 0),
+    (1, 1),
+    (1, -1),
+    (-1, 1),
+]  # (sign of n, q); (-1,-1) is the conjugate of (1,1) for real u
 
 shape_tag = "" if args.lam_shape == "self" else f"_{args.lam_shape}{args.lam0:g}"
 name = f"{args.case}{shape_tag}{'' if shape_tag else f'_a{args.alpha:g}'}_R{args.R:g}_r{args.r0:g}_w{args.w:.3g}{args.tag}"
@@ -78,7 +97,8 @@ env = np.exp(-(d**2) / (2 * args.w**2))
 
 def env_q(q):
     """(d/w)^|q| Gaussian: a phase winding q times around the centre circle must vanish there (d e^{i psi} =
-    (rho - r0) + i z is smooth); a plain Gaussian makes cos(q psi) jump across the centre line."""
+    (rho - r0) + i z is smooth); a plain Gaussian makes cos(q psi) jump across the centre line.
+    """
     return (d / args.w) ** abs(q) * env
 
 
@@ -89,10 +109,10 @@ r_all = np.linalg.norm(lat.pos, axis=1)
 def fixed_lam():
     """Static centred depletion (in situ only; remote / geometry uniform). Widths default to resolved scales."""
     sh, l0 = args.lam_shape, args.lam0
-    if sh == "core":   # dense centre, point-like relative to the structure
+    if sh == "core":  # dense centre, point-like relative to the structure
         sw = args.lam_s or 3.0
         return l0 * np.exp(-(r_all**2) / (2 * sw**2))
-    if sh == "ball":   # diffuse sphere filling the structure (smooth edge at r0 + 3w)
+    if sh == "ball":  # diffuse sphere filling the structure (smooth edge at r0 + 3w)
         sw = args.lam_s or 2.0
         return l0 * 0.5 * (1 - np.tanh((r_all - (args.r0 + 3 * args.w)) / sw))
     if sh == "shell":  # spherical shell through the tube centre
@@ -101,7 +121,9 @@ def fixed_lam():
     if sh == "sheath":  # toroidal sheath on the tube boundary (d = 2w)
         sw = args.lam_s or 0.75 * args.w
         return l0 * np.exp(-((d - 2 * args.w) ** 2) / (2 * sw**2))
-    if sh == "tube":   # depletion filling the tube (static analogue of the self-sourced time average)
+    if (
+        sh == "tube"
+    ):  # depletion filling the tube (static analogue of the self-sourced time average)
         sw = args.lam_s or args.w
         return l0 * np.exp(-(d**2) / (2 * sw**2))
     raise ValueError(sh)
@@ -111,8 +133,11 @@ lam_fix = None if args.lam_shape == "self" else fixed_lam()
 alpha_eff = args.alpha if lam_fix is None else 0.0
 r_inner = 0.75 * r_all.max()
 assert r_all[tube].max() < r_inner, "tube reaches the sponge"
-print(f"{name}: N={lat.N} build {time.time() - t0:.0f}s; structure radius {args.r0 + 3 * args.w:.1f}, "
-      f"sponge from r={r_inner:.1f}, cells across tube (6w) {6 * args.w:.1f}", flush=True)
+print(
+    f"{name}: N={lat.N} build {time.time() - t0:.0f}s; structure radius {args.r0 + 3 * args.w:.1f}, "
+    f"sponge from r={r_inner:.1f}, cells across tube (6w) {6 * args.w:.1f}",
+    flush=True,
+)
 
 
 def chi(sn, q):
@@ -127,7 +152,11 @@ def seed(comps, alpha, scale, n_iter=400, mix=0.3, tol=1e-10):
         dvs.append((v, np.where(valid, v[nb] - v[:, None], 0.0)))
     phi = np.zeros_like(lat.phi)
     for _ in range(n_iter):
-        sig = 1.0 / (1.0 + (0.0 if lam_fix is None else lam_fix) + alpha * 2.0 * energy_cell(lat, u, phi))
+        sig = 1.0 / (
+            1.0
+            + (0.0 if lam_fix is None else lam_fix)
+            + alpha * 2.0 * energy_cell(lat, u, phi)
+        )
         sf = np.where(valid, 0.5 * (sig[:, None] + sig[nb]), 0.0) * _W[None, :]
         oms = [np.sqrt(0.5 * np.sum(sf**2 * dv**2) / np.sum(v**2)) for v, dv in dvs]
         new = scale * sum(sf * dv / om for (v, dv), om in zip(dvs, oms))
@@ -147,8 +176,11 @@ lat.u, lat.phi = u, phi
 lat.lam[:] = alpha_eff * 2.0 * energy_cell(lat) if lam_fix is None else lam_fix
 E_all0 = energy_cell(lat).sum()
 E0 = energy_cell(lat)[tube].sum()
-print(f"  seed {time.time() - t0:.0f}s: omegas {['%.4f' % o for o in omegas]}  residual {seed_res:.1e}  scale {scale:.4f}  "
-      f"E0 tube {E0:.3f} ({E0 / E_all0:.4f} of total)  lam_max {lat.lam.max():.3f}", flush=True)
+print(
+    f"  seed {time.time() - t0:.0f}s: omegas {['%.4f' % o for o in omegas]}  residual {seed_res:.1e}  scale {scale:.4f}  "
+    f"E0 tube {E0:.3f} ({E0 / E_all0:.4f} of total)  lam_max {lat.lam.max():.3f}",
+    flush=True,
+)
 
 # sponge factors at this dt, applied in place (same as DampedLattice.apply_sponge with u_bg = phi_bg = 0)
 dt = lat.stable_dt() * args.dt_frac
@@ -162,7 +194,9 @@ def sponge():
     lat.phi *= ff
 
 
-basis = np.array([np.exp(-1j * chi(sn, q)) * env_q(q) / np.sum(env_q(q) ** 2) for sn, q in MODES])
+basis = np.array(
+    [np.exp(-1j * chi(sn, q)) * env_q(q) / np.sum(env_q(q) ** 2) for sn, q in MODES]
+)
 crossing = 2 * args.R / c
 
 
@@ -175,8 +209,17 @@ def snapshot(step):
         if step == 0:
             f.create_dataset("pos", data=lat.pos)
             f.create_dataset("nb", data=lat.nb.astype(np.int32))
-        f.attrs.update(t=step * dt, step=step, dt=dt, alpha=args.alpha, case=args.case, args=json.dumps(vars(args)),
-                       omegas=np.array(omegas), scale=scale, E0_tube=E0)
+        f.attrs.update(
+            t=step * dt,
+            step=step,
+            dt=dt,
+            alpha=args.alpha,
+            case=args.case,
+            args=json.dumps(vars(args)),
+            omegas=np.array(omegas),
+            scale=scale,
+            E0_tube=E0,
+        )
     return fn
 
 
@@ -191,19 +234,34 @@ def slices(tag):
     g = np.linspace(-lim, lim, 321)
     G1, G2 = np.meshgrid(g, g)
     fig, ax = plt.subplots(2, 3, figsize=(15, 9.5))
-    for row, (cut, a, b, la, lb) in enumerate([(np.abs(y) < 0.3, x, z, "x", "z"), (np.abs(z) < 0.3, x, y, "x", "y")]):
+    for row, (cut, a, b, la, lb) in enumerate(
+        [(np.abs(y) < 0.3, x, z, "x", "z"), (np.abs(z) < 0.3, x, y, "x", "y")]
+    ):
         m = cut & (np.abs(a) < lim + 2) & (np.abs(b) < lim + 2)
-        for col, (val, lab, cmap, sym) in enumerate([(lat.u, "u", "RdBu_r", True), (e, "energy density", "viridis", False),
-                                                     (sig, "sigma = 1/(1+lam)", "magma", False)]):
+        for col, (val, lab, cmap, sym) in enumerate(
+            [
+                (lat.u, "u", "RdBu_r", True),
+                (e, "energy density", "viridis", False),
+                (sig, "sigma = 1/(1+lam)", "magma", False),
+            ]
+        ):
             V = griddata((a[m], b[m]), val[m], (G1, G2), method="linear")
             vmax = np.nanmax(np.abs(V)) if sym else None
-            im = ax[row, col].imshow(V, origin="lower", extent=(-lim, lim, -lim, lim), cmap=cmap,
-                                     vmin=-vmax if sym else None, vmax=vmax)
+            im = ax[row, col].imshow(
+                V,
+                origin="lower",
+                extent=(-lim, lim, -lim, lim),
+                cmap=cmap,
+                vmin=-vmax if sym else None,
+                vmax=vmax,
+            )
             ax[row, col].set_xlabel(la)
             ax[row, col].set_ylabel(lb)
             ax[row, col].set_title(f"{lab} ({'xz' if row == 0 else 'xy'} plane)")
             fig.colorbar(im, ax=ax[row, col], shrink=0.8)
-    fig.suptitle(f"{name}  {tag}  t = {step_now * dt:.3f}  (= {step_now * dt / crossing:.3f} crossings)")
+    fig.suptitle(
+        f"{name}  {tag}  t = {step_now * dt:.3f}  (= {step_now * dt / crossing:.3f} crossings)"
+    )
     fig.tight_layout()
     fn = here / f"{name}_{tag}.png"
     fig.savefig(fn, dpi=100)
@@ -224,10 +282,12 @@ print(f"  IC plot {slices('ic')}  snapshot {snapshot(0)}", flush=True)
 if lam_fix is None:
     stepper = SelfLamMidpoint(lat, alpha=args.alpha, n_threads=args.threads)
 else:
+
     class _Fixed:  # lam static -> sigma state-independent -> symplectic Euler (step_cpp) is symplectic
         def step(self, dt):
             lat.step_cpp(dt, args.threads)
             return 1
+
     stepper = _Fixed()
 rec, amps, iters, k2, gfr = [], [], [], [], []
 t0 = time.time()
@@ -237,9 +297,19 @@ for st in range(args.steps + 1):
         e = energy_cell(lat)
         et = e[tube]
         sg = 1.0 / (1.0 + lat.lam[tube])
-        rec.append((st * dt, et.sum() / E0, np.sum(et * sg) / et.sum(), np.sum(et * z[tube]) / et.sum(),
-                    np.sqrt(np.sum(et * rho[tube] ** 2) / et.sum()), lat.lam.max(), e.sum() / E_all0,
-                    e[r_all >= r_inner].sum() / E_all0, e[r_all < args.r0 + 4 * args.w].sum() / E_all0))
+        rec.append(
+            (
+                st * dt,
+                et.sum() / E0,
+                np.sum(et * sg) / et.sum(),
+                np.sum(et * z[tube]) / et.sum(),
+                np.sqrt(np.sum(et * rho[tube] ** 2) / et.sum()),
+                lat.lam.max(),
+                e.sum() / E_all0,
+                e[r_all >= r_inner].sum() / E_all0,
+                e[r_all < args.r0 + 4 * args.w].sum() / E_all0,
+            )
+        )
         amps.append(basis @ lat.u)
         du = np.where(valid, lat.u[nb] - lat.u[:, None], 0.0)
         k2.append(0.5 * np.sum((_W**2 * du**2)[tube]) / np.sum(lat.u[tube] ** 2))
@@ -250,23 +320,47 @@ for st in range(args.steps + 1):
         iters.append(stepper.step(dt))
         sponge()
 wall = time.time() - t0
-print(f"  {args.steps} steps in {wall:.1f}s ({wall / max(args.steps, 1):.3f} s/step, {wall / max(args.steps, 1) * crossing / dt / 60:.1f} "
-      f"min/crossing); midpoint iterations min/mean/max {min(iters)}/{np.mean(iters):.2f}/{max(iters)}", flush=True)
+print(
+    f"  {args.steps} steps in {wall:.1f}s ({wall / max(args.steps, 1):.3f} s/step, {wall / max(args.steps, 1) * crossing / dt / 60:.1f} "
+    f"min/crossing); midpoint iterations min/mean/max {min(iters)}/{np.mean(iters):.2f}/{max(iters)}",
+    flush=True,
+)
 
 rec, amps = np.array(rec), np.array(amps)
-print(f"  roughness k_eff^2 of u in the tube (1/2 sum W^2 du^2 / sum u^2): {k2[0]:.4f} -> {k2[-1]:.4f} "
-      f"(x{k2[-1] / k2[0]:.3f}); series {' '.join('%.4f' % v for v in k2[:: max(1, len(k2) // 8)])}", flush=True)
-print(f"  grid-scale fraction of u in the tube: {' '.join('%.2e' % v for v in gfr[:: max(1, len(gfr) // 10)])} (end {gfr[-1]:.2e})",
-      flush=True)
-print("  t  Etube/E0  sigma_tube  z_c  rho_rms  lam_max  Etot/E0tot  E_sponge/E0tot  E_struct/E0tot", flush=True)
+print(
+    f"  roughness k_eff^2 of u in the tube (1/2 sum W^2 du^2 / sum u^2): {k2[0]:.4f} -> {k2[-1]:.4f} "
+    f"(x{k2[-1] / k2[0]:.3f}); series {' '.join('%.4f' % v for v in k2[:: max(1, len(k2) // 8)])}",
+    flush=True,
+)
+print(
+    f"  grid-scale fraction of u in the tube: {' '.join('%.2e' % v for v in gfr[:: max(1, len(gfr) // 10)])} (end {gfr[-1]:.2e})",
+    flush=True,
+)
+print(
+    "  t  Etube/E0  sigma_tube  z_c  rho_rms  lam_max  Etot/E0tot  E_sponge/E0tot  E_struct/E0tot",
+    flush=True,
+)
 for row in rec[:: max(1, len(rec) // 10)].tolist() + [rec[-1].tolist()]:
     print("   " + "  ".join(f"{v:.6e}" for v in row), flush=True)
 tt = rec[:, 0]
 for j, m in enumerate(MODES):
     ph = np.unwrap(np.angle(amps[:, j]))
     rate = np.polyfit(tt, ph, 1)[0] if len(tt) > 2 else np.nan
-    print(f"  mode {m}: |a| {abs(amps[0, j]):.4f} -> {abs(amps[-1, j]):.4f}  phase rate {rate:+.4f} "
-          f"(travel along +theta <-> negative)", flush=True)
+    print(
+        f"  mode {m}: |a| {abs(amps[0, j]):.4f} -> {abs(amps[-1, j]):.4f}  phase rate {rate:+.4f} "
+        f"(travel along +theta <-> negative)",
+        flush=True,
+    )
 print(f"  final plot {slices('final')}  snapshot {snapshot(args.steps)}", flush=True)
-np.savez(here / f"{name}_rec.npz", rec=rec, amps=amps, modes=np.array(MODES), omegas=np.array(omegas), iters=np.array(iters), k2=np.array(k2), grid_frac=np.array(gfr),
-         cols="t Etube/E0 sigma_tube z_c rho_rms lam_max Etot/E0tot Esponge/E0tot Estruct/E0tot", args=json.dumps(vars(args)))
+np.savez(
+    here / f"{name}_rec.npz",
+    rec=rec,
+    amps=amps,
+    modes=np.array(MODES),
+    omegas=np.array(omegas),
+    iters=np.array(iters),
+    k2=np.array(k2),
+    grid_frac=np.array(gfr),
+    cols="t Etube/E0 sigma_tube z_c rho_rms lam_max Etot/E0tot Esponge/E0tot Estruct/E0tot",
+    args=json.dumps(vars(args)),
+)

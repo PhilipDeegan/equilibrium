@@ -51,7 +51,14 @@ class SelfLamMidpoint:
         from equilibrium import cpp
 
         self._step = cpp.substrate_step_selflam_midpoint
-        self.lat, self.alpha, self.eps, self.tol, self.max_iter, self.n_threads = lat, alpha, eps, tol, max_iter, n_threads
+        self.lat, self.alpha, self.eps, self.tol, self.max_iter, self.n_threads = (
+            lat,
+            alpha,
+            eps,
+            tol,
+            max_iter,
+            n_threads,
+        )
         self.nb = np.ascontiguousarray(lat.nb, dtype=np.int32)
         self._u = np.empty(lat.N)
         self._phi = np.empty((lat.N, 14))
@@ -63,8 +70,22 @@ class SelfLamMidpoint:
         lat = self.lat
         u0 = np.ascontiguousarray(lat.u, dtype=np.float64)
         p0 = np.ascontiguousarray(lat.phi, dtype=np.float64)
-        it = self._step(u0, p0, self._u, self._phi, self.lam, self._um, self._sig, self.nb, dt, self.alpha, self.eps,
-                        self.tol, self.max_iter, self.n_threads)
+        it = self._step(
+            u0,
+            p0,
+            self._u,
+            self._phi,
+            self.lam,
+            self._um,
+            self._sig,
+            self.nb,
+            dt,
+            self.alpha,
+            self.eps,
+            self.tol,
+            self.max_iter,
+            self.n_threads,
+        )
         lat.u, lat.phi, self._u, self._phi = self._u, self._phi, u0, p0
         lat.lam[:] = self.lam
         return it

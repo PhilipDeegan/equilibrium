@@ -1,6 +1,7 @@
 """Coarse-grained view of the a 9 run: each phi dump smoothed by curl-curl diffusion (time tau, as the seed), then
 content E_s / E_s(0), overlap with the smoothed seed, helicity sum A.curl A of the smoothed field / its t 0 value.
 usage: coarse.py DUMPDIR [tau ...] [--P=96]"""
+
 import sys
 from pathlib import Path
 
@@ -26,12 +27,17 @@ def smooth(phi, tau, eps=0.02):
 
 def hel(phi):
     rows = lambda j: phi[j]
-    return sum(np.sum(C.reconstruct_A_at(ac, i, phi[i]) * C.curl_A_at(ac, i, rows)) for i in CH)
+    return sum(
+        np.sum(C.reconstruct_A_at(ac, i, phi[i]) * C.curl_A_at(ac, i, rows)) for i in CH
+    )
 
 
 files = sorted(D.glob("phi_t*.npz"))
 ref = {}
-print("t      " + "  ".join(f"tau {t:g}: E_s/E_s0  overlap  H_s/H_s0  E_s/E_raw" for t in taus))
+print(
+    "t      "
+    + "  ".join(f"tau {t:g}: E_s/E_s0  overlap  H_s/H_s0  E_s/E_raw" for t in taus)
+)
 for f in files:
     t = float(f.stem[5:])
     phi = np.load(f)["phi"].astype(float)
@@ -43,5 +49,7 @@ for f in files:
         if tau not in ref:
             ref[tau] = (ps, E, H)
         p0, E0, H0 = ref[tau]
-        out.append(f"{E / E0:8.4f}  {np.sum(ps * p0) / np.sqrt(E * E0):7.4f}  {H / H0:8.4f}  {E / Er:7.4f}")
+        out.append(
+            f"{E / E0:8.4f}  {np.sum(ps * p0) / np.sqrt(E * E0):7.4f}  {H / H0:8.4f}  {E / Er:7.4f}"
+        )
     print(f"{t:6.1f}  " + "      ".join(out), flush=True)

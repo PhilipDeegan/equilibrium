@@ -72,11 +72,20 @@ def main():
             keep[c] += still[sel].sum()
             seen[c] += sel.sum()
     S = a.samples
-    print(f"E {a.E}: n {n}, settle {a.settle}, {S} samples {a.gap} ticks apart | minority fraction {np.mean(mfr):.4f} | {time.time() - t0:.0f}s")
-    print("  class (sites)          " + " ".join(f"{f'{lo}-{hi}' if hi < 10**9 else f'{lo}+':>9s}" for lo, hi in CLS))
+    print(
+        f"E {a.E}: n {n}, settle {a.settle}, {S} samples {a.gap} ticks apart | minority fraction {np.mean(mfr):.4f} | {time.time() - t0:.0f}s"
+    )
+    print(
+        "  class (sites)          "
+        + " ".join(f"{f'{lo}-{hi}' if hi < 10**9 else f'{lo}+':>9s}" for lo, hi in CLS)
+    )
     print("  share of minority      " + " ".join(f"{x / S:9.3f}" for x in frac))
     print("  clusters per 1e4 sites " + " ".join(f"{1e4 * x / S:9.2f}" for x in num))
-    print(f"  still minority +{a.gap:<4d}  " + " ".join(f"{k / s if s else float('nan'):9.3f}" for k, s in zip(keep, seen)), flush=True)
+    print(
+        f"  still minority +{a.gap:<4d}  "
+        + " ".join(f"{k / s if s else float('nan'):9.3f}" for k, s in zip(keep, seen)),
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

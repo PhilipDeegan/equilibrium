@@ -33,7 +33,12 @@ def main():
     hdir = np.tile(H / np.sqrt(3), (N, 1))
     rb = np.repeat(i.astype(float), 8, axis=0) + np.tile(H / 4, (N, 1))
     de = np.min(np.minimum(rb, n - rb), axis=1)
-    dp = np.min(np.minimum(np.tile(i.astype(float), (24, 1)), n - np.tile(i.astype(float), (24, 1))), axis=1)
+    dp = np.min(
+        np.minimum(
+            np.tile(i.astype(float), (24, 1)), n - np.tile(i.astype(float), (24, 1))
+        ),
+        axis=1,
+    )
     db = np.exp(-0.5 * np.clip((a.sponge - de) / a.sponge, 0, 1) ** 2 * a.dt)
     dpl = np.exp(-0.5 * np.clip((a.sponge - dp) / a.sponge, 0, 1) ** 2 * a.dt)
     f = np.fft.fftfreq(n) * 2 * np.pi
@@ -56,9 +61,12 @@ def main():
         return np.repeat(1 - m * smooth(kap * rb / (1 + kap * rb)), 8)
 
     CtC = (CT @ C).tocsr()
-    print(f"ring modes: E_z ~ exp(-((rho-a)^2+z^2)/2w^2) x cos/sin(l phi), lambda along ring {a.lam} (a = l lambda/2pi), "
-          f"w {a.w}; {'standing' if a.standing else 'rotating'}; SATURABLE self-focusing: c^2 factor 1 - m K*(k rhobar/(1+k rhobar)) in [1-m, 1], k rhobar_peak(0) = 1, s = m (R {a.R}); sponge {a.sponge}; "
-          f"box {n}^3; retained = energy within 3w of the ring / initial total", flush=True)
+    print(
+        f"ring modes: E_z ~ exp(-((rho-a)^2+z^2)/2w^2) x cos/sin(l phi), lambda along ring {a.lam} (a = l lambda/2pi), "
+        f"w {a.w}; {'standing' if a.standing else 'rotating'}; SATURABLE self-focusing: c^2 factor 1 - m K*(k rhobar/(1+k rhobar)) in [1-m, 1], k rhobar_peak(0) = 1, s = m (R {a.R}); sponge {a.sponge}; "
+        f"box {n}^3; retained = energy within 3w of the ring / initial total",
+        flush=True,
+    )
     for l in a.l:
         rad = l * a.lam / (2 * np.pi)
         rho = np.hypot(mid[:, 0], mid[:, 1])
@@ -87,7 +95,9 @@ def main():
             for st in range(int(a.tend / a.dt) + 1):
                 if st % int(10 / a.dt) == 0:
                     eb = 0.5 * (E.reshape(N, 8) ** 2).sum(1)
-                    rows.append((st * a.dt, (eb[torus].sum() + 0.5 * (B[tp] ** 2).sum()) / tot0))
+                    rows.append(
+                        (st * a.dt, (eb[torus].sum() + 0.5 * (B[tp] ** 2).sum()) / tot0)
+                    )
                 fac = factor(E, kap, s)
                 B -= 0.5 * a.dt * (C @ (E * fac))
                 E += a.dt * (CT @ B)
@@ -97,10 +107,18 @@ def main():
                 B *= dpl
             r = np.array(rows)
             ok = (r[:, 0] >= 20) & (r[:, 1] > 1e-6)
-            rate = -np.polyfit(r[ok, 0], np.log(r[ok, 1]), 1)[0] if ok.sum() > 2 else np.nan
-            print(f"  l {l:2d} (radius {rad:4.1f}, omega {w:.3f}) s {s:.1f}: retained every 10: "
-                  + " ".join(f"{x:.3f}" for _, x in rows) + f" | decay rate (t>=20) {rate:.4f} per time, lifetime "
-                  f"{1 / rate if rate > 0 else np.inf:.0f} | {time.time() - t0:.0f}s", flush=True)
+            rate = (
+                -np.polyfit(r[ok, 0], np.log(r[ok, 1]), 1)[0]
+                if ok.sum() > 2
+                else np.nan
+            )
+            print(
+                f"  l {l:2d} (radius {rad:4.1f}, omega {w:.3f}) s {s:.1f}: retained every 10: "
+                + " ".join(f"{x:.3f}" for _, x in rows)
+                + f" | decay rate (t>=20) {rate:.4f} per time, lifetime "
+                f"{1 / rate if rate > 0 else np.inf:.0f} | {time.time() - t0:.0f}s",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ symbol: w1 in D(q1) at wavevector q1 z, w2 in D(q2) at q2 z, w1 orthogonal to w2
 q = 2 pi n / side. Two copies run side by side, one with complex noise eps per cell; growth = log |noisy - clean|.
 Cases: rest (n 0), counterflow (+n, -n), one-sided (v1 +n, v2 0 = the lone-ring situation), coflow (+n, +n).
 """
+
 import argparse
 from pathlib import Path
 
@@ -14,7 +15,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from equilibrium.substrate.walk import CppWalk, cpp_box, healing_g, symbol_dirac, to_real
+from equilibrium.substrate.walk import (
+    CppWalk,
+    cpp_box,
+    healing_g,
+    symbol_dirac,
+    to_real,
+)
 
 here = Path(__file__).parent
 p = argparse.ArgumentParser()
@@ -22,7 +29,12 @@ p.add_argument("--m", type=float, default=0.8)
 p.add_argument("--xi", type=float, default=3.9)
 p.add_argument("--P", type=int, default=96)
 p.add_argument("--mix", type=float, default=45.0)
-p.add_argument("--case", action="append", required=True, help="n1,n2 (v1, v2 wavenumbers along z, units 2 pi / side)")
+p.add_argument(
+    "--case",
+    action="append",
+    required=True,
+    help="n1,n2 (v1, v2 wavenumbers along z, units 2 pi / side)",
+)
 p.add_argument("--T", type=int, default=4000)
 p.add_argument("--every", type=int, default=50)
 p.add_argument("--eps", type=float, default=1e-7)
@@ -62,20 +74,29 @@ for case in args.case:
     w1 = Da @ (Da.conj().T @ v1)
     w1 /= np.linalg.norm(w1)
     c = Db.conj().T @ w1
-    w2 = Db @ np.array([-c[1].conj(), c[0].conj()]) if np.linalg.norm(c) > 1e-12 else Db @ (Db.conj().T @ v2)
+    w2 = (
+        Db @ np.array([-c[1].conj(), c[0].conj()])
+        if np.linalg.norm(c) > 1e-12
+        else Db @ (Db.conj().T @ v2)
+    )
     w2 /= np.linalg.norm(w2)
     if n1 == n2:
         w2 = Da @ (Da.conj().T @ v2) - w1 * (w1.conj() @ (Da @ (Da.conj().T @ v2)))
         w2 /= np.linalg.norm(w2)
-    psi = np.cos(b) * np.exp(1j * q1 * z)[:, None] * w1[None, :] + np.sin(b) * np.exp(1j * q2 * z)[:, None] * w2[None, :]
-    noise = args.eps * (rng.standard_normal(psi.shape) + 1j * rng.standard_normal(psi.shape))
+    psi = (
+        np.cos(b) * np.exp(1j * q1 * z)[:, None] * w1[None, :]
+        + np.sin(b) * np.exp(1j * q2 * z)[:, None] * w2[None, :]
+    )
+    noise = args.eps * (
+        rng.standard_normal(psi.shape) + 1j * rng.standard_normal(psi.shape)
+    )
     walks = []
     for k, al in enumerate(alats):
         w = CppWalk(al, 0, m=m, g=g, rho0=1.0, parity=True)
         ps = psi + (noise if k else 0)
         w.set_state(to_real(ps[:, :2]), to_real(ps[:, 2:]), t=0)
         walks.append(w)
-    vg = (np.sqrt(1 - m * m) / (3 * m))
+    vg = np.sqrt(1 - m * m) / (3 * m)
     ts, dn = [], []
     for t in range(0, args.T + 1, args.every):
         (L0, R0), (L1, R1) = walks[0].state(), walks[1].state()
@@ -89,9 +110,12 @@ for case in args.case:
     lin = (dn > 30 * args.eps) & (dn < 1e-2)
     gam = np.polyfit(ts[lin], np.log(dn[lin]), 1)[0] if lin.sum() >= 3 else np.nan
     rho0 = walks[0].density()
-    print(f"case n1 {n1:+d} n2 {n2:+d}: q1 {q1:.4f} q2 {q2:.4f}  w1.w2 {abs(w1.conj() @ w2):.1e}  rel velocity "
-          f"{vg * abs(q1 - q2):.4f}  clean rho sd at T {rho0.std():.2e}; |d| {dn[0]:.1e} -> {dn[-1]:.1e}, "
-          f"growth (linear stage) {gam:.2e} / tick ({lin.sum()} pts)", flush=True)
+    print(
+        f"case n1 {n1:+d} n2 {n2:+d}: q1 {q1:.4f} q2 {q2:.4f}  w1.w2 {abs(w1.conj() @ w2):.1e}  rel velocity "
+        f"{vg * abs(q1 - q2):.4f}  clean rho sd at T {rho0.std():.2e}; |d| {dn[0]:.1e} -> {dn[-1]:.1e}, "
+        f"growth (linear stage) {gam:.2e} / tick ({lin.sum()} pts)",
+        flush=True,
+    )
     out[case] = (ts, dn, gam)
 fig, ax = plt.subplots(figsize=(9, 6))
 for case, (ts, dn, gam) in out.items():

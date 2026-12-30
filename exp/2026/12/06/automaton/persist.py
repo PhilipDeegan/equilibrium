@@ -16,8 +16,15 @@ def main():
     lat = Lattice(args.n, 0)
     d = HEX[6]
     c0 = np.full(3, args.n - args.n % 2)
-    block = [c0 + 2 * np.array(o) for o in itertools.product(range(args.side), repeat=args.side and 3)]
-    forced = [(int(lat.eidx(p)), int(lat.oidx(p + d))) for p in block if lat.ref[lat.eidx(p)] != lat.oidx(p + d)]
+    block = [
+        c0 + 2 * np.array(o)
+        for o in itertools.product(range(args.side), repeat=args.side and 3)
+    ]
+    forced = [
+        (int(lat.eidx(p)), int(lat.oidx(p + d)))
+        for p in block
+        if lat.ref[lat.eidx(p)] != lat.oidx(p + d)
+    ]
     for order in ("fifo", "lifo"):
         st = State(lat, order, "gradient")
         mono = []
@@ -36,7 +43,9 @@ def main():
                 break
             seen[key] = step
             prev = st.pe.copy()
-            left = [("e", int(i)) for i in np.flatnonzero(st.pe < 0)] + [("o", int(i)) for i in np.flatnonzero(st.po < 0)]
+            left = [("e", int(i)) for i in np.flatnonzero(st.pe < 0)] + [
+                ("o", int(i)) for i in np.flatnonzero(st.po < 0)
+            ]
             if not left:
                 break
             st.walk(left[:1], cap=st.slides + 1)
@@ -44,8 +53,11 @@ def main():
         left = int((st.pe < 0).sum())
         pts = lat.ev[sorted(region)] if region else np.zeros((0, 3))
         span = (np.ptp(pts, axis=0) / 2 + 1).tolist() if len(pts) else []
-        print(f"[{order}] forced {len(forced)}, defects left {left}: state recurs with period {period} single slides; "
-              f"cells changing during the cycle {len(region)}, bounding box {span} cells", flush=True)
+        print(
+            f"[{order}] forced {len(forced)}, defects left {left}: state recurs with period {period} single slides; "
+            f"cells changing during the cycle {len(region)}, bounding box {span} cells",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

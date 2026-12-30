@@ -54,11 +54,15 @@ def main():
     col_titles = ["t=0 (IC)", f"t={t_end:.1f} (circulation trough -- the leak)"]
 
     for r, (key, label, v0, v1) in enumerate(rows):
-        vmax = max(np.nanpercentile(v0[mask], 99.5), np.nanpercentile(v1[mask], 99.5), 1e-9)
+        vmax = max(
+            np.nanpercentile(v0[mask], 99.5), np.nanpercentile(v1[mask], 99.5), 1e-9
+        )
         for c, vals in enumerate((v0, v1)):
             ax = axes[r, c]
             Xi, Zi, Zp = to_grid(pos, mask, vals, clip)
-            im = ax.pcolormesh(Xi, Zi, Zp, cmap="inferno", vmin=0.0, vmax=vmax, shading="auto")
+            im = ax.pcolormesh(
+                Xi, Zi, Zp, cmap="inferno", vmin=0.0, vmax=vmax, shading="auto"
+            )
             ax.set_aspect("equal")
             ax.set_xlabel("x")
             ax.set_ylabel("z")

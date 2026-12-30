@@ -233,7 +233,9 @@ class TestRateSpongeWidth(unittest.TestCase):
         r = np.linalg.norm(lat.pos, axis=1)
         lat.u[:] = np.exp(-(r**2) / (2 * 1.5**2))
         m = r < self.RI
-        e = lambda: 0.5 * np.sum(lat.u[m] ** 2) + 0.25 * np.sum((lat.phi[m] * (lat.nb[m] >= 0)) ** 2)
+        e = lambda: 0.5 * np.sum(lat.u[m] ** 2) + 0.25 * np.sum(
+            (lat.phi[m] * (lat.nb[m] >= 0)) ** 2
+        )
         e0 = e()
         c = wave_speed()
         t0, t1 = (self.RI + 4.5) / c, (self.RI + 4.5) / c + 2 * self.RI / c
@@ -249,8 +251,6 @@ class TestRateSpongeWidth(unittest.TestCase):
         narrow, wide = self._reflection(2.4), self._reflection(9.6)
         self.assertLess(narrow, 1e-2)
         self.assertLess(wide, 0.3 * narrow, f"narrow {narrow:.2e} wide {wide:.2e}")
-
-
 
 
 # ---------------------------------------------------------------------------

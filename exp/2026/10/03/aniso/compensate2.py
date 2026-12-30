@@ -1,5 +1,7 @@
 """parity-image compensation: second tick = B X(-k) B (B swaps the L / R halves, Dirac parity in the chiral basis),
-and variants. Relative anisotropy = spread of the upper frequency over k directions / (mean - arcsin m)."""
+and variants. Relative anisotropy = spread of the upper frequency over k directions / (mean - arcsin m).
+"""
+
 import numpy as np
 from compensate import S, om, R, m
 
@@ -23,5 +25,13 @@ for kk in [0.1, 0.2, 0.3, 0.5]:
     for name, (f, t) in V.items():
         w = np.array([om(f(kk * d), t) for d in dirs])
         kin = w[:, 1].mean() - o0
-        two = max(max(np.abs(om(f(kk * (R(a) @ d)), t) - om(f(kk * d), t)).max() for d in dirs[:100]) for a in "xyz")
-        print(f"  {name:8s} kinetic {kin:.3e}  rel spread {np.ptp(w[:, 1]) / kin:.2e}  rel 90-deg asym {two / kin:.2e}")
+        two = max(
+            max(
+                np.abs(om(f(kk * (R(a) @ d)), t) - om(f(kk * d), t)).max()
+                for d in dirs[:100]
+            )
+            for a in "xyz"
+        )
+        print(
+            f"  {name:8s} kinetic {kin:.3e}  rel spread {np.ptp(w[:, 1]) / kin:.2e}  rel 90-deg asym {two / kin:.2e}"
+        )

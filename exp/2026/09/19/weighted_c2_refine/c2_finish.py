@@ -83,7 +83,11 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb, n_steps, log_every
         vals_dense = circ_D_weighted(lat.phi, triples, lat.N)
         psi_new = psi_dense - dt * vals_dense
         extra = scatter_DT_weighted(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * c2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * c2 * extra,
+            psi_new,
+        )
 
         if step % log_every == 0 or step == n_steps - 1:
             B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
@@ -91,12 +95,20 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb, n_steps, log_every
             Bmag2 = np.sum(B[valid_rows] ** 2, axis=1)
             pos_v = lat.pos[valid_rows]
             Bsum = float(np.sum(Bmag2))
-            B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+            B_centroid_z = (
+                float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum)
+                if Bsum > 0
+                else float("nan")
+            )
             B_rms = float(np.sqrt(np.mean(Bmag2))) if Bmag2.size else float("nan")
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             t_phys = (step + 1) * dt
             gap = B_centroid_z - u_centroid_z
@@ -118,13 +130,23 @@ def full_slope_of(trace):
 
 def main():
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     dt = lat.stable_dt()
     valid = lat.nb >= 0
     safe_nb = np.where(valid, lat.nb, 0)
     triples = triangle_triples(lat.nb)
 
-    print("=== recovering already-done stage-1 c2 values from saved traces ===", flush=True)
+    print(
+        "=== recovering already-done stage-1 c2 values from saved traces ===",
+        flush=True,
+    )
     slopes = {}
     for fp in sorted(glob.glob(f"{OUT_DIR}/trace_c2_*.npy")):
         m = re.search(r"trace_c2_([\d.]+)\.npy", fp)
@@ -133,26 +155,59 @@ def main():
         c2 = float(m.group(1))
         trace = np.load(fp)
         slopes[c2] = full_slope_of(trace)
-        print(f"  recovered c2={c2:.3f}: full_slope={slopes[c2]:+.4f} (from {fp})", flush=True)
+        print(
+            f"  recovered c2={c2:.3f}: full_slope={slopes[c2]:+.4f} (from {fp})",
+            flush=True,
+        )
 
     print(f"\n=== running missing sweep values: {MISSING_C2} ===", flush=True)
     for c2 in MISSING_C2:
         if c2 in slopes:
             continue
         t0 = time.time()
-        trace, blew_up = run(c2, f"c2={c2:g}", lat, triples, dt, valid, safe_nb, N_STEPS_SWEEP, LOG_EVERY_SWEEP)
+        trace, blew_up = run(
+            c2,
+            f"c2={c2:g}",
+            lat,
+            triples,
+            dt,
+            valid,
+            safe_nb,
+            N_STEPS_SWEEP,
+            LOG_EVERY_SWEEP,
+        )
         np.save(f"{OUT_DIR}/trace_c2_{c2:g}.npy", trace)
         slope = full_slope_of(trace) if not blew_up else float("nan")
         slopes[c2] = slope
-        print(f"c2={c2:6.3f}: blew_up={blew_up!s:5s} full_slope={slope:+8.4f}  ({time.time()-t0:.1f}s)", flush=True)
+        print(
+            f"c2={c2:6.3f}: blew_up={blew_up!s:5s} full_slope={slope:+8.4f}  ({time.time()-t0:.1f}s)",
+            flush=True,
+        )
 
-    best_c2 = min((c2 for c2, s in slopes.items() if np.isfinite(s)), key=lambda c2: abs(slopes[c2]))
-    print(f"\n--> best c2 across all {len(slopes)} values: {best_c2:.3f} (full_slope={slopes[best_c2]:+.4f})", flush=True)
+    best_c2 = min(
+        (c2 for c2, s in slopes.items() if np.isfinite(s)),
+        key=lambda c2: abs(slopes[c2]),
+    )
+    print(
+        f"\n--> best c2 across all {len(slopes)} values: {best_c2:.3f} (full_slope={slopes[best_c2]:+.4f})",
+        flush=True,
+    )
 
-    print(f"\n=== stage 2: long-horizon (5000-step) run at c2={best_c2:.3f} ===", flush=True)
+    print(
+        f"\n=== stage 2: long-horizon (5000-step) run at c2={best_c2:.3f} ===",
+        flush=True,
+    )
     t0 = time.time()
     trace_long, blew_up_long = run(
-        best_c2, f"long c2={best_c2:g}", lat, triples, dt, valid, safe_nb, N_STEPS_LONG, LOG_EVERY_LONG
+        best_c2,
+        f"long c2={best_c2:g}",
+        lat,
+        triples,
+        dt,
+        valid,
+        safe_nb,
+        N_STEPS_LONG,
+        LOG_EVERY_LONG,
     )
     np.save(f"{OUT_DIR}/trace_long_c2_{best_c2:g}.npy", trace_long)
     t, gap = trace_long[:, 0], trace_long[:, 4]

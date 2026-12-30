@@ -125,7 +125,10 @@ def main():
             else:
                 pass
         if not found:
-            print(f"  no closing path found among {len(candidates)} candidates ({reason})", flush=True)
+            print(
+                f"  no closing path found among {len(candidates)} candidates ({reason})",
+                flush=True,
+            )
 
 
 if __name__ == "__main__":

@@ -55,7 +55,9 @@ def true_div(lat):
 
 def energy(lat, mask):
     valid = lat.nb >= 0
-    return 0.5 * np.sum(lat.u[mask] ** 2) + 0.25 * np.sum((lat.phi[mask] * valid[mask]) ** 2)
+    return 0.5 * np.sum(lat.u[mask] ** 2) + 0.25 * np.sum(
+        (lat.phi[mask] * valid[mask]) ** 2
+    )
 
 
 def point_source(cls, R, steps, damp, sponge):
@@ -79,7 +81,11 @@ def window_slope(r, u, lo, hi):
 
 
 def pulse(cls, R, t_end, damp, sponge, width=1.5, **kw):
-    lat = cls(radius_cells=R, sponge_fraction=sponge, damp_max=damp, **kw) if cls is not SubstrateLattice else cls(radius_cells=R)
+    lat = (
+        cls(radius_cells=R, sponge_fraction=sponge, damp_max=damp, **kw)
+        if cls is not SubstrateLattice
+        else cls(radius_cells=R)
+    )
     r = np.linalg.norm(lat.pos, axis=1)
     lat.u[:] = np.exp(-(r**2) / (2 * width**2))
     dt = lat.stable_dt()
@@ -113,7 +119,9 @@ for name, cls in (("row", DampedLattice), ("face", FaceSponge)):
     )
 du = res["face"]["u"] - res["row"]["u"]
 inner = res["row"]["r"] < res["row"]["rin"]
-print(f"A face-row: max |du| interior {np.abs(du[inner]).max():.3e} (rel {np.abs(du[inner]).max() / np.abs(res['row']['u'][inner]).max():.3e})")
+print(
+    f"A face-row: max |du| interior {np.abs(du[inner]).max():.3e} (rel {np.abs(du[inner]).max() / np.abs(res['row']['u'][inner]).max():.3e})"
+)
 
 fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
 for name in res:
@@ -151,7 +159,10 @@ for name, cls in (("row", DampedLattice), ("face", FaceSponge)):
             ts.append(s * dt2)
             es.append(energy(lat, m))
     series[name] = (np.array(ts), np.array(es) / e0)
-    print(f"B {name}: interior energy at t={t_end:.1f}: {es[-1] / e0:.3e} of initial (reference {e_ref / e0:.3e}); antisym {antisym_err(lat):.3e}", flush=True)
+    print(
+        f"B {name}: interior energy at t={t_end:.1f}: {es[-1] / e0:.3e} of initial (reference {e_ref / e0:.3e}); antisym {antisym_err(lat):.3e}",
+        flush=True,
+    )
 
 fig, ax = plt.subplots(figsize=(6, 4.5))
 for name, (t, e) in series.items():

@@ -11,7 +11,11 @@ from pathlib import Path
 import numpy as np
 
 from equilibrium.substrate import continuous as C
-from equilibrium.substrate.charge_exterior import capacitor_source, divergence, seed_charge
+from equilibrium.substrate.charge_exterior import (
+    capacitor_source,
+    divergence,
+    seed_charge,
+)
 
 p = argparse.ArgumentParser()
 p.add_argument("--R", type=float, default=8.0)
@@ -45,8 +49,15 @@ x, y = psi[m] - psi[m].mean(), u_avg[m] - u_avg[m].mean()
 a = float(x @ y / (x @ x))
 res = np.sqrt(np.mean((y - a * x) ** 2)) / np.abs(y).max()
 inner = (r > 1.5) & (r < args.R - 2)
-print(f"curl={args.curl} R={args.R} N={ac.N} steps={n}: max |div E change| {dd:.2e}; "
-      f"<u> = a psi + c: a = {a:.4f}, rel rms resid {res:.3e}; core <u> - shell <u> = "
-      f"{u_avg[core] - u_avg[shell].mean():.4f} vs psi {psi[core] - psi[shell].mean():.4f}; "
-      f"inner rel resid {np.sqrt(np.mean((u_avg[inner]-u_avg[inner].mean() - a*(psi[inner]-psi[inner].mean()))**2))/np.abs(psi[inner]-psi[inner].mean()).max():.3e}")
-np.savez(Path(__file__).parent / f"relax_{args.curl}_R{args.R:g}.npz", u_avg=u_avg, psi=psi, pos=ac.pos)
+print(
+    f"curl={args.curl} R={args.R} N={ac.N} steps={n}: max |div E change| {dd:.2e}; "
+    f"<u> = a psi + c: a = {a:.4f}, rel rms resid {res:.3e}; core <u> - shell <u> = "
+    f"{u_avg[core] - u_avg[shell].mean():.4f} vs psi {psi[core] - psi[shell].mean():.4f}; "
+    f"inner rel resid {np.sqrt(np.mean((u_avg[inner]-u_avg[inner].mean() - a*(psi[inner]-psi[inner].mean()))**2))/np.abs(psi[inner]-psi[inner].mean()).max():.3e}"
+)
+np.savez(
+    Path(__file__).parent / f"relax_{args.curl}_R{args.R:g}.npz",
+    u_avg=u_avg,
+    psi=psi,
+    pos=ac.pos,
+)

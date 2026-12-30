@@ -38,13 +38,28 @@ p.add_argument("--alpha", type=float, required=True)
 p.add_argument("--lam_baths", default="0,0.01,0.1,1")
 p.add_argument("--ic", choices=["gauss", "dipole"], required=True)
 p.add_argument("--seed", type=int, default=0)
-p.add_argument("--seed_tag", action="store_true", help="append _s<seed> to output names")
+p.add_argument(
+    "--seed_tag", action="store_true", help="append _s<seed> to output names"
+)
 p.add_argument("--tag", default="", help="extra output-name suffix")
-p.add_argument("--amb_coef", type=float, default=0.2, help="lam_amb = amb_coef alpha T when --lam_amb auto")
+p.add_argument(
+    "--amb_coef",
+    type=float,
+    default=0.2,
+    help="lam_amb = amb_coef alpha T when --lam_amb auto",
+)
 p.add_argument("--source", choices=["potential", "flux"], default="potential")
-p.add_argument("--Ts", default=None, help="potential source: bath temperatures (replaces lam_baths)")
-p.add_argument("--lam_amb", default="0", help="held ambient depletion level (uniform), or 'auto' = 0.2 alpha T "
-               "(twice the bath's measured sub-mean dip, -0.08 alpha T): 'inside a plasma' stand-in")
+p.add_argument(
+    "--Ts",
+    default=None,
+    help="potential source: bath temperatures (replaces lam_baths)",
+)
+p.add_argument(
+    "--lam_amb",
+    default="0",
+    help="held ambient depletion level (uniform), or 'auto' = 0.2 alpha T "
+    "(twice the bath's measured sub-mean dip, -0.08 alpha T): 'inside a plasma' stand-in",
+)
 args = p.parse_args()
 
 c = wave_speed()
@@ -77,7 +92,9 @@ def lam_of(lat, u, phi):
         X = _psi(lat, e_cell(lat.nb, u, phi) - E_BG)
     lam = (1.0 + args.lam_far) * (1.0 + LAM_AMB + args.alpha * X) - 1.0
     if lam.min() < 0.0:
-        raise RuntimeError(f"total depletion {lam.min():.3e} < 0: raise lam_amb or lower T")
+        raise RuntimeError(
+            f"total depletion {lam.min():.3e} < 0: raise lam_amb or lower T"
+        )
     return lam
 
 
@@ -117,7 +134,10 @@ def candidate(lat):
 
 
 bk.mkdir(parents=True, exist_ok=True)
-levels = [float(x) for x in (args.Ts if args.source == "potential" else args.lam_baths).split(",")]
+levels = [
+    float(x)
+    for x in (args.Ts if args.source == "potential" else args.lam_baths).split(",")
+]
 for lam_b in levels:
     t0 = time.time()
     lat = DampedLattice(radius_cells=args.R, sponge_fraction=0.25)
@@ -126,8 +146,18 @@ for lam_b in levels:
     dt = lat.stable_dt()
     T = lam_b if args.source == "potential" else (lam_b / args.alpha) ** 2 / 7.0
     E_BG = 0.0
-    LAM_AMB = args.amb_coef * args.alpha * T if args.lam_amb == "auto" else float(args.lam_amb)
-    bc = AmbientBC(lat, T, rng=np.random.default_rng(args.seed), wave_step=midpoint, add_to_domain=False)
+    LAM_AMB = (
+        args.amb_coef * args.alpha * T
+        if args.lam_amb == "auto"
+        else float(args.lam_amb)
+    )
+    bc = AmbientBC(
+        lat,
+        T,
+        rng=np.random.default_rng(args.seed),
+        wave_step=midpoint,
+        add_to_domain=False,
+    )
     E_BG = float(e_cell(lat.nb, bc.bath.u, bc.bath.phi).mean())
     bc.bath.lam = lam_of(bc.bath, bc.bath.u, bc.bath.phi)
     for _ in range(int(round(args.relax * 2 * args.R / c / dt))):
@@ -148,20 +178,53 @@ for lam_b in levels:
             ed = e_cell(lat.nb, du, dphi)[core]
             e_dom = e_cell(lat.nb, lat.u, lat.phi)
             e_bath = e_cell(lat.nb, bc.bath.u, bc.bath.phi)
-            rec.append(((s + 1) * dt, ed.sum() / E0, float(np.mean(lat.lam[core])), float(np.mean(bc.bath.lam[core])),
-                        float(lat.lam.max()), e_dom.sum(), e_dom[core].sum(), e_bath[core].sum(), e_bath.sum(),
-                        float(np.mean(1.0 / (1.0 + lat.lam[core])))))
+            rec.append(
+                (
+                    (s + 1) * dt,
+                    ed.sum() / E0,
+                    float(np.mean(lat.lam[core])),
+                    float(np.mean(bc.bath.lam[core])),
+                    float(lat.lam.max()),
+                    e_dom.sum(),
+                    e_dom[core].sum(),
+                    e_bath[core].sum(),
+                    e_bath.sum(),
+                    float(np.mean(1.0 / (1.0 + lat.lam[core]))),
+                )
+            )
     rec = np.array(rec)
     t = rec[:, 0]
     late = rec[t > 0.7 * t[-1]]
-    name = (f"{args.source}_{args.ic}_a{args.alpha:g}_" + (f"T{T:g}" if args.source == "potential" else f"lb{lam_b:g}")
-            + (f"_amb{LAM_AMB:g}" if LAM_AMB else "") + args.tag + (f"_s{args.seed}" if args.seed_tag else ""))
-    np.savez(out / f"rec_{name}.npz", rec=rec,
-             cols="t Edep_core/E0 lam_core lam_bath_core lam_max Etot Ecore Ecore_bath Etot_bath sigma_core",
-             T=T, lam_bath_mean=lam_bath_mean, E0=E0, Ecore0=e_cell(lat.nb, candidate(lat), 0 * lat.phi)[core].sum())
-    np.savez(bk / f"end_{name}.npz", u=lat.u, phi=lat.phi, lam=lat.lam, bath_u=bc.bath.u, bath_phi=bc.bath.phi,
-             bath_lam=bc.bath.lam, pos=lat.pos)
-    print(f"{name}: alpha_eff={args.alpha / (1 + LAM_AMB):.4g} T={T:.3e} bath lam mean {lam_bath_mean:.3e}  Edep_core late {late[:, 1].mean():.4e}  "
-          f"(t=0.25/0.5/1: {rec[len(rec) // 4, 1]:.3e} {rec[len(rec) // 2, 1]:.3e} {rec[-1, 1]:.3e})  "
-          f"lam core late {late[:, 2].mean():.3e} vs bath {late[:, 3].mean():.3e}  lam_max {rec[-1, 4]:.3e}  "
-          f"{time.time() - t0:.0f}s", flush=True)
+    name = (
+        f"{args.source}_{args.ic}_a{args.alpha:g}_"
+        + (f"T{T:g}" if args.source == "potential" else f"lb{lam_b:g}")
+        + (f"_amb{LAM_AMB:g}" if LAM_AMB else "")
+        + args.tag
+        + (f"_s{args.seed}" if args.seed_tag else "")
+    )
+    np.savez(
+        out / f"rec_{name}.npz",
+        rec=rec,
+        cols="t Edep_core/E0 lam_core lam_bath_core lam_max Etot Ecore Ecore_bath Etot_bath sigma_core",
+        T=T,
+        lam_bath_mean=lam_bath_mean,
+        E0=E0,
+        Ecore0=e_cell(lat.nb, candidate(lat), 0 * lat.phi)[core].sum(),
+    )
+    np.savez(
+        bk / f"end_{name}.npz",
+        u=lat.u,
+        phi=lat.phi,
+        lam=lat.lam,
+        bath_u=bc.bath.u,
+        bath_phi=bc.bath.phi,
+        bath_lam=bc.bath.lam,
+        pos=lat.pos,
+    )
+    print(
+        f"{name}: alpha_eff={args.alpha / (1 + LAM_AMB):.4g} T={T:.3e} bath lam mean {lam_bath_mean:.3e}  Edep_core late {late[:, 1].mean():.4e}  "
+        f"(t=0.25/0.5/1: {rec[len(rec) // 4, 1]:.3e} {rec[len(rec) // 2, 1]:.3e} {rec[-1, 1]:.3e})  "
+        f"lam core late {late[:, 2].mean():.3e} vs bath {late[:, 3].mean():.3e}  lam_max {rec[-1, 4]:.3e}  "
+        f"{time.time() - t0:.0f}s",
+        flush=True,
+    )

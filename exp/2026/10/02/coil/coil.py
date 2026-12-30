@@ -33,7 +33,9 @@ from walk import A_REAL, J4, K_OF_H, K_OF_MINUS_H, DiracWalk, symbol_dirac, to_r
 here = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument("--m", type=float, default=0.5)
-p.add_argument("--xi", type=float, default=3.9, help="core width (sets g = c^2 / (2 m rho0 xi^2))")
+p.add_argument(
+    "--xi", type=float, default=3.9, help="core width (sets g = c^2 / (2 m rho0 xi^2))"
+)
 p.add_argument("--rho0", type=float, default=1.0)
 p.add_argument("--N", type=int, default=8)
 p.add_argument("--a", type=float, default=10.0, help="loop (minor) radius")
@@ -94,7 +96,10 @@ class GPWalk(DiracWalk):
     def _hop_bg(self, psi, ks, mats, ghost):
         out = np.zeros_like(psi)
         for k, A in zip(ks, mats):
-            out += np.where(self.valid[:, k][:, None], psi[self.nb[:, k]], ghost[None, :]) @ A.T
+            out += (
+                np.where(self.valid[:, k][:, None], psi[self.nb[:, k]], ghost[None, :])
+                @ A.T
+            )
         return out
 
     def step(self, n_steps=1):
@@ -121,9 +126,12 @@ psi0 = chi[:, None] * v[None, :]
 w.L, w.R = to_real(psi0[:, :2]), to_real(psi0[:, 2:])
 inner = r_all < w.r_inner
 assert args.r0 + args.a + 3 * xi < w.r_inner
-print(f"{name}: N_cells={lat.N} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f} omega0 {om0:.4f}; "
-      f"single-loop GP speed {v_ring:.4f} -> coil rotation {v_ring / args.r0:.5f} rad/tick ({2 * np.pi / args.N / (v_ring / args.r0):.0f} ticks "
-      f"per loop spacing); loop spacing on the centre circle {2 * np.pi * args.r0 / args.N:.1f} cells", flush=True)
+print(
+    f"{name}: N_cells={lat.N} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f} omega0 {om0:.4f}; "
+    f"single-loop GP speed {v_ring:.4f} -> coil rotation {v_ring / args.r0:.5f} rad/tick ({2 * np.pi / args.N / (v_ring / args.r0):.0f} ticks "
+    f"per loop spacing); loop spacing on the centre circle {2 * np.pi * args.r0 / args.N:.1f} cells",
+    flush=True,
+)
 tree = cKDTree(pos)
 snap_dir = Path("/bk/dst/2026/10/02/coil") / name
 snap_dir.mkdir(parents=True, exist_ok=True)
@@ -145,7 +153,9 @@ def loops_state():
         return None
     wgt = (args.rho0 - rho_)[core]
     thc = th_c[core]
-    off = np.angle(np.sum(wgt * np.exp(1j * args.N * thc))) / args.N  # coil phase (mod 2 pi / N)
+    off = (
+        np.angle(np.sum(wgt * np.exp(1j * args.N * thc))) / args.N
+    )  # coil phase (mod 2 pi / N)
     a_ = amp()
     out = []
     for j in range(args.N):
@@ -165,7 +175,9 @@ def loops_state():
         er = np.array([np.cos(thj), np.sin(thj), 0.0])
         et = np.array([-np.sin(thj), np.cos(thj), 0.0])
         Cpt = (args.r0 + a_j) * er
-        Q2 = Cpt[None, :] + 2 * xi * (np.cos(ps)[:, None] * er[None, :] + np.sin(ps)[:, None] * et[None, :])
+        Q2 = Cpt[None, :] + 2 * xi * (
+            np.cos(ps)[:, None] * er[None, :] + np.sin(ps)[:, None] * et[None, :]
+        )
         l2 = tree.query(Q2)[1]
         wind = np.sum(np.angle(a_[l2][np.r_[1:64, 0]] / a_[l2])) / (2 * np.pi)
         out.append((thj, a_j, wind, sel.sum()))
@@ -183,18 +195,34 @@ def plot(tag):
     G1, G2 = np.meshgrid(gg, gg)
     fig, ax = plt.subplots(1, 3, figsize=(19, 6))
     m_ = (np.abs(z) < 0.3) & (np.abs(x) < lim + 2) & (np.abs(y) < lim + 2)
-    for i, (val, lab, cmap) in enumerate([(rho_, "density (xy, z = 0)", "viridis"),
-                                          (np.angle(a_ / bgph), "pair angle rel. bg (xy)", "twilight")]):
-        V_ = griddata((x[m_], y[m_]), val[m_], (G1, G2), method="nearest" if i else "linear")
+    for i, (val, lab, cmap) in enumerate(
+        [
+            (rho_, "density (xy, z = 0)", "viridis"),
+            (np.angle(a_ / bgph), "pair angle rel. bg (xy)", "twilight"),
+        ]
+    ):
+        V_ = griddata(
+            (x[m_], y[m_]), val[m_], (G1, G2), method="nearest" if i else "linear"
+        )
         im = ax[i].imshow(V_, origin="lower", extent=(-lim, lim, -lim, lim), cmap=cmap)
         ax[i].set_title(lab)
         fig.colorbar(im, ax=ax[i], shrink=0.8)
     lim2 = args.a + 4 * xi
-    m2 = (np.abs(y) < 0.3) & (x > 0) & (np.abs(x - args.r0) < lim2 + 2) & (np.abs(z) < lim2 + 2)
+    m2 = (
+        (np.abs(y) < 0.3)
+        & (x > 0)
+        & (np.abs(x - args.r0) < lim2 + 2)
+        & (np.abs(z) < lim2 + 2)
+    )
     g2 = np.linspace(-lim2, lim2, 201)
     H1, H2 = np.meshgrid(args.r0 + g2, g2)
     V_ = griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear")
-    im = ax[2].imshow(V_, origin="lower", extent=(args.r0 - lim2, args.r0 + lim2, -lim2, lim2), cmap="viridis")
+    im = ax[2].imshow(
+        V_,
+        origin="lower",
+        extent=(args.r0 - lim2, args.r0 + lim2, -lim2, lim2),
+        cmap="viridis",
+    )
     ax[2].set_title("density, meridional plane y = 0 (x > 0)")
     fig.colorbar(im, ax=ax[2], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}")
@@ -214,8 +242,11 @@ for t in range(args.T + 1):
             L_, off, ncore = st
             rec.append(np.concatenate([[t, off, ncore], L_[:, 0], L_[:, 1], L_[:, 2]]))
             if t % plot_every == 0:
-                print(f"  t {t}: core cells {ncore}, coil phase {off:+.4f}, minor radii {np.round(L_[:, 1], 1).tolist()}, "
-                      f"windings {np.round(L_[:, 2], 2).tolist()}", flush=True)
+                print(
+                    f"  t {t}: core cells {ncore}, coil phase {off:+.4f}, minor radii {np.round(L_[:, 1], 1).tolist()}, "
+                    f"windings {np.round(L_[:, 2], 2).tolist()}",
+                    flush=True,
+                )
         if t % plot_every == 0:
             np.savez(snap_dir / f"state_t{t:05d}.npz", t=t, L=w.L, R=w.R)
         if t and t % plot_every == 0:
@@ -225,6 +256,11 @@ for t in range(args.T + 1):
 rec = np.array(rec)
 off_u = np.unwrap(rec[:, 1] * args.N) / args.N
 rate = np.polyfit(rec[:, 0], off_u, 1)[0] if len(rec) > 2 else np.nan
-print(f"  {args.T} ticks in {time.time() - t0:.0f}s; coil rotation {rate:+.5f} rad/tick (single-loop GP / r0: "
-      f"{v_ring / args.r0:.5f})", flush=True)
-np.savez(here / f"{name}_rec.npz", rec=rec, args=str(vars(args)), xi=xi, g=g, v_ring=v_ring)
+print(
+    f"  {args.T} ticks in {time.time() - t0:.0f}s; coil rotation {rate:+.5f} rad/tick (single-loop GP / r0: "
+    f"{v_ring / args.r0:.5f})",
+    flush=True,
+)
+np.savez(
+    here / f"{name}_rec.npz", rec=rec, args=str(vars(args)), xi=xi, g=g, v_ring=v_ring
+)

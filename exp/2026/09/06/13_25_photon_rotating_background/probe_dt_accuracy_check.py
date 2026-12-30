@@ -40,7 +40,13 @@ def run(dt_factor, label):
     t_build = time.time()
     print(f"[{label}] N={lat.N} build_time={time.time()-t_build:.1f}s", flush=True)
 
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH, envelope_wavelengths=ENVELOPE_WAVELENGTHS)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH,
+        envelope_wavelengths=ENVELOPE_WAVELENGTHS,
+    )
     wavelength, T = p["wavelength"], p["T"]
     offsets, _ = face_offsets(lat)
     a_axial = float(abs(offsets[13, AXIS]))
@@ -62,14 +68,19 @@ def run(dt_factor, label):
     for step in range(n_steps):
         lat.step(dt)
         if step % 1000 == 0:
-            print(f"[{label}] step={step}/{n_steps} wall={time.time()-t_run:.1f}s", flush=True)
+            print(
+                f"[{label}] step={step}/{n_steps} wall={time.time()-t_run:.1f}s",
+                flush=True,
+            )
     print(f"[{label}] stepping done, wall={time.time()-t_run:.1f}s", flush=True)
 
     u_T, phi_T = lat.u.copy(), lat.phi.copy()
 
     z_all = lat.pos[:, AXIS]
     r_perp = np.linalg.norm(np.delete(lat.pos, AXIS, axis=1), axis=1)
-    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (np.abs(z_all + wavelength) < 0.5 * HALF_LEN)
+    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (
+        np.abs(z_all + wavelength) < 0.5 * HALF_LEN
+    )
     core = (r_perp < 0.5 * R) & axial_ok
 
     tree = cKDTree(lat.pos)

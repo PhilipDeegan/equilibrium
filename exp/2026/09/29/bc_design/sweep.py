@@ -72,7 +72,10 @@ def pulse(lat):
 
 
 ref = RateSponge(Ri + c * t_win[1] / 2 + 2.0)
-print(f"c={c:.3f} window t={t_win[0]:.2f}..{t_win[1]:.2f}; reference mean/max {pulse(ref)}", flush=True)
+print(
+    f"c={c:.3f} window t={t_win[0]:.2f}..{t_win[1]:.2f}; reference mean/max {pulse(ref)}",
+    flush=True,
+)
 
 rows = []
 for w, power, k in itertools.product((2.4, 4.8, 9.6), (2, 3), (1.0, 3.0, 10.0, 30.0)):
@@ -80,7 +83,10 @@ for w, power, k in itertools.product((2.4, 4.8, 9.6), (2, 3), (1.0, 3.0, 10.0, 3
     lat = RateSponge(Ri + w, w, gmax, power)
     mean, mx = pulse(lat)
     rows.append((w, power, k, gmax, mean, mx))
-    print(f"w={w:4.1f} p={power} gmax={k:4.0f} c/w={gmax:7.3f}  refl mean {mean:.3e} max {mx:.3e}", flush=True)
+    print(
+        f"w={w:4.1f} p={power} gmax={k:4.0f} c/w={gmax:7.3f}  refl mean {mean:.3e} max {mx:.3e}",
+        flush=True,
+    )
 np.save(out / "sweep_rows.npy", np.array(rows))
 
 # production sponge for comparison at the same geometry (per call, per cell row)
@@ -91,7 +97,10 @@ for w in (2.4, 4.8, 9.6):
     lat = DampedLattice(radius_cells=R, sponge_fraction=w / R, damp_max=0.02)
     lat.r = np.linalg.norm(lat.pos, axis=1)
     mean, mx = pulse(lat)
-    print(f"production DampedLattice w={w} damp 0.02: refl mean {mean:.3e} max {mx:.3e}", flush=True)
+    print(
+        f"production DampedLattice w={w} damp 0.02: refl mean {mean:.3e} max {mx:.3e}",
+        flush=True,
+    )
 
 
 # ---------------- static
@@ -115,10 +124,16 @@ def static(lat, label):
     a = float(np.sum(X * lat.u[m]) / np.sum(X * X))
     resid = float(np.sqrt(np.mean((lat.u[m] - a * X) ** 2)) / np.abs(lat.u[m]).max())
     slope = float(np.polyfit(np.log(lat.r[m]), np.log(np.abs(lat.u[m]) + 1e-300), 1)[0])
-    print(f"static {label}: late change {late:.2e}  fit a(1/r-1/b): a={a:.4f} rel rms resid {resid:.2e}  log slope {slope:.3f}", flush=True)
+    print(
+        f"static {label}: late change {late:.2e}  fit a(1/r-1/b): a={a:.4f} rel rms resid {resid:.2e}  log slope {slope:.3f}",
+        flush=True,
+    )
     return lat
 
 
 static(RateSponge(Ri + 4.8), "Dirichlet shell only")
 best = min(rows, key=lambda r: r[4])
-static(RateSponge(Ri + best[0], best[0], best[3], best[1]), f"Dirichlet + best sponge w={best[0]} p={best[1]} k={best[2]}")
+static(
+    RateSponge(Ri + best[0], best[0], best[3], best[1]),
+    f"Dirichlet + best sponge w={best[0]} p={best[1]} k={best[2]}",
+)

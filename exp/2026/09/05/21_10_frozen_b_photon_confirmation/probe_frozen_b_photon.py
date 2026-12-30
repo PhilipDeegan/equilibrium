@@ -80,10 +80,7 @@ def _a_phi(rho, z, a):
     k2 = np.clip(_k2(safe_rho, z, a), 0.0, 1.0 - 1e-12)
     K, E = ellipk(k2), ellipe(k2)
     val = (
-        (1.0 / np.pi)
-        * np.sqrt(a / safe_rho)
-        / np.sqrt(k2)
-        * ((1.0 - k2 / 2.0) * K - E)
+        (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
     )
     return np.where(rho > 1e-6, val, 0.0)
 
@@ -233,7 +230,9 @@ def main():
     b_trace = np.array(b_trace)
     t_trace = np.array(t_trace)
 
-    print(f"\nmax |B_loop(t) - B_loop(0)| over the whole run: {max_dev:.3e}", flush=True)
+    print(
+        f"\nmax |B_loop(t) - B_loop(0)| over the whole run: {max_dev:.3e}", flush=True
+    )
     print(f"B_loop(0)  = {B_loop_initial}", flush=True)
     print(f"B_loop(end)= {b_trace[-1]}", flush=True)
     print(

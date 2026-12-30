@@ -88,8 +88,11 @@ def main():
     dt = _compute_dt_l0(cl, D1=1.0)
     ts = _lat.TimeStepper.by_level(dt)
     evolver = _lat.AdaptiveLatticeEvolver(alat)
-    print(f"arm={args.arm} bc={args.bc} N={N} dt={dt:.5f} steps={args.steps} t_end={args.steps*dt:.1f}"
-          f" held={held.sum()} build={time.time()-t0:.1f}s", flush=True)
+    print(
+        f"arm={args.arm} bc={args.bc} N={N} dt={dt:.5f} steps={args.steps} t_end={args.steps*dt:.1f}"
+        f" held={held.sum()} build={time.time()-t0:.1f}s",
+        flush=True,
+    )
 
     # precompute shell-crossing face lists
     shells = {}
@@ -100,7 +103,9 @@ def main():
             m = (r < R_s) & (j >= 0)
             m[m] &= r[j[m]] >= R_s
             i_idx = np.nonzero(m)[0]
-            ii.append(i_idx); jj.append(j[i_idx]); ww.append(np.full(len(i_idx), W_FACE[k]))
+            ii.append(i_idx)
+            jj.append(j[i_idx])
+            ww.append(np.full(len(i_idx), W_FACE[k]))
         shells[R_s] = (np.concatenate(ii), np.concatenate(jj), np.concatenate(ww))
     r_bins = [0, 5, 10, 15, 20, 25, 30, 35.1]
     bin_idx = np.digitize(r, r_bins) - 1
@@ -118,18 +123,28 @@ def main():
         u_prof = [float(u[bin_idx == b].mean()) for b in range(len(r_bins) - 1)]
         ep15 = float(ep[r < 15].sum())
         rec.append([step_i, step_i * dt, E, E_in, float(ep.sum()), ep15, *Q, *u_prof])
-        print(f"  step {step_i:5d} t={step_i*dt:6.2f} E={E:.5e} E_in(r<30)={E_in:.5e}"
-              f" E_phi={ep.sum():.4e} E_phi(r<15)={ep15:.4e}  Q[" + " ".join(f"{q:+.3e}" for q in Q) + "]"
-              f"  u(r)[" + " ".join(f"{x:+.3e}" for x in u_prof) + "]"
-              f"  wall={time.time()-t0:.0f}s", flush=True)
+        print(
+            f"  step {step_i:5d} t={step_i*dt:6.2f} E={E:.5e} E_in(r<30)={E_in:.5e}"
+            f" E_phi={ep.sum():.4e} E_phi(r<15)={ep15:.4e}  Q["
+            + " ".join(f"{q:+.3e}" for q in Q)
+            + "]"
+            f"  u(r)[" + " ".join(f"{x:+.3e}" for x in u_prof) + "]"
+            f"  wall={time.time()-t0:.0f}s",
+            flush=True,
+        )
 
     log(0)
     for step_i in range(1, args.steps + 1):
         evolver.step(ts)
         if step_i % args.report == 0:
             log(step_i)
-            np.savez(os.path.join(_HERE, f"t1_{args.arm}_{args.bc}.npz"), rec=np.array(rec),
-                     r_shells=np.array(R_SHELLS), r_bins=np.array(r_bins), dt=dt)
+            np.savez(
+                os.path.join(_HERE, f"t1_{args.arm}_{args.bc}.npz"),
+                rec=np.array(rec),
+                r_shells=np.array(R_SHELLS),
+                r_bins=np.array(r_bins),
+                dt=dt,
+            )
     print(f"done {time.time()-t0:.0f}s", flush=True)
 
 

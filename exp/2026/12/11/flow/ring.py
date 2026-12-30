@@ -13,14 +13,18 @@ def seed(o, R, a, amp, twist):
     Cc = o.C.tocsr()
     mid = (o.pos[o.ev] + o.d / 2) % n
     for k in range(Cc.shape[0]):
-        m = mid[Cc.indices[Cc.indptr[k]:Cc.indptr[k + 1]]]
+        m = mid[Cc.indices[Cc.indptr[k] : Cc.indptr[k + 1]]]
         pc[k] = (m[0] + ((m - m[0] + n / 2) % n - n / 2)).mean(0)
+
     def field(x):
         r = x - c
         rho = np.hypot(r[:, 0], r[:, 1])
-        phi_hat = np.stack([-r[:, 1], r[:, 0], 0 * rho], 1) / np.maximum(rho, 1e-9)[:, None]
+        phi_hat = (
+            np.stack([-r[:, 1], r[:, 0], 0 * rho], 1) / np.maximum(rho, 1e-9)[:, None]
+        )
         d2 = (rho - R) ** 2 + r[:, 2] ** 2
         return phi_hat, np.exp(-d2 / (2 * a**2))
+
     ph, g = field(pc)
     A = o.CT @ (amp * g * np.einsum("ij,ij->i", ph, o.a))
     if twist:
@@ -38,7 +42,7 @@ def diag(o, A, Pi, r, c):
     rho = np.hypot(x[:, 0], x[:, 1])
     Rm = (s * rho).sum() / tot
     zm = (s * x[:, 2]).sum() / tot
-    near = (np.hypot(rho - Rm, x[:, 2] - zm) < 3)
+    near = np.hypot(rho - Rm, x[:, 2] - zm) < 3
     return Rm, zm, s[near].sum() / tot, (u * w).sum()
 
 
@@ -58,9 +62,12 @@ def main():
     t0 = time.time()
     o = Ops(a.n)
     c = a.n / 2
-    print(f"ring test: n {a.n}, flow circling a ring core (R {a.R}, core {a.a}; rotation along the ring), twist = flow along the ring "
-          f"x amp (rotation gains a component around the core, linked); released at rest; adv gamma {a.gamma} cap {a.cap}. Every 5: "
-          f"R / z of the rotation^2 centroid, kept = rotation^2 within 3 of it, helicity = sum u.w", flush=True)
+    print(
+        f"ring test: n {a.n}, flow circling a ring core (R {a.R}, core {a.a}; rotation along the ring), twist = flow along the ring "
+        f"x amp (rotation gains a component around the core, linked); released at rest; adv gamma {a.gamma} cap {a.cap}. Every 5: "
+        f"R / z of the rotation^2 centroid, kept = rotation^2 within 3 of it, helicity = sum u.w",
+        flush=True,
+    )
     for kind in a.kinds:
         rule = Rule(o, kind, a.gamma, a.cap)
         for amp in a.amps:
@@ -74,8 +81,11 @@ def main():
                         Rm, zm, kept, hel = diag(o, A, Pi, rule, c)
                         rows.append(f"{Rm:4.1f}/{zm:+4.1f}/{kept:.2f}/{hel:+.2e}")
                     A, Pi = rule.step(A, Pi, a.dt)
-                print(f"  {kind:3s} amp {amp:4.1f} twist {tw:3.1f}: R/z/kept/helicity: {' '.join(rows)} | energy change "
-                      f"{(rule.energy(A, Pi) - H0) / H0:+.1e} | {time.time() - t0:.0f}s", flush=True)
+                print(
+                    f"  {kind:3s} amp {amp:4.1f} twist {tw:3.1f}: R/z/kept/helicity: {' '.join(rows)} | energy change "
+                    f"{(rule.energy(A, Pi) - H0) / H0:+.1e} | {time.time() - t0:.0f}s",
+                    flush=True,
+                )
 
 
 if __name__ == "__main__":

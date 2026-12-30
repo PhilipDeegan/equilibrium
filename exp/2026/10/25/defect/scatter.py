@@ -25,7 +25,10 @@ n = (nt, nt, nz)
 z0, zd = nz // 2 - 40, nz // 2 + 8
 c = (nt // 2, nt // 2, zd)
 z = np.arange(float(nz))
-print(f"box {nt}x{nt}x{nz} ({2 * nt * nt * nz} cells) packet z0 {z0} defect z {zd} dt {args.dt}", flush=True)
+print(
+    f"box {nt}x{nt}x{nz} ({2 * nt * nt * nz} cells) packet z0 {z0} defect z {zd} dt {args.dt}",
+    flush=True,
+)
 
 for k in args.k:
     w = max(6.0, 3.0 / k)
@@ -51,11 +54,17 @@ for k in args.k:
         for b in boxes.values():
             b.step(args.dt)
         if i == 20:
-            print(f"  k {k}: {nst} steps, ETA {(time.time() - t0) / 21 * nst / 60:.1f} min", flush=True)
+            print(
+                f"  k {k}: {nst} steps, ETA {(time.time() - t0) / 21 * nst / 60:.1f} min",
+                flush=True,
+            )
     I = 0.5 * E0 / (nt * nt)
     for name, b in boxes.items():
         if name == "clean":
             continue
         S = int(name.split("S")[1])
         dE = diff_energy(b, boxes["clean"])
-        print(f"RESULT k {k:5.2f} w {w:4.1f} {name:10s} sigma_s {dE / I:.4e}  sigma_s * S^2 {dE / I * S * S:.4e}", flush=True)
+        print(
+            f"RESULT k {k:5.2f} w {w:4.1f} {name:10s} sigma_s {dE / I:.4e}  sigma_s * S^2 {dE / I * S * S:.4e}",
+            flush=True,
+        )

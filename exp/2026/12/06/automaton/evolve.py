@@ -64,7 +64,9 @@ def evaluate(table, n=20, rho=0.04, burn=150, win=8, nwin=6, seed=0):
                 break
             d = (com - pos + n / 2) % n - n / 2
             dist = np.linalg.norm(d, axis=1)
-            cand = np.flatnonzero((dist <= win + 1.5) & (np.abs(size - sz) <= 0.3 * sz + 2))
+            cand = np.flatnonzero(
+                (dist <= win + 1.5) & (np.abs(size - sz) <= 0.3 * sz + 2)
+            )
             if len(cand) != 1:
                 ok = False
                 break
@@ -82,8 +84,13 @@ def evaluate(table, n=20, rho=0.04, burn=150, win=8, nwin=6, seed=0):
             movers += 1
             speeds.append(net / (win * nwin))
     score = movers + 0.1 * len(tracks)
-    return score, dict(activity=a, movers=movers, persistent=len(tracks), blobs=len(com0),
-                       speeds=[round(s, 3) for s in speeds[:6]])
+    return score, dict(
+        activity=a,
+        movers=movers,
+        persistent=len(tracks),
+        blobs=len(com0),
+        speeds=[round(s, 3) for s in speeds[:6]],
+    )
 
 
 def random_table(rng, p):
@@ -119,10 +126,15 @@ def main():
         scored.sort(key=lambda x: -x[0])
         top = scored[: max(4, args.pop // 5)]
         acts = [x[1]["activity"] for x in scored]
-        print(f"gen {g:2d}: best score {top[0][0]:.1f} {top[0][1]}; with movers "
-              f"{sum(1 for x in scored if x[1].get('movers', 0) > 0)}/{len(scored)}; "
-              f"activity median {np.median(acts):.3f}; {time.time() - t0:.0f}s", flush=True)
-        best_all += [(x[0], x[1], x[2].tolist()) for x in top if x[1].get("movers", 0) > 0]
+        print(
+            f"gen {g:2d}: best score {top[0][0]:.1f} {top[0][1]}; with movers "
+            f"{sum(1 for x in scored if x[1].get('movers', 0) > 0)}/{len(scored)}; "
+            f"activity median {np.median(acts):.3f}; {time.time() - t0:.0f}s",
+            flush=True,
+        )
+        best_all += [
+            (x[0], x[1], x[2].tolist()) for x in top if x[1].get("movers", 0) > 0
+        ]
         pop = [x[2] for x in top]
         while len(pop) < args.pop:
             parent = top[rng.integers(len(top))][2]

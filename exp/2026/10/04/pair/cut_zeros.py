@@ -6,6 +6,7 @@ minima (minimum filter, window --win) below --rho_cut listed alongside. A ring c
 opposite sign, at x ~ +-r.
 usage: python3 -u cut_zeros.py <run dir name> [...]   (states from --snap_root/<name>); Cut is used in-run by pair_box.py
 """
+
 import argparse
 from pathlib import Path
 
@@ -28,7 +29,12 @@ def winding(a):
     def d(u, v):
         return np.angle(np.exp(1j * (v - u)))
 
-    s = d(ph[:-1, :-1], ph[:-1, 1:]) + d(ph[:-1, 1:], ph[1:, 1:]) + d(ph[1:, 1:], ph[1:, :-1]) + d(ph[1:, :-1], ph[:-1, :-1])
+    s = (
+        d(ph[:-1, :-1], ph[:-1, 1:])
+        + d(ph[:-1, 1:], ph[1:, 1:])
+        + d(ph[1:, 1:], ph[1:, :-1])
+        + d(ph[1:, :-1], ph[:-1, :-1])
+    )
     return np.rint(np.nan_to_num(s) / (2 * np.pi)).astype(int)
 
 
@@ -49,11 +55,20 @@ class Cut:
         A = self.grid(a.real) + 1j * self.grid(a.imag)
         W = winding(A)
         iz, ix = np.nonzero(W)
-        return [(self.gg[ix[k]] + 0.5, self.gg[iz[k]] + 0.5, int(W[iz[k], ix[k]])) for k in range(len(ix))], A
+        return [
+            (self.gg[ix[k]] + 0.5, self.gg[iz[k]] + 0.5, int(W[iz[k], ix[k]]))
+            for k in range(len(ix))
+        ], A
 
 
 def fmt_zeros(zc):
-    return f"{len(zc)} [" + " ".join(f"({x_:+.0f},{z_:+.0f}){'+' if s_ > 0 else '-'}" for x_, z_, s_ in zc) + "]"
+    return (
+        f"{len(zc)} ["
+        + " ".join(
+            f"({x_:+.0f},{z_:+.0f}){'+' if s_ > 0 else '-'}" for x_, z_, s_ in zc
+        )
+        + "]"
+    )
 
 
 def main():
@@ -83,15 +98,40 @@ def main():
                 a = ps @ vc[c].conj()
                 zc, A = cut.zeros(a)
                 line.append(f"v{c} zeros {fmt_zeros(zc)}")
-                ax[i].imshow(np.abs(A) ** 2, origin="lower", extent=(-lim, lim, -lim, lim), cmap="viridis")
+                ax[i].imshow(
+                    np.abs(A) ** 2,
+                    origin="lower",
+                    extent=(-lim, lim, -lim, lim),
+                    cmap="viridis",
+                )
                 for x_, z_, s_ in zc:
-                    ax[i].plot(x_, z_, "o" if s_ > 0 else "x", color="r" if s_ > 0 else "w", ms=8, mfc="none", mew=2)
+                    ax[i].plot(
+                        x_,
+                        z_,
+                        "o" if s_ > 0 else "x",
+                        color="r" if s_ > 0 else "w",
+                        ms=8,
+                        mfc="none",
+                        mew=2,
+                    )
                 ax[i].set_title(f"|a{c}|^2, zeros (o +1, x -1): {len(zc)}")
             R = cut.grid((np.abs(ps) ** 2).sum(1))
             Rf = np.nan_to_num(R, nan=9.0)
-            iz, ix = np.nonzero((Rf == minimum_filter(Rf, size=args.win, mode="wrap")) & (Rf < args.rho_cut))
-            line.append(f"rho minima {len(ix)} [" + " ".join(f"({gg[ix[k]]:+.0f},{gg[iz[k]]:+.0f}) {R[iz[k], ix[k]]:.2f}" for k in range(len(ix))) + "]")
-            ax[2].imshow(R, origin="lower", extent=(-lim, lim, -lim, lim), cmap="viridis")
+            iz, ix = np.nonzero(
+                (Rf == minimum_filter(Rf, size=args.win, mode="wrap"))
+                & (Rf < args.rho_cut)
+            )
+            line.append(
+                f"rho minima {len(ix)} ["
+                + " ".join(
+                    f"({gg[ix[k]]:+.0f},{gg[iz[k]]:+.0f}) {R[iz[k], ix[k]]:.2f}"
+                    for k in range(len(ix))
+                )
+                + "]"
+            )
+            ax[2].imshow(
+                R, origin="lower", extent=(-lim, lim, -lim, lim), cmap="viridis"
+            )
             ax[2].plot(gg[ix], gg[iz], "+", color="r", ms=10, mew=2)
             ax[2].set_title(f"rho, minima < {args.rho_cut}: {len(ix)}")
             fig.suptitle(f"{name}  t = {t}  (y = 0 cut)")

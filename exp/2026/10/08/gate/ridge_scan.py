@@ -1,4 +1,5 @@
 """10-08 gate: the trigger quantity (pass count, lowest inter-pass ridge per toroidal angle) on saved coil states."""
+
 import sys
 from pathlib import Path
 
@@ -16,7 +17,9 @@ for sp in map(Path, sys.argv[1:]):
     side = P / np.sqrt(3)
     pos = np.load(sp.parent / "pos.npy")
     ck = np.load(sp)
-    rho = np.sum(np.abs(np.concatenate([to_complex(ck["L"]), to_complex(ck["R"])], 1))**2, 1)
+    rho = np.sum(
+        np.abs(np.concatenate([to_complex(ck["L"]), to_complex(ck["R"])], 1)) ** 2, 1
+    )
     rcz = np.hypot(pos[:, 0], pos[:, 1])
     cc = (rho < 0.25) & (rcz > 15)
     wt = (1 - rho)[cc]
@@ -30,6 +33,9 @@ for sp in map(Path, sys.argv[1:]):
     for rr in (rad, 0.8 * rad, 1.2 * rad):
         s = scan(tree, rho, rc, zc, rr)
         n = s[:, 1].astype(int)
-        print(f"{nm[:40]} t {int(ck['t'])}: rc {rc:.1f} rad(mean) {rad:.2f} circle {rr:.2f}: passes per angle "
-              f"{np.bincount(n).tolist()}; ridge min {np.nanmin(s[:, 2]):.3f} median {np.nanmedian(s[:, 2]):.3f} "
-              f"max {np.nanmax(s[:, 2]):.3f}", flush=True)
+        print(
+            f"{nm[:40]} t {int(ck['t'])}: rc {rc:.1f} rad(mean) {rad:.2f} circle {rr:.2f}: passes per angle "
+            f"{np.bincount(n).tolist()}; ridge min {np.nanmin(s[:, 2]):.3f} median {np.nanmedian(s[:, 2]):.3f} "
+            f"max {np.nanmax(s[:, 2]):.3f}",
+            flush=True,
+        )

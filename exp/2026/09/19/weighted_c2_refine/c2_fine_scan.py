@@ -45,7 +45,21 @@ LOG_EVERY_LONG = 100
 
 W = np.array([W_HEX] * 8 + [W_SQ] * 6, dtype=np.float64)
 N_FAMILIES = 12
-C2_VALUES = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.10, 1.20]
+C2_VALUES = [
+    0.50,
+    0.55,
+    0.60,
+    0.65,
+    0.70,
+    0.75,
+    0.80,
+    0.85,
+    0.90,
+    0.95,
+    1.00,
+    1.10,
+    1.20,
+]
 
 
 def circ_D_weighted(phi, triples, N):
@@ -90,7 +104,11 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb, n_steps, log_every
         vals_dense = circ_D_weighted(lat.phi, triples, lat.N)
         psi_new = psi_dense - dt * vals_dense
         extra = scatter_DT_weighted(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * c2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * c2 * extra,
+            psi_new,
+        )
 
         if step % log_every == 0 or step == n_steps - 1:
             B = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
@@ -98,12 +116,20 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb, n_steps, log_every
             Bmag2 = np.sum(B[valid_rows] ** 2, axis=1)
             pos_v = lat.pos[valid_rows]
             Bsum = float(np.sum(Bmag2))
-            B_centroid_z = float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum) if Bsum > 0 else float("nan")
+            B_centroid_z = (
+                float(np.sum(Bmag2 * pos_v[:, AXIS]) / Bsum)
+                if Bsum > 0
+                else float("nan")
+            )
             B_rms = float(np.sqrt(np.mean(Bmag2))) if Bmag2.size else float("nan")
 
             e = lat.u**2 + 0.5 * np.sum(lat.phi**2, axis=1)
             e_tot = float(np.sum(e))
-            u_centroid_z = float(np.sum(e * lat.pos[:, AXIS]) / e_tot) if e_tot > 0 else float("nan")
+            u_centroid_z = (
+                float(np.sum(e * lat.pos[:, AXIS]) / e_tot)
+                if e_tot > 0
+                else float("nan")
+            )
 
             t_phys = (step + 1) * dt
             gap = B_centroid_z - u_centroid_z
@@ -118,19 +144,39 @@ def run(c2, label, lat_template, triples, dt, valid, safe_nb, n_steps, log_every
 
 def main():
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     v_phase = p["wavelength"] / p["T"]
     dt = lat.stable_dt()
     valid = lat.nb >= 0
     safe_nb = np.where(valid, lat.nb, 0)
     triples = triangle_triples(lat.nb)
-    print(f"base (u,phi) wave: wavelength={p['wavelength']:.3f} v_phase={v_phase:.4f} dt={dt:.6f}", flush=True)
+    print(
+        f"base (u,phi) wave: wavelength={p['wavelength']:.3f} v_phase={v_phase:.4f} dt={dt:.6f}",
+        flush=True,
+    )
 
     print(f"\n=== stage 1: fine c2 sweep, {N_STEPS_SWEEP} steps each ===", flush=True)
     sweep_results = {}
     for c2 in C2_VALUES:
         t0 = time.time()
-        trace, blew_up = run(c2, f"c2={c2:g}", lat, triples, dt, valid, safe_nb, N_STEPS_SWEEP, LOG_EVERY_SWEEP)
+        trace, blew_up = run(
+            c2,
+            f"c2={c2:g}",
+            lat,
+            triples,
+            dt,
+            valid,
+            safe_nb,
+            N_STEPS_SWEEP,
+            LOG_EVERY_SWEEP,
+        )
         np.save(f"exp/2026/09/19/weighted_c2_refine/trace_c2_{c2:g}.npy", trace)
         full_slope = float("nan")
         gap_final = float("nan")
@@ -146,17 +192,37 @@ def main():
         )
 
     best_c2 = min(
-        (c2 for c2, (slope, _, blew_up) in sweep_results.items() if not blew_up and np.isfinite(slope)),
+        (
+            c2
+            for c2, (slope, _, blew_up) in sweep_results.items()
+            if not blew_up and np.isfinite(slope)
+        ),
         key=lambda c2: abs(sweep_results[c2][0]),
     )
-    print(f"\n--> best c2 by |full_slope|: {best_c2:.3f} (full_slope={sweep_results[best_c2][0]:+.4f})", flush=True)
+    print(
+        f"\n--> best c2 by |full_slope|: {best_c2:.3f} (full_slope={sweep_results[best_c2][0]:+.4f})",
+        flush=True,
+    )
 
-    print(f"\n=== stage 2: long-horizon (5000-step) run at c2={best_c2:.3f} ===", flush=True)
+    print(
+        f"\n=== stage 2: long-horizon (5000-step) run at c2={best_c2:.3f} ===",
+        flush=True,
+    )
     t0 = time.time()
     trace_long, blew_up_long = run(
-        best_c2, f"long c2={best_c2:g}", lat, triples, dt, valid, safe_nb, N_STEPS_LONG, LOG_EVERY_LONG
+        best_c2,
+        f"long c2={best_c2:g}",
+        lat,
+        triples,
+        dt,
+        valid,
+        safe_nb,
+        N_STEPS_LONG,
+        LOG_EVERY_LONG,
     )
-    np.save(f"exp/2026/09/19/weighted_c2_refine/trace_long_c2_{best_c2:g}.npy", trace_long)
+    np.save(
+        f"exp/2026/09/19/weighted_c2_refine/trace_long_c2_{best_c2:g}.npy", trace_long
+    )
     t, gap = trace_long[:, 0], trace_long[:, 4]
     n = len(t)
     q = n // 4

@@ -13,6 +13,7 @@ pieces (periodic): size, centroid z, mean radius about the z axis; total-density
 phase-winding zeros in the y = 0 cut (cut_zeros.Cut, topological).
 --ring r,z,q,comp (comp: full, 1, 2), repeatable.
 """
+
 import argparse
 import time
 from pathlib import Path
@@ -27,15 +28,30 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from cut_zeros import Cut, fmt_zeros
-from equilibrium.substrate.walk import CppWalk, cpp_box, healing_g, solid_angle, symbol_dirac, to_complex, to_real
+from equilibrium.substrate.walk import (
+    CppWalk,
+    cpp_box,
+    healing_g,
+    solid_angle,
+    symbol_dirac,
+    to_complex,
+    to_real,
+)
 
 here = Path(__file__).parent
 p = argparse.ArgumentParser()
 p.add_argument("--m", type=float, default=0.8)
 p.add_argument("--xi", type=float, default=3.9)
 p.add_argument("--P", type=int, default=300)
-p.add_argument("--mix", type=float, default=45.0, help="background angle b (deg): cos b v1 + sin b v2")
-p.add_argument("--ring", action="append", required=True, help="r,z,q,comp  (comp full / 1 / 2)")
+p.add_argument(
+    "--mix",
+    type=float,
+    default=45.0,
+    help="background angle b (deg): cos b v1 + sin b v2",
+)
+p.add_argument(
+    "--ring", action="append", required=True, help="r,z,q,comp  (comp full / 1 / 2)"
+)
 p.add_argument("--T", type=int, default=8000)
 p.add_argument("--every", type=int, default=250)
 p.add_argument("--n_plot", type=int, default=8)
@@ -53,7 +69,11 @@ xi, rho0, a0 = args.xi, 1.0, 1.0
 g = healing_g(args.m, xi, rho0, walk=True)
 b = np.radians(args.mix)
 wc = {1: np.cos(b), 2: np.sin(b)}
-name = "pair_" + "_".join(f"r{r:g}z{z:g}q{q}c{c}" for r, z, q, c in rings) + f"_mix{args.mix:g}_P{args.P}_xi{xi:g}{args.tag}"
+name = (
+    "pair_"
+    + "_".join(f"r{r:g}z{z:g}q{q}c{c}" for r, z, q, c in rings)
+    + f"_mix{args.mix:g}_P{args.P}_xi{xi:g}{args.tag}"
+)
 run_dir = here / name
 run_dir.mkdir(parents=True, exist_ok=True)
 snap_dir = Path(args.snap_root) / name
@@ -70,7 +90,12 @@ side = args.P / np.sqrt(3)
 x, y, z = pos.T
 rho_c = np.hypot(x, y)
 w = CppWalk(alat, 0, m=args.m, g=g, rho0=rho0, parity=True)
-shifts = np.array([[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], float) * side
+shifts = (
+    np.array(
+        [[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)], float
+    )
+    * side
+)
 
 
 def circle(r, z0, n=512):
@@ -79,7 +104,10 @@ def circle(r, z0, n=512):
 
 
 def phase(X, rs):
-    return sum(0.5 * q * solid_angle(circle(r, z0), X, shifts=shifts, n_threads=args.threads) for r, z0, q, _ in rs)
+    return sum(
+        0.5 * q * solid_angle(circle(r, z0), X, shifts=shifts, n_threads=args.threads)
+        for r, z0, q, _ in rs
+    )
 
 
 psi = np.zeros((len(pos), 4), complex)
@@ -94,7 +122,9 @@ for c in (1, 2):
             smp[:, ax] = -side / 2
             hi = smp.copy()
             hi[:, ax] += side
-            jumps.append(np.angle(np.mean(np.exp(1j * (phase(hi, rs) - phase(smp, rs))))))
+            jumps.append(
+                np.angle(np.mean(np.exp(1j * (phase(hi, rs) - phase(smp, rs)))))
+            )
         ph = phase(pos, rs) - sum(jumps[a] * pos[:, a] / side for a in range(3))
         env = np.ones(len(pos))
         for r, z0, q, _ in rs:
@@ -102,11 +132,16 @@ for c in (1, 2):
             d = np.hypot(rho_c - r, dz)
             env *= (d / np.sqrt(d**2 + xi**2)) ** abs(q)
         amp = amp * env * np.exp(1j * ph)
-        print(f"  component {c}: rings {rs}, face jumps {np.round(jumps, 4)}", flush=True)
+        print(
+            f"  component {c}: rings {rs}, face jumps {np.round(jumps, 4)}", flush=True
+        )
     psi += amp[:, None] * vc[c][None, :]
 w.set_state(to_real(psi[:, :2]), to_real(psi[:, 2:]), t=0)
 del psi
-print(f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi}; side {side:.1f}", flush=True)
+print(
+    f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi}; side {side:.1f}",
+    flush=True,
+)
 
 box = np.mod(pos + side / 2, side)
 cut = Cut(pos)
@@ -118,14 +153,28 @@ def pieces(mask):
         return []
     Q = box[idx]
     pr = cKDTree(Q, boxsize=side).query_pairs(1.05, output_type="ndarray")
-    _, lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(Q),) * 2), directed=False)
+    _, lab = connected_components(
+        coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(len(Q),) * 2),
+        directed=False,
+    )
     out = []
     for k in np.argsort(-np.bincount(lab)):
         sel = idx[lab == k]
         if len(sel) < 50:
             break
-        zz = (np.angle(np.mean(np.exp(1j * box[sel, 2] / side * 2 * np.pi))) / (2 * np.pi) * side) % side - side / 2
-        out.append((len(sel), zz, rho_c[sel].mean(), np.abs(((z[sel] - zz) + side / 2) % side - side / 2).std()))
+        zz = (
+            np.angle(np.mean(np.exp(1j * box[sel, 2] / side * 2 * np.pi)))
+            / (2 * np.pi)
+            * side
+        ) % side - side / 2
+        out.append(
+            (
+                len(sel),
+                zz,
+                rho_c[sel].mean(),
+                np.abs(((z[sel] - zz) + side / 2) % side - side / 2).std(),
+            )
+        )
     return out
 
 
@@ -133,11 +182,18 @@ def comps():
     L, R = w.state()
     ps = np.concatenate([to_complex(L), to_complex(R)], 1)
     zc = {c: cut.zeros(ps[cut.m] @ vc[c].conj())[0] for c in (1, 2)}
-    return {c: np.abs(ps @ vc[c].conj()) ** 2 for c in (1, 2)}, (np.abs(ps) ** 2).sum(1), zc
+    return (
+        {c: np.abs(ps @ vc[c].conj()) ** 2 for c in (1, 2)},
+        (np.abs(ps) ** 2).sum(1),
+        zc,
+    )
 
 
 def fmt(pc):
-    return " | ".join(f"{n} cells z {zz:+.1f} r {rr:.1f}" for n, zz, rr, _ in pc[:4]) or "none"
+    return (
+        " | ".join(f"{n} cells z {zz:+.1f} r {rr:.1f}" for n, zz, rr, _ in pc[:4])
+        or "none"
+    )
 
 
 def plot(tag, a2, rho):
@@ -148,9 +204,15 @@ def plot(tag, a2, rho):
     G1, G2 = np.meshgrid(gg, gg)
     m_ = np.abs(y) < 0.6
     fig, ax = plt.subplots(1, 3, figsize=(18, 6))
-    for i, (f_, ttl) in enumerate(((a2[1], "|a1|^2"), (a2[2], "|a2|^2"), (rho, "rho total"))):
-        im = ax[i].imshow(griddata((x[m_], z[m_]), f_[m_], (G1, G2), method="linear"), origin="lower",
-                          extent=(-lim, lim, -lim, lim), cmap="viridis")
+    for i, (f_, ttl) in enumerate(
+        ((a2[1], "|a1|^2"), (a2[2], "|a2|^2"), (rho, "rho total"))
+    ):
+        im = ax[i].imshow(
+            griddata((x[m_], z[m_]), f_[m_], (G1, G2), method="linear"),
+            origin="lower",
+            extent=(-lim, lim, -lim, lim),
+            cmap="viridis",
+        )
         ax[i].set_title(f"{ttl}, plane y ~ 0 (x, z)")
         fig.colorbar(im, ax=ax[i], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}")
@@ -167,9 +229,23 @@ for t in range(0, args.T + 1, args.every):
     p1 = pieces(a2[1] < 0.25 * wc[1] ** 2 * rho0) if wc[1] > 1e-6 else []
     p2 = pieces(a2[2] < 0.25 * wc[2] ** 2 * rho0) if wc[2] > 1e-6 else []
     pt = pieces(rho < 0.25 * rho0)
-    rec.append(dict(t=t, p1=p1, p2=p2, pt=pt, z1=zc[1], z2=zc[2], rho_min=float(rho.min()), bg_sd=float(rho[rho > 0.5].std())))
-    print(f"  t {t}: v1 cores [{fmt(p1)}]; v2 cores [{fmt(p2)}]; rho cores [{fmt(pt)}]; rho min {rho.min():.3f}, "
-          f"bg sd {rho[rho > 0.5].std():.3f}; cut zeros v1 {fmt_zeros(zc[1])} v2 {fmt_zeros(zc[2])}", flush=True)
+    rec.append(
+        dict(
+            t=t,
+            p1=p1,
+            p2=p2,
+            pt=pt,
+            z1=zc[1],
+            z2=zc[2],
+            rho_min=float(rho.min()),
+            bg_sd=float(rho[rho > 0.5].std()),
+        )
+    )
+    print(
+        f"  t {t}: v1 cores [{fmt(p1)}]; v2 cores [{fmt(p2)}]; rho cores [{fmt(pt)}]; rho min {rho.min():.3f}, "
+        f"bg sd {rho[rho > 0.5].std():.3f}; cut zeros v1 {fmt_zeros(zc[1])} v2 {fmt_zeros(zc[2])}",
+        flush=True,
+    )
     if t % plot_every < args.every:
         plot(f"t{t:05d}", a2, rho)
     if t % args.state_every < args.every:

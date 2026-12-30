@@ -38,7 +38,9 @@ class TestRotatingFrameReconstruction(unittest.TestCase):
 
         interior = valid.all(axis=1)
         self.assertGreater(interior.sum(), 50)
-        np.testing.assert_allclose(grad[interior], np.broadcast_to(a, grad[interior].shape), atol=1e-10)
+        np.testing.assert_allclose(
+            grad[interior], np.broadcast_to(a, grad[interior].shape), atol=1e-10
+        )
 
     def test_project_is_inverse_of_reconstruct_on_curl_free_phi(self):
         lat = SubstrateLattice.cylinder(R, HALF_LEN)
@@ -56,7 +58,9 @@ class TestRotatingFrameReconstruction(unittest.TestCase):
         phi_roundtrip = project_to_faces(vec, offsets)
 
         interior = valid.all(axis=1)
-        np.testing.assert_allclose(phi_roundtrip[interior], phi_lin[interior], atol=1e-8)
+        np.testing.assert_allclose(
+            phi_roundtrip[interior], phi_lin[interior], atol=1e-8
+        )
 
 
 if __name__ == "__main__":

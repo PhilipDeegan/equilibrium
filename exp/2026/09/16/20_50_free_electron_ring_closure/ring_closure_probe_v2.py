@@ -57,7 +57,9 @@ def build_ring_ic_companion(lat, offsets, w, n, r, width, omega, amplitude=1.0):
         theta_k = K_local * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_k_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k)
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
         phi[:, k] = amplitude * Phi_k_amp * env_mid * np.cos(n * theta_mid)
     lat.phi = phi
     return theta, env, rho
@@ -123,7 +125,9 @@ def run_one(n, r, width, R_domain, n_periods_target, report_every):
             omega_meas = 2 * np.pi * freqs[dom]
 
     H0, Hend = (energies[0], energies[-1]) if len(energies) else (0.0, 0.0)
-    spread0 = std_rhos[len(std_rhos) // 10] if len(std_rhos) > 10 else std_rhos[0]  # skip initial transient
+    spread0 = (
+        std_rhos[len(std_rhos) // 10] if len(std_rhos) > 10 else std_rhos[0]
+    )  # skip initial transient
     spread_end = std_rhos[-1]
     return {
         "n": n,
@@ -175,7 +179,9 @@ def main():
             print(f"{n:3d} {r:6.1f}  -- skipped (too close to domain edge)")
             continue
         res = run_one(n, r, width, R_domain, n_periods_target, report_every)
-        ratio = res["omega_meas"] / res["omega_pred"] if res["omega_pred"] else float("nan")
+        ratio = (
+            res["omega_meas"] / res["omega_pred"] if res["omega_pred"] else float("nan")
+        )
         print(
             f"{n:3d} {r:6.1f} {res['n_steps']:7d}"
             f" {res['omega_pred']:9.4f} {res['omega_meas']:9.4f} {ratio:7.3f}"

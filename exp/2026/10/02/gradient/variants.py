@@ -1,11 +1,15 @@
 """Exact linearised growth of departures from the k = 0 background for turn variants:
-  plain   : hop + mass, then turn by -g rho (current rule)
-  split   : turn by -g rho / 2, hop + mass, turn by -g rho / 2
-  avg     : turn by -g rho_bar, rho_bar = mean of rho over the 8 hex neighbours (after the hop)
-  avg_self: turn by -g (rho + sum_h rho(x+h)) / 9"""
+plain   : hop + mass, then turn by -g rho (current rule)
+split   : turn by -g rho / 2, hop + mass, turn by -g rho / 2
+avg     : turn by -g rho_bar, rho_bar = mean of rho over the 8 hex neighbours (after the hop)
+avg_self: turn by -g (rho + sum_h rho(x+h)) / 9"""
+
 import numpy as np, sys
-src = open("gradient.py").read(); src = src[: src.index("ax_ = np.linspace(-np.pi, np.pi, args.nq")]
-sys.argv = ["x"]; exec(src)
+
+src = open("gradient.py").read()
+src = src[: src.index("ax_ = np.linspace(-np.pi, np.pi, args.nq")]
+sys.argv = ["x"]
+exec(src)
 from scipy.optimize import minimize
 
 Y0, om = plane_state(np.zeros(3))
@@ -20,13 +24,24 @@ def M(q, gg, var):
         dB = rot8(-gg / 2) @ (I8 - gg * np.outer(J8 @ Z, Z))
         return rot8(om + gg) @ dB @ H @ dA
     Z0 = rot8(-om) @ Y0
-    s = {"plain": 1.0, "avg": np.mean([np.cos(q @ h) for h in hu]),
-         "avg_self": (1 + sum(np.cos(q @ h) for h in hu)) / 9}[var]
+    s = {
+        "plain": 1.0,
+        "avg": np.mean([np.cos(q @ h) for h in hu]),
+        "avg_self": (1 + sum(np.cos(q @ h) for h in hu)) / 9,
+    }[var]
     return rot8(om + gg) @ rot8(-gg) @ (I8 - 2 * gg * s * np.outer(J8 @ Z0, Z0)) @ H
 
 
-Q0 = [np.array(p) * sg for p in ([-3.79, -1.65, -1.65], [-1.65, -3.79, -1.65], [-1.65, -1.65, -3.79],
-                                   [-1.93, -3.96, 1.49]) for sg in (1, -1)]
+Q0 = [
+    np.array(p) * sg
+    for p in (
+        [-3.79, -1.65, -1.65],
+        [-1.65, -3.79, -1.65],
+        [-1.65, -1.65, -3.79],
+        [-1.93, -3.96, 1.49],
+    )
+    for sg in (1, -1)
+]
 
 
 def gmax(gg, var):
@@ -37,10 +52,21 @@ def gmax(gg, var):
     best = vals.max()
     Q = np.concatenate([Q[np.argsort(vals)[-6:]], Q0])
     for i in range(len(Q)):
-        r = minimize(lambda q: -f(q), Q[i], method="Nelder-Mead", options=dict(xatol=1e-8, fatol=1e-15, maxiter=3000))
+        r = minimize(
+            lambda q: -f(q),
+            Q[i],
+            method="Nelder-Mead",
+            options=dict(xatol=1e-8, fatol=1e-15, maxiter=3000),
+        )
         best = max(best, -r.fun)
     return best
 
 
 for var in ("plain", "split", "avg", "avg_self"):
-    print(var, " ".join(f"xi {xi}: {gmax(healing_g(m, xi), var):.2e}" for xi in (2.6, 3.9, 5.2)), flush=True)
+    print(
+        var,
+        " ".join(
+            f"xi {xi}: {gmax(healing_g(m, xi), var):.2e}" for xi in (2.6, 3.9, 5.2)
+        ),
+        flush=True,
+    )

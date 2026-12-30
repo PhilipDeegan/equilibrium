@@ -39,15 +39,21 @@ def main():
     src[lat.origin] = n
     lap = recv / 14 - u - (occ - src)
     print(f"n={n} R={R:.2f} order={args.order}", flush=True)
-    print(f"discrete Laplacian residual: max |sum_nb u/14 - u - (occ - n delta)| = {np.abs(lap).max():.3f} "
-          f"(bound 13: each of 14 neighbours sends floor/ceil of u/14)", flush=True)
+    print(
+        f"discrete Laplacian residual: max |sum_nb u/14 - u - (occ - n delta)| = {np.abs(lap).max():.3f} "
+        f"(bound 13: each of 14 neighbours sends floor/ceil of u/14)",
+        flush=True,
+    )
 
     idx = np.flatnonzero(u)
     r = np.linalg.norm(lat.coords(idx), axis=1)
     pred = 1.75 * (n / (math.pi * np.maximum(r, 1e-9)) + r**2 / 6 - R**2 / 2)
     coul = 1.75 * n / (math.pi * np.maximum(r, 1e-9))
     edges = [0.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 40, 48, 56, 62]
-    print(f"{'r bin':>10} {'cells':>7} {'u mean':>12} {'pred':>12} {'u/pred':>8} {'(u-quad)/coul':>14}", flush=True)
+    print(
+        f"{'r bin':>10} {'cells':>7} {'u mean':>12} {'pred':>12} {'u/pred':>8} {'(u-quad)/coul':>14}",
+        flush=True,
+    )
     for a, b in zip(edges[:-1], edges[1:]):
         m = (r >= a) & (r < b)
         if not m.any():
@@ -55,8 +61,15 @@ def main():
         um, pm = u[idx][m].mean(), pred[m].mean()
         quad = 1.75 * (r[m] ** 2 / 6 - R**2 / 2)
         cr = ((u[idx][m] - quad) / coul[m]).mean()
-        print(f"{a:4.1f}-{b:4.1f} {m.sum():7d} {um:12.1f} {pm:12.1f} {um / pm:8.4f} {cr:14.4f}", flush=True)
-    print(f"u at origin {u[lat.origin]}  continuum n/(pi r) has no finite value there", flush=True)
+        print(
+            f"{a:4.1f}-{b:4.1f} {m.sum():7d} {um:12.1f} {pm:12.1f} {um / pm:8.4f} {cr:14.4f}",
+            flush=True,
+        )
+    print(
+        f"u at origin {u[lat.origin]}  continuum n/(pi r) has no finite value there",
+        flush=True,
+    )
+
 
 if __name__ == "__main__":
     main()

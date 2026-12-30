@@ -34,8 +34,12 @@ class PairGauge:
 
     def step(self, A, E, psi, dt):
         k1 = self.rhs(A, E, psi)
-        k2 = self.rhs(A + 0.5 * dt * k1[0], E + 0.5 * dt * k1[1], psi + 0.5 * dt * k1[2])
-        k3 = self.rhs(A + 0.5 * dt * k2[0], E + 0.5 * dt * k2[1], psi + 0.5 * dt * k2[2])
+        k2 = self.rhs(
+            A + 0.5 * dt * k1[0], E + 0.5 * dt * k1[1], psi + 0.5 * dt * k1[2]
+        )
+        k3 = self.rhs(
+            A + 0.5 * dt * k2[0], E + 0.5 * dt * k2[1], psi + 0.5 * dt * k2[2]
+        )
         k4 = self.rhs(A + dt * k3[0], E + dt * k3[1], psi + dt * k3[2])
         A = A + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
         E = E + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
@@ -45,8 +49,12 @@ class PairGauge:
     def energy(self, A, E, psi):
         ph = np.exp(1j * self.q * A)
         hop = np.abs(psi[self.od] - ph * psi[self.ev]) ** 2
-        return (0.5 * E @ E + 0.5 * np.sum((self.C @ A) ** 2) + self.kappa * hop.sum()
-                + 0.5 * self.g * np.sum((np.abs(psi) ** 2 - self.n0) ** 2))
+        return (
+            0.5 * E @ E
+            + 0.5 * np.sum((self.C @ A) ** 2)
+            + self.kappa * hop.sum()
+            + 0.5 * self.g * np.sum((np.abs(psi) ** 2 - self.n0) ** 2)
+        )
 
     def gauss(self, E, psi):
         return self.G.T @ E - self.q * 2 * self.kappa * 0 + 0 * psi.real

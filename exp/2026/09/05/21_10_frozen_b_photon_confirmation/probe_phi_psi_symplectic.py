@@ -64,7 +64,7 @@ def circ_D(phi, triples):
 
 def scatter_DT(vals, phi_shape, triples):
     inc = np.zeros(phi_shape)
-    for (fam, v) in zip(triples, vals):
+    for fam, v in zip(triples, vals):
         (h1, h2, sqk), a, b, c = fam
         m = _MIRROR[sqk]
         np.add.at(inc, (a, np.full_like(a, h1)), v)
@@ -89,7 +89,10 @@ def energy(lat, extra=0.0):
 
 
 def sanity_check_baseline(valid, safe_nb):
-    print("\n=== SANITY: plain baseline (u,phi) alone at dt=stable_dt(), no new term ===", flush=True)
+    print(
+        "\n=== SANITY: plain baseline (u,phi) alone at dt=stable_dt(), no new term ===",
+        flush=True,
+    )
     lat = SubstrateLattice(radius_cells=R)
     dt = lat.stable_dt()
     ring_js, ring_faces = build_ring(lat)
@@ -99,12 +102,18 @@ def sanity_check_baseline(valid, safe_nb):
         u_new, dphi = symplectic_step_baseline(lat, dt, valid, safe_nb)
         lat.u, lat.phi = u_new, lat.phi + dphi
     h_end = energy(lat)
-    print(f"dt={dt:.6f}  H ratio after 2000 steps = {h_end/h0:.8f} (expect ~1.0)", flush=True)
+    print(
+        f"dt={dt:.6f}  H ratio after 2000 steps = {h_end/h0:.8f} (expect ~1.0)",
+        flush=True,
+    )
     return dt
 
 
 def run_part1(valid, safe_nb, triples, dt):
-    print("\n=== PART 1: D^T D self-coupling, correct dt, several k_curl magnitudes ===", flush=True)
+    print(
+        "\n=== PART 1: D^T D self-coupling, correct dt, several k_curl magnitudes ===",
+        flush=True,
+    )
     for k_curl in (+0.001, -0.001, +0.0001, -0.0001):
         lat = SubstrateLattice(radius_cells=R)
         ring_js, ring_faces = build_ring(lat)
@@ -123,7 +132,15 @@ def run_part1(valid, safe_nb, triples, dt):
                 break
         h_end = energy(lat)
         circ_end = float(np.sum(lat.phi[ring_js, ring_faces]))
-        tag = "OVERFLOW" if blew_up else ("GROWTH" if h_end > h0 * 1.01 else "DECAY" if h_end < h0 * 0.99 else "~stable")
+        tag = (
+            "OVERFLOW"
+            if blew_up
+            else (
+                "GROWTH"
+                if h_end > h0 * 1.01
+                else "DECAY" if h_end < h0 * 0.99 else "~stable"
+            )
+        )
         print(
             f"k_curl={k_curl:+.5f}: H ratio={h_end/h0:.4g}  circ {circ0:.3f} -> {circ_end:.4g}  [{tag}]",
             flush=True,
@@ -131,7 +148,10 @@ def run_part1(valid, safe_nb, triples, dt):
 
 
 def run_part2(valid, safe_nb, triples, dt):
-    print("\n=== PART 2: genuine (phi, psi) conjugate pair on the plaquettes ===", flush=True)
+    print(
+        "\n=== PART 2: genuine (phi, psi) conjugate pair on the plaquettes ===",
+        flush=True,
+    )
     for c2 in (1e-4, 1e-3, 1e-2):
         lat = SubstrateLattice(radius_cells=R)
         ring_js, ring_faces = build_ring(lat)
@@ -160,7 +180,11 @@ def run_part2(valid, safe_nb, triples, dt):
                 break
         circ_trace = np.array(circ_trace)
         h_trace = np.array(h_trace)
-        n_osc = int(np.sum(np.diff(np.sign(np.diff(circ_trace))) != 0)) if len(circ_trace) > 2 else 0
+        n_osc = (
+            int(np.sum(np.diff(np.sign(np.diff(circ_trace))) != 0))
+            if len(circ_trace) > 2
+            else 0
+        )
         tag = "OVERFLOW" if blew_up else "ok"
         print(
             f"c2={c2:.0e}: [{tag}] ran {len(circ_trace)-1}/{n_steps} steps  "
@@ -182,7 +206,9 @@ def run_part2(valid, safe_nb, triples, dt):
             psi2 = [np.zeros_like(a, dtype=np.float64) for (_, a, b, c) in triples2]
             h0_2 = energy(lat2, 0.0)
             for step in range(n_steps):
-                u_new2, dphi_base2 = symplectic_step_baseline(lat2, dt, valid2, safe_nb2)
+                u_new2, dphi_base2 = symplectic_step_baseline(
+                    lat2, dt, valid2, safe_nb2
+                )
                 vals2 = circ_D(lat2.phi, triples2)
                 dpsi2 = [-dt * v for v in vals2]
                 psi2_new = [p + dp for p, dp in zip(psi2, dpsi2)]

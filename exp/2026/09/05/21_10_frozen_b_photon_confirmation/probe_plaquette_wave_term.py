@@ -93,7 +93,9 @@ def main():
 
     triples = build_reverse_curl(nb)
     n_instances = sum(a.size for (_, a, b, c) in triples)
-    print(f"triangle families={len(triples)}  total instances={n_instances}", flush=True)
+    print(
+        f"triangle families={len(triples)}  total instances={n_instances}", flush=True
+    )
 
     # --- correctness gate: new_term must be EXACTLY zero for any
     # discrete-exact phi (a scalar's discrete derivative) ---
@@ -109,7 +111,9 @@ def main():
         f"(expect ~0, floating-point noise)",
         flush=True,
     )
-    assert np.max(np.abs(zero_check)) < 1e-8, "reverse-curl operator is NOT zero on a curl-free field -- bug, stop here"
+    assert (
+        np.max(np.abs(zero_check)) < 1e-8
+    ), "reverse-curl operator is NOT zero on a curl-free field -- bug, stop here"
 
     # --- build a genuine curl-full ring (constant phi around a closed loop) ---
     ring_js, ring_faces = build_ring(lat, axis="z")
@@ -118,9 +122,14 @@ def main():
     I0 = 1.0
     lat.phi[ring_js, ring_faces] = I0
     circ0 = float(np.sum(lat.phi[ring_js, ring_faces]))
-    print(f"ring: {len(ring_js)} cells, constant phi={I0}, naive loop-sum circulation={circ0}", flush=True)
+    print(
+        f"ring: {len(ring_js)} cells, constant phi={I0}, naive loop-sum circulation={circ0}",
+        flush=True,
+    )
 
-    face_map_cells = [int(j) for j in ring_js] + [int(lat.nb[ring_js[-1], ring_faces[-1]])]
+    face_map_cells = [int(j) for j in ring_js] + [
+        int(lat.nb[ring_js[-1], ring_faces[-1]])
+    ]
     b_ring = b_vec_vectorized(lat.pos, lat.nb, lat.phi)
     inside_pt = lat.pos[ring_js].mean(axis=0)
     inside_pt[2] = 0.0

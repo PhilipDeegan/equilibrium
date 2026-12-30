@@ -28,7 +28,9 @@ class Box:
         self.uA, self.uB = np.zeros(n), np.zeros(n)
         self.ph = np.zeros((8,) + tuple(n))
         self.sqA, self.sqB = np.zeros((3,) + tuple(n)), np.zeros((3,) + tuple(n))
-        self.set_size(np.full(n, S) if sA is None else sA, np.full(n, S) if sB is None else sB, S)
+        self.set_size(
+            np.full(n, S) if sA is None else sA, np.full(n, S) if sB is None else sB, S
+        )
 
     def set_size(self, sA, sB, S):
         gA, gB = np.asarray(sA, float) / S, np.asarray(sB, float) / S
@@ -52,7 +54,13 @@ class Box:
             self.sqB[d] -= dt * self.fsB[d] * (np.roll(self.uB, -1, axis=d) - self.uB)
 
     def energy(self):
-        return 0.5 * (np.sum(self.uA**2) + np.sum(self.uB**2) + np.sum(self.ph**2) + np.sum(self.sqA**2) + np.sum(self.sqB**2))
+        return 0.5 * (
+            np.sum(self.uA**2)
+            + np.sum(self.uB**2)
+            + np.sum(self.ph**2)
+            + np.sum(self.sqA**2)
+            + np.sum(self.sqB**2)
+        )
 
     def fields(self):
         return [self.uA, self.uB, self.ph, self.sqA, self.sqB]

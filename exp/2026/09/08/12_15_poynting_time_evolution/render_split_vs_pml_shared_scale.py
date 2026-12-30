@@ -27,13 +27,22 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from equilibrium import lattice as _lat
-from equilibrium.substrate.energy_flux import face_unit_vectors, local_energy_flux_vector
+from equilibrium.substrate.energy_flux import (
+    face_unit_vectors,
+    local_energy_flux_vector,
+)
 from tst.substrate.adaptive.adaptive_flux_tube import leaf_nb_j
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--split-h5", required=True)
 parser.add_argument("--pml-h5", required=True)
-parser.add_argument("--t-label", required=True, help="physical time this pair represents, for titles/filename")
+parser.add_argument(
+    "--t-label",
+    required=True,
+    help="physical time this pair represents, for titles/filename",
+)
 parser.add_argument("--slab-half-thickness", type=float, default=1.5)
 parser.add_argument(
     "--out",
@@ -75,7 +84,10 @@ def main():
     combined = np.concatenate([S_split[finite_split], S_pml[finite_pml]])
     vmin = np.log10(np.percentile(combined, 1))
     vmax = np.log10(np.percentile(combined, 99))
-    print(f"shared scale: log10|S| in [{vmin:.2f},{vmax:.2f}]  (from combined split+pml slab data)", flush=True)
+    print(
+        f"shared scale: log10|S| in [{vmin:.2f},{vmax:.2f}]  (from combined split+pml slab data)",
+        flush=True,
+    )
 
     c_split = np.log10(np.clip(S_split, 10.0**vmin, None))
     c_pml = np.log10(np.clip(S_pml, 10.0**vmin, None))
@@ -85,12 +97,16 @@ def main():
         (axes[0], x_split, z_split, c_split, "split (production, damp=0.003)"),
         (axes[1], x_pml, z_pml, c_pml, "pml (gamma=0.5)"),
     ]:
-        sc = ax.scatter(x, z, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0)
+        sc = ax.scatter(
+            x, z, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0
+        )
         ax.set_title(title, fontsize=11)
         ax.set_aspect("equal")
         fig.colorbar(sc, ax=ax, fraction=0.046, pad=0.04)
 
-    fig.suptitle(f"t={args.t_label}  SHARED log10|S| in [{vmin:.1f},{vmax:.1f}] across both panels")
+    fig.suptitle(
+        f"t={args.t_label}  SHARED log10|S| in [{vmin:.1f},{vmax:.1f}] across both panels"
+    )
     fig.tight_layout()
     out_path = f"{args.out}_t{args.t_label}.png"
     fig.savefig(out_path, dpi=150)

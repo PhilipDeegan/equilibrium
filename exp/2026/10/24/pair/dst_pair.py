@@ -9,7 +9,9 @@ so 1/4 sum_copies phi^2 + 1/2 sum e^2 is exact in continuous time (symplectic Eu
 gradients have w = 0 and are never touched; matched loop content has no hand-off and is moved by Cartan only.
 g calibrated so that with M = 0 a smooth transverse wave sees c^2 k^2 (lattice Maxwell limit).
 --hold 0 also makes Cartan transport with <w> only (contextual hold, kappa 0).
-Scorecard as 10-22 sph.py (face content in / shell / out, |dphi| / |phi0|, cos) + e content share."""
+Scorecard as 10-22 sph.py (face content in / shell / out, |dphi| / |phi0|, cos) + e content share.
+"""
+
 import argparse
 import time
 from pathlib import Path
@@ -29,8 +31,12 @@ p.add_argument("--vmax", type=float, default=0.3)
 p.add_argument("--T", type=float, default=150.0)
 p.add_argument("--every", type=float, default=5.0)
 p.add_argument("--smooth", type=float, default=0.444, help="(a / 9)^2 as in 10-22")
-p.add_argument("--handoff", type=float, default=1.0, help="g / g_c (0 = baseline step() + Cartan)")
-p.add_argument("--hold", type=float, default=1.0, help="Cartan hold kappa (1 = plain Cartan)")
+p.add_argument(
+    "--handoff", type=float, default=1.0, help="g / g_c (0 = baseline step() + Cartan)"
+)
+p.add_argument(
+    "--hold", type=float, default=1.0, help="Cartan hold kappa (1 = plain Cartan)"
+)
 p.add_argument("--order", type=int, default=1, help="high-pass power p: (I - M)^p")
 p.add_argument("--threads", type=int, default=4)
 p.add_argument("--out", default="")
@@ -54,7 +60,14 @@ def taylor(X, zc=0.0, hel=1):
     k = lam * rs
     j1, j1p = spherical_jn(1, k), spherical_jn(1, k, derivative=True)
     Br, Bt, Bp = 2 * j1 / k * ct, -(j1 / k + j1p) * st, hel * j1 * st
-    B = np.stack([Br * st * cp + Bt * ct * cp - Bp * sp_, Br * st * sp_ + Bt * ct * sp_ + Bp * cp, Br * ct - Bt * st], 1)
+    B = np.stack(
+        [
+            Br * st * cp + Bt * ct * cp - Bp * sp_,
+            Br * st * sp_ + Bt * ct * sp_ + Bp * cp,
+            Br * ct - Bt * st,
+        ],
+        1,
+    )
     return np.where((r < a_)[:, None], B, 0.0)
 
 
@@ -89,9 +102,12 @@ for s_ in range(nst + 1):
         zl = np.sum(x[~up, 2] * ec[~up]) / ec[~up].sum()
         w = D1 @ ph.ravel()
         sm = w.copy()
-        print(f"  t {s_ * dt:6.1f}  E {E:.6e}  upper {ec[up].sum() / E:.4f}  dz {zu - zl:.3f}  slab {ec[slab].sum() / E:.4f}"
-              f"  |dphi| {np.linalg.norm(ph - phi0) / n0:.4f}  |w|^2 {np.sum(w**2):.4e}"
-              f"  (ETA {(time.time() - tw) / max(s_, 1) * (nst - s_) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {s_ * dt:6.1f}  E {E:.6e}  upper {ec[up].sum() / E:.4f}  dz {zu - zl:.3f}  slab {ec[slab].sum() / E:.4f}"
+            f"  |dphi| {np.linalg.norm(ph - phi0) / n0:.4f}  |w|^2 {np.sum(w**2):.4e}"
+            f"  (ETA {(time.time() - tw) / max(s_, 1) * (nst - s_) / 60:.1f} min)",
+            flush=True,
+        )
     if s_ == nst:
         break
     alat.step_cartan(0, dt, 1.0, 2)

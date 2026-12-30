@@ -6,7 +6,9 @@ so 1/4 sum_copies phi^2 + 1/2 sum e^2 is exact in continuous time (symplectic Eu
 gradients have w = 0 and are never touched; matched loop content has no hand-off and is moved by Cartan only.
 g calibrated so that with M = 0 a smooth transverse wave sees c^2 k^2 (lattice Maxwell limit).
 --hold 0 also makes Cartan transport with <w> only (contextual hold, kappa 0).
-Scorecard as 10-22 sph.py (face content in / shell / out, |dphi| / |phi0|, cos) + e content share."""
+Scorecard as 10-22 sph.py (face content in / shell / out, |dphi| / |phi0|, cos) + e content share.
+"""
+
 import argparse
 import time
 from pathlib import Path
@@ -26,8 +28,12 @@ p.add_argument("--vmax", type=float, default=0.3)
 p.add_argument("--T", type=float, default=150.0)
 p.add_argument("--every", type=float, default=5.0)
 p.add_argument("--smooth", type=float, default=0.444, help="(a / 9)^2 as in 10-22")
-p.add_argument("--handoff", type=float, default=1.0, help="g / g_c (0 = baseline step() + Cartan)")
-p.add_argument("--hold", type=float, default=1.0, help="Cartan hold kappa (1 = plain Cartan)")
+p.add_argument(
+    "--handoff", type=float, default=1.0, help="g / g_c (0 = baseline step() + Cartan)"
+)
+p.add_argument(
+    "--hold", type=float, default=1.0, help="Cartan hold kappa (1 = plain Cartan)"
+)
 p.add_argument("--order", type=int, default=1, help="high-pass power p: (I - M)^p")
 p.add_argument("--threads", type=int, default=4)
 p.add_argument("--out", default="")
@@ -49,7 +55,14 @@ def taylor(X):
     k = lam * rs
     j1, j1p = spherical_jn(1, k), spherical_jn(1, k, derivative=True)
     Br, Bt, Bp = 2 * j1 / k * ct, -(j1 / k + j1p) * st, j1 * st
-    B = np.stack([Br * st * cp + Bt * ct * cp - Bp * sp_, Br * st * sp_ + Bt * ct * sp_ + Bp * cp, Br * ct - Bt * st], 1)
+    B = np.stack(
+        [
+            Br * st * cp + Bt * ct * cp - Bp * sp_,
+            Br * st * sp_ + Bt * ct * sp_ + Bp * cp,
+            Br * ct - Bt * st,
+        ],
+        1,
+    )
     return np.where((r < a_)[:, None], B, 0.0)
 
 
@@ -118,11 +131,16 @@ def L0T(e):
 
 # calibration: smooth transverse wave A = y sin(k x), Rayleigh quotient of L0^T L0 against c^2 k^2 (c^2 = C0SQ)
 kc = 2 * np.pi / side * 2
-ph_w = C.sample_A(ac, lambda X: np.stack([0 * X[:, 0], np.sin(kc * X[:, 0]), 0 * X[:, 0]], 1))
+ph_w = C.sample_A(
+    ac, lambda X: np.stack([0 * X[:, 0], np.sin(kc * X[:, 0]), 0 * X[:, 0]], 1)
+)
 rq = np.sum(ph_w * L0T(L0(ph_w))) / np.sum(ph_w * ph_w)
 g_c = np.sqrt(C.C0SQ * kc**2 / rq)
 g = args.handoff * g_c
-print(f"P {args.P} a {a_} N {N} triangles {NT}  g_c {g_c:.4f}  g {g:.4f}  hold {args.hold}  order {args.order}", flush=True)
+print(
+    f"P {args.P} a {a_} N {N} triangles {NT}  g_c {g_c:.4f}  g {g:.4f}  hold {args.hold}  order {args.order}",
+    flush=True,
+)
 
 phi = C.sample_A(ac, taylor)
 eps = 0.02
@@ -156,8 +174,19 @@ def score(s, ph):
     B = C.curl_A(ac, ph)
     m = r < a_
     cos = np.sum(A[m] * B[m]) / np.sqrt(np.sum(A[m] ** 2) * np.sum(B[m] ** 2))
-    she = np.bincount(np.searchsorted(SH, r_tri), weights=0.5 * e**2, minlength=3) / max(Ee, 1e-300)
-    return dict(t=s * dt, Ephi=Ephi, Ee=Ee, sh=sh, she=she, d=np.linalg.norm(ph - phi0) / n0, cos=cos, fine=fine_share(ph))
+    she = np.bincount(
+        np.searchsorted(SH, r_tri), weights=0.5 * e**2, minlength=3
+    ) / max(Ee, 1e-300)
+    return dict(
+        t=s * dt,
+        Ephi=Ephi,
+        Ee=Ee,
+        sh=sh,
+        she=she,
+        d=np.linalg.norm(ph - phi0) / n0,
+        cos=cos,
+        fine=fine_share(ph),
+    )
 
 
 hist = []
@@ -169,10 +198,13 @@ for s in range(nst + 1):
         hist.append(row)
         E0 = hist[0]["Ephi"] + hist[0]["Ee"]
         el = time.time() - tw
-        print(f"  t {row['t']:6.1f}  (E+Ee)/E0 {(row['Ephi'] + row['Ee']) / E0:.6f}  Ephi/E0 {row['Ephi'] / E0:.4f}  Ee/E0 {row['Ee'] / E0:.4f}"
-              f"  |dphi| {row['d']:.4f}  cos {row['cos']:.4f}  fine {row['fine']:.4f}"
-              f"  in/shell/out {row['sh'][0]:.4f} {row['sh'][1]:.4f} {row['sh'][2]:.4f}  e in/shell/out {row['she'][0]:.3f} {row['she'][1]:.3f} {row['she'][2]:.3f}"
-              f"  (ETA {el / max(s, 1) * (nst - s) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {row['t']:6.1f}  (E+Ee)/E0 {(row['Ephi'] + row['Ee']) / E0:.6f}  Ephi/E0 {row['Ephi'] / E0:.4f}  Ee/E0 {row['Ee'] / E0:.4f}"
+            f"  |dphi| {row['d']:.4f}  cos {row['cos']:.4f}  fine {row['fine']:.4f}"
+            f"  in/shell/out {row['sh'][0]:.4f} {row['sh'][1]:.4f} {row['sh'][2]:.4f}  e in/shell/out {row['she'][0]:.3f} {row['she'][1]:.3f} {row['she'][2]:.3f}"
+            f"  (ETA {el / max(s, 1) * (nst - s) / 60:.1f} min)",
+            flush=True,
+        )
     if s == nst:
         break
     alat.step_cartan(0, dt, 1.0, 2)
@@ -182,7 +214,19 @@ for s in range(nst + 1):
         ac.phi = ph - dt * g * LT(e)
 if args.out:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(args.out, phi=ac.phi, e=e, hist=np.array([[h["t"], h["Ephi"], h["Ee"], h["d"], h["cos"], h["fine"], *h["sh"]] for h in hist]))
+    np.savez_compressed(
+        args.out,
+        phi=ac.phi,
+        e=e,
+        hist=np.array(
+            [
+                [h["t"], h["Ephi"], h["Ee"], h["d"], h["cos"], h["fine"], *h["sh"]]
+                for h in hist
+            ]
+        ),
+    )
 h0, h1 = hist[0], hist[-1]
-print(f"RESULT handoff {args.handoff} hold {args.hold}  Ephi {h1['Ephi'] / h0['Ephi']:.4f}  Ee {h1['Ee'] / h0['Ephi']:.4f}  |dphi| {h1['d']:.4f}"
-      f"  cos {h0['cos']:.4f}->{h1['cos']:.4f}  in {h0['sh'][0]:.4f}->{h1['sh'][0]:.4f}  fine {h0['fine']:.4f}->{h1['fine']:.4f}  wall {time.time() - tw:.0f} s")
+print(
+    f"RESULT handoff {args.handoff} hold {args.hold}  Ephi {h1['Ephi'] / h0['Ephi']:.4f}  Ee {h1['Ee'] / h0['Ephi']:.4f}  |dphi| {h1['d']:.4f}"
+    f"  cos {h0['cos']:.4f}->{h1['cos']:.4f}  in {h0['sh'][0]:.4f}->{h1['sh'][0]:.4f}  fine {h0['fine']:.4f}->{h1['fine']:.4f}  wall {time.time() - tw:.0f} s"
+)

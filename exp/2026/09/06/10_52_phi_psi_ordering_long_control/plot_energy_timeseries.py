@@ -87,7 +87,9 @@ def main():
     ax2.tick_params(axis="y", labelcolor="tab:blue")
     ax2.axhline(e_r[0], color="k", lw=0.5, ls=":")
 
-    fig.suptitle("Total energy PER CELL stays bounded from IC onwards while circulation/psi oscillate")
+    fig.suptitle(
+        "Total energy PER CELL stays bounded from IC onwards while circulation/psi oscillate"
+    )
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     savefig(f"{OUT_DIR}/energy_timeseries.png", fig=fig, dpi=140)
 

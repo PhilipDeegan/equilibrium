@@ -34,8 +34,15 @@ SLAB_HALF_THICKNESS = 1.5  # |y| < this, cell units
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--prefix", type=str, default=DEFAULT_PREFIX, help="probe script's --out-prefix value")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--prefix",
+        type=str,
+        default=DEFAULT_PREFIX,
+        help="probe script's --out-prefix value",
+    )
     args = parser.parse_args()
     PREFIX = args.prefix
 
@@ -50,7 +57,9 @@ def main():
     n = len(times)
     ncols = min(4, n)
     nrows = int(np.ceil(n / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(4.2 * ncols, 4.0 * nrows), squeeze=False)
+    fig, axes = plt.subplots(
+        nrows, ncols, figsize=(4.2 * ncols, 4.0 * nrows), squeeze=False
+    )
 
     # PER-PANEL color scale (each snapshot's own 1st-99th percentile) -- a
     # shared/global scale is swamped by the early snapshot's huge dynamic
@@ -63,8 +72,10 @@ def main():
         finite_pos = Smag[np.isfinite(Smag) & (Smag > 0)]
         vmin = np.log10(np.percentile(finite_pos, 1)) if finite_pos.size else -10
         vmax = np.log10(np.percentile(finite_pos, 99)) if finite_pos.size else 0
-        c = np.log10(np.clip(Smag, 10.0 ** vmin, None))
-        sc = ax.scatter(x, z, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0)
+        c = np.log10(np.clip(Smag, 10.0**vmin, None))
+        sc = ax.scatter(
+            x, z, c=c, s=3, cmap="inferno", vmin=vmin, vmax=vmax, linewidths=0
+        )
         ax.set_title(f"t={t:.2f}  (log10|S| in [{vmin:.1f},{vmax:.1f}])", fontsize=9)
         ax.set_xlabel("x")
         ax.set_ylabel("z")
@@ -74,7 +85,11 @@ def main():
     for i in range(n, nrows * ncols):
         axes[i // ncols][i % ncols].axis("off")
 
-    fig.suptitle("Poynting-ring |S| (XZ slice, |y|<{:.1f}), per-panel log10 scale".format(SLAB_HALF_THICKNESS))
+    fig.suptitle(
+        "Poynting-ring |S| (XZ slice, |y|<{:.1f}), per-panel log10 scale".format(
+            SLAB_HALF_THICKNESS
+        )
+    )
     fig.tight_layout()
 
     out_path = f"{PREFIX}_cross_sections.png"

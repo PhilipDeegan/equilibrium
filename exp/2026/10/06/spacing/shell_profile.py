@@ -2,7 +2,9 @@
 centre circle, co-moving centre (rc, zc) as in shed/quasi_energy.py regions) the mean deficit 1 - rho and the walk's
 energy density e = e_q + e_nl relative to the background (quasi_energy.py local split), over cells nearer their own
 tube than any of the 26 images' (own Voronoi part); plus the same means on the midplane |dt - dt_img| < 2.
-Bound extent = where the profile ends; does it follow the spacing (half the tube-to-image distance)?"""
+Bound extent = where the profile ends; does it follow the spacing (half the tube-to-image distance)?
+"""
+
 import argparse
 import sys
 from pathlib import Path
@@ -17,7 +19,11 @@ p.add_argument("--m", type=float, default=0.8)
 p.add_argument("--xi", type=float, default=3.9)
 p.add_argument("--r0", type=float, default=30.0)
 p.add_argument("--dr", type=float, default=2.0)
-p.add_argument("--ref_mid", action="store_true", help="deficit / e relative to the midplane means (the box's own far level), not rho 1")
+p.add_argument(
+    "--ref_mid",
+    action="store_true",
+    help="deficit / e relative to the midplane means (the box's own far level), not rho 1",
+)
 args = p.parse_args()
 
 sys.argv = ["qe", "--m", str(args.m), "--r0", str(args.r0)]
@@ -63,19 +69,31 @@ for d, P in zip(map(Path, args.dir), args.P):
             for sy in (-1, 0, 1):
                 for sz in (-1, 0, 1):
                     if sx or sy or sz:
-                        dimg = np.minimum(dimg, tube_dist(pz, rc, 0.0, np.array([sx, sy, sz]) * side))
+                        dimg = np.minimum(
+                            dimg, tube_dist(pz, rc, 0.0, np.array([sx, sy, sz]) * side)
+                        )
         own = dt < dimg
         mid = np.abs(dt - dimg) < 2.0
-        print(f"{d.name} P {P} side {side:.1f} t {t}: rc {rc:.1f} zc {zc:+.1f}; tube-to-image gap along x "
-              f"{side - 2 * rc:.1f}, along z {side:.1f}; e total {e.sum():+.2f}, deficit total {np.sum(1 - rho):.1f}",
-              flush=True)
-        print(f"  midplane: cells {mid.sum()}, dt {dt[mid].mean():.1f} [{dt[mid].min():.1f}, {dt[mid].max():.1f}], "
-              f"<1-rho> {np.mean(1 - rho[mid]):+.3e}, <e> {np.mean(e[mid]):+.3e}", flush=True)
+        print(
+            f"{d.name} P {P} side {side:.1f} t {t}: rc {rc:.1f} zc {zc:+.1f}; tube-to-image gap along x "
+            f"{side - 2 * rc:.1f}, along z {side:.1f}; e total {e.sum():+.2f}, deficit total {np.sum(1 - rho):.1f}",
+            flush=True,
+        )
+        print(
+            f"  midplane: cells {mid.sum()}, dt {dt[mid].mean():.1f} [{dt[mid].min():.1f}, {dt[mid].max():.1f}], "
+            f"<1-rho> {np.mean(1 - rho[mid]):+.3e}, <e> {np.mean(e[mid]):+.3e}",
+            flush=True,
+        )
         if args.ref_mid:
             r_ref, e_ref = np.mean(rho[mid]), np.mean(e[mid])
             rho, e = rho + (1 - r_ref), e - e_ref
-            print(f"  relative to the midplane: rho_ref {r_ref:.5f}, e_ref {e_ref:+.3e}", flush=True)
-        print("    dt    <1-rho>     <e>       cum D    cum e    N_cells(own)", flush=True)
+            print(
+                f"  relative to the midplane: rho_ref {r_ref:.5f}, e_ref {e_ref:+.3e}",
+                flush=True,
+            )
+        print(
+            "    dt    <1-rho>     <e>       cum D    cum e    N_cells(own)", flush=True
+        )
         cD, cE = 0.0, 0.0
         for b in np.arange(0, dt[own].max() + args.dr, args.dr):
             sh = own & (dt >= b) & (dt < b + args.dr)
@@ -83,5 +101,8 @@ for d, P in zip(map(Path, args.dir), args.P):
                 continue
             cD += np.sum(1 - rho[sh])
             cE += np.sum(e[sh])
-            print(f"  {b + args.dr / 2:5.1f}  {np.mean(1 - rho[sh]):+.3e}  {np.mean(e[sh]):+.3e}  {cD:8.1f}  {cE:+8.2f}  "
-                  f"{sh.sum()}", flush=True)
+            print(
+                f"  {b + args.dr / 2:5.1f}  {np.mean(1 - rho[sh]):+.3e}  {np.mean(e[sh]):+.3e}  {cD:8.1f}  {cE:+8.2f}  "
+                f"{sh.sum()}",
+                flush=True,
+            )

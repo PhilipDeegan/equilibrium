@@ -15,14 +15,22 @@ db = np.exp(-0.5 * np.clip((sponge - de) / sponge, 0, 1) ** 2 * dt)
 dpl = np.exp(-0.5 * np.clip((sponge - dp) / sponge, 0, 1) ** 2 * dt)
 e0 = (c * n + c) * n + c
 import sys
+
 H = [tuple(h) for h in HEX]
 hop = np.zeros(C.shape[1])
-paths = [((1, 1, 1), (1, 1, -1))] if "--sym" not in sys.argv else [
-    ((sx, sy, 1), (sx, sy, -1)) for sx in (-1, 1) for sy in (-1, 1)]
+paths = (
+    [((1, 1, 1), (1, 1, -1))]
+    if "--sym" not in sys.argv
+    else [((sx, sy, 1), (sx, sy, -1)) for sx in (-1, 1) for sy in (-1, 1)]
+)
 for a, b in paths:
     hop[e0 * 8 + H.index(a)] -= 1 / len(paths)
     hop[(e0 + 1) * 8 + H.index(b)] += 1 / len(paths)
-print("source:", "4 symmetric paths" if len(paths) > 1 else "1 path via (1,1,1)", flush=True)
+print(
+    "source:",
+    "4 symmetric paths" if len(paths) > 1 else "1 path via (1,1,1)",
+    flush=True,
+)
 X, Y = np.meshgrid(np.arange(n) - c, np.arange(n) - c, indexing="ij")
 R = np.hypot(X, Y)
 phi = np.degrees(np.arctan2(Y, X)) % 90
@@ -48,5 +56,8 @@ for T in (6.0, 12.0):
     sel = lambda lo, hi: m[ring & (phi >= lo) & (phi < hi)].mean()
     a100 = 0.5 * (sel(0, 10) + sel(80, 90))
     a110 = sel(35, 55)
-    print(f"T {T:.0f} (lambda {1.2247 * T:.1f} cells): equatorial plane (x-y, isotropic for a z dipole), ring 10-18 "
-          f"cells: E^2 near [100] {a100:.3e}, near [110] {a110:.3e}, ratio {a110 / a100:.3f}", flush=True)
+    print(
+        f"T {T:.0f} (lambda {1.2247 * T:.1f} cells): equatorial plane (x-y, isotropic for a z dipole), ring 10-18 "
+        f"cells: E^2 near [100] {a100:.3e}, near [110] {a110:.3e}, ratio {a110 / a100:.3f}",
+        flush=True,
+    )

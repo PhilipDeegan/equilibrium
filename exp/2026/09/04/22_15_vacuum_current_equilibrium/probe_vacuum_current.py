@@ -60,9 +60,13 @@ def midplane_current(lat):
     valid = nb >= 0
     safe_nb = np.where(valid, nb, 0)
     nbr_x = pos[safe_nb, 0]
-    crossing = valid & near[:, None] & (
-        ((pos[:, 0, None].repeat(14, axis=1) < 0) & (nbr_x > 0))
-        | ((pos[:, 0, None].repeat(14, axis=1) > 0) & (nbr_x < 0))
+    crossing = (
+        valid
+        & near[:, None]
+        & (
+            ((pos[:, 0, None].repeat(14, axis=1) < 0) & (nbr_x > 0))
+            | ((pos[:, 0, None].repeat(14, axis=1) > 0) & (nbr_x < 0))
+        )
     )
     # sign: positive = flowing in +x direction (from - source toward + source's
     # opposite side is arbitrary; consistent sign is all that matters)
@@ -75,7 +79,9 @@ def run():
     lat = DampedLattice(radius_cells=R, sponge_fraction=0.15, damp_max=0.003)
     ia, ib = build(lat)
     dt = lat.stable_dt()
-    print(f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True)
+    print(
+        f"N={lat.N}  dt={dt:.4e}  src_a={lat.pos[ia]}  src_b={lat.pos[ib]}", flush=True
+    )
 
     history = []
     for step in range(N_STEPS + 1):
@@ -84,7 +90,9 @@ def run():
             H = float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2))
             u_rms = float(np.sqrt(np.mean(lat.u**2)))
             history.append((step, I, H, u_rms))
-            print(f"  {step:6d}  I_mid={I:+.6e}  H={H:.6e}  u_rms={u_rms:.6e}", flush=True)
+            print(
+                f"  {step:6d}  I_mid={I:+.6e}  H={H:.6e}  u_rms={u_rms:.6e}", flush=True
+            )
         lat.step(dt, n_threads=N_THREADS)
 
     print("\n=== summary ===")
@@ -92,7 +100,9 @@ def run():
     peak_idx = int(np.argmax(np.abs(Is)))
     print(f"peak |I_mid|={abs(Is[peak_idx]):.6e} at step {history[peak_idx][0]}")
     print(f"final I_mid={Is[-1]:+.6e} (step {history[-1][0]})")
-    print(f"final/peak ratio={abs(Is[-1])/abs(Is[peak_idx]) if Is[peak_idx] else float('nan'):.6f}")
+    print(
+        f"final/peak ratio={abs(Is[-1])/abs(Is[peak_idx]) if Is[peak_idx] else float('nan'):.6f}"
+    )
     return history
 
 

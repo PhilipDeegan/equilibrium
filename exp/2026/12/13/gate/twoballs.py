@@ -21,7 +21,9 @@ def main():
     a = ap.parse_args()
     n, c = a.n, a.n / 2
     N = n**3
-    P = [np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)]
+    P = [
+        np.indices((n,) * 3).transpose(1, 2, 3, 0).astype(float) + h for h in (0.0, 0.5)
+    ]
     h = a.R + a.gap / 2
     cen = [np.array([c - h, c, c]), np.array([c + h, c, c])][: 1 if a.one else 2]
     s = [np.zeros((n,) * 3, int) for _ in (0, 1)]
@@ -36,9 +38,18 @@ def main():
     T0 = g.total()
     i = np.indices((n,) * 3).reshape(3, -1)
     A = np.concatenate([np.arange(N)] * 8)
-    B = np.concatenate([N + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3) for o in HEX_E])
+    B = np.concatenate(
+        [
+            N
+            + np.ravel_multi_index(tuple((i[x] + o[x]) % n for x in range(3)), (n,) * 3)
+            for o in HEX_E
+        ]
+    )
     Pf = np.concatenate([P[0].reshape(-1, 3), P[1].reshape(-1, 3)])
-    print(f"two balls: swap --pool, n {n}, E {a.E}, radius {a.R}, surface gap {a.gap} (centres {2 * h:.1f} apart, images {n - 2 * h:.1f}), seed {a.seed}", flush=True)
+    print(
+        f"two balls: swap --pool, n {n}, E {a.E}, radius {a.R}, surface gap {a.gap} (centres {2 * h:.1f} apart, images {n - 2 * h:.1f}), seed {a.seed}",
+        flush=True,
+    )
     t0 = time.time()
     for t in range(0, a.steps + 1, a.every):
         m = np.concatenate([g.s[0].ravel(), g.s[1].ravel()]) == 1
@@ -53,10 +64,21 @@ def main():
             rows.append((p[:, 0].mean(), (lab == j).sum()))
         rows.sort()
         sep = rows[-1][0] - rows[0][0] if len(rows) > 1 else 0.0
-        mid = (Pf[:, 0] > c - 1) & (Pf[:, 0] < c + 1) & (np.abs(Pf[:, 1] - c) < 3) & (np.abs(Pf[:, 2] - c) < 3)
+        mid = (
+            (Pf[:, 0] > c - 1)
+            & (Pf[:, 0] < c + 1)
+            & (np.abs(Pf[:, 1] - c) < 3)
+            & (np.abs(Pf[:, 2] - c) < 3)
+        )
         en = np.concatenate([(g.d[k] + (8 - g.alike(k)) / 2).ravel() for k in (0, 1)])
-        print(f"  t {t:6d}: x " + " ".join(f"{x:6.2f}" for x, _ in rows) + f" | centre separation {sep:6.2f} | sizes " + " ".join(f"{z}" for _, z in rows)
-              + f" | energy midway {en[mid].mean():.3f} vs mean {en.mean():.3f} | conserved {g.total() == T0} | {time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  t {t:6d}: x "
+            + " ".join(f"{x:6.2f}" for x, _ in rows)
+            + f" | centre separation {sep:6.2f} | sizes "
+            + " ".join(f"{z}" for _, z in rows)
+            + f" | energy midway {en[mid].mean():.3f} vs mean {en.mean():.3f} | conserved {g.total() == T0} | {time.time() - t0:.0f}s",
+            flush=True,
+        )
         if t < a.steps:
             for _ in range(a.every):
                 g.step()

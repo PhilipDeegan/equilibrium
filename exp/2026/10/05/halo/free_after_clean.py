@@ -1,7 +1,9 @@
 """One cleanup, then free evolution: seed psi = a v from a rotating-frame window mean (avg_c*.npy, radiation averaged
 out once), evolve --T ticks with no further reseeding, every --every ticks: far-region gradient energy (as in
 scf_coil.py), ring radius, minor radius, core cells, windings. Re-growth of E_far toward the uncleaned level (~350
-at P 300) = the coil re-sheds (not on its attractor); staying low = near equilibrium. States every --state_every."""
+at P 300) = the coil re-sheds (not on its attractor); staying low = near equilibrium. States every --state_every.
+"""
+
 import argparse
 from pathlib import Path
 
@@ -47,7 +49,7 @@ del psi0
 
 def winding(a, P_):
     idx = tree.query(np.mod(P_ - lo, side))[1]
-    return np.sum(np.angle(a[idx][np.r_[1:len(idx), 0]] / a[idx])) / (2 * np.pi)
+    return np.sum(np.angle(a[idx][np.r_[1 : len(idx), 0]] / a[idx])) / (2 * np.pi)
 
 
 for k in range(args.T // args.every + 1):
@@ -68,8 +70,11 @@ for k in range(args.T // args.every + 1):
     rm = args.a + 3 * args.xi
     wc = winding(a, np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1))
     wm = winding(a, np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))
-    print(f"t {w.t}: E_far {Ef:.1f}  rc {rc:.1f} zc {zc:+.1f} minor {mr:.1f} core {core.sum()} windings {wc:+.2f} / "
-          f"{wm:+.2f}", flush=True)
+    print(
+        f"t {w.t}: E_far {Ef:.1f}  rc {rc:.1f} zc {zc:+.1f} minor {mr:.1f} core {core.sum()} windings {wc:+.2f} / "
+        f"{wm:+.2f}",
+        flush=True,
+    )
     if (w.t - args.t0) % args.state_every == 0:
         np.savez(out / f"state_t{w.t:05d}.npz", t=w.t, L=L, R=R, z_shift=0.0)
     if k < args.T // args.every:

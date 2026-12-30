@@ -96,8 +96,15 @@ def run_config(alat, cl, name, scale, r_from_center, mask_window, deficit, dt):
     else:
         lam_target = {"dipole_lam0": 0.0, "dipole_lam1": 1.0, "dipole_lam2": 2.0}[name]
         init_electron_dipole_ic_vecpot(
-            cl, R_sph=1.0, scale=scale, B0=1.0, lam_target=lam_target, u_bg=0.0,
-            amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+            cl,
+            R_sph=1.0,
+            scale=scale,
+            B0=1.0,
+            lam_target=lam_target,
+            u_bg=0.0,
+            amplitude=1.0,
+            div_clean=True,
+            clean_rtol=1e-8,
         )
         phi0 = np.array(cl.leaf_phi)
         lam0 = np.array(cl.leaf_lam)
@@ -119,14 +126,18 @@ def run_config(alat, cl, name, scale, r_from_center, mask_window, deficit, dt):
         if step < N_STEPS:
             cl.set_leaf_phi(phi.copy())
             cl.set_leaf_u(u.copy())
-            cl.set_leaf_lam(lam.copy())  # static -- never modified after IC construction
+            cl.set_leaf_lam(
+                lam.copy()
+            )  # static -- never modified after IC construction
             alat.step(0, dt)
             alat.step_sponge(0)
             phi, u = np.array(cl.leaf_phi), np.array(cl.leaf_u)
 
     times = np.array(times)
     deficit_hist = np.array(deficit_hist)
-    i_min = int(np.argmin(np.abs(deficit_hist - deficit_hist[-1])))  # for reference only
+    i_min = int(
+        np.argmin(np.abs(deficit_hist - deficit_hist[-1]))
+    )  # for reference only
     print(
         f"[{name:>12s}] deficit0={deficit_hist[0]:.4e} deficit_final={deficit_hist[-1]:.4e} "
         f"retained={deficit_hist[-1]/deficit_hist[0] if deficit_hist[0] else float('nan'):.4f}  "
@@ -136,9 +147,18 @@ def run_config(alat, cl, name, scale, r_from_center, mask_window, deficit, dt):
     for step in PROFILE_STEPS:
         prof = profiles[step]
         prof_str = "  ".join(f"{v:+.4f}" for v in prof)
-        print(f"    u(r) profile @step={step:5d} (bins 0-1,1-2,...15-20): {prof_str}", flush=True)
+        print(
+            f"    u(r) profile @step={step:5d} (bins 0-1,1-2,...15-20): {prof_str}",
+            flush=True,
+        )
 
-    return {"name": name, "times": times, "deficit": deficit_hist, "profiles": profiles, "bins": bins}
+    return {
+        "name": name,
+        "times": times,
+        "deficit": deficit_hist,
+        "profiles": profiles,
+        "bins": bins,
+    }
 
 
 def main():
@@ -159,13 +179,18 @@ def main():
     print(f"\n=== charge-persistence sweep, {N_STEPS} steps each ===", flush=True)
     results = {}
     for name in CONFIGS:
-        results[name] = run_config(alat, cl, name, scale, r_from_center, mask_window, deficit, dt)
+        results[name] = run_config(
+            alat, cl, name, scale, r_from_center, mask_window, deficit, dt
+        )
 
     out = {}
     for name, r in results.items():
         out[f"t_{name}"] = r["times"]
         out[f"deficit_{name}"] = r["deficit"]
-    np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/results_charge_test.npz", **out)
+    np.savez(
+        "exp/2026/09/21/electron_dipole_perturb_restoring/results_charge_test.npz",
+        **out,
+    )
     print("\nsaved results_charge_test.npz", flush=True)
 
 

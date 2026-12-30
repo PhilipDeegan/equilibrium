@@ -47,17 +47,28 @@ def two_body_lam(pos, t, omega_orbit):
     safe_r_sun = np.where(r_sun > 0, r_sun, 1.0)
     lam_sun = np.where(r_sun > R_SUN, LAM0_SUN * R_SUN / safe_r_sun, LAM0_SUN)
 
-    earth_pos = np.array([R_ORBIT * np.cos(omega_orbit * t), R_ORBIT * np.sin(omega_orbit * t), 0.0])
+    earth_pos = np.array(
+        [R_ORBIT * np.cos(omega_orbit * t), R_ORBIT * np.sin(omega_orbit * t), 0.0]
+    )
     r_earth = np.linalg.norm(pos - earth_pos[None, :], axis=1)
     safe_r_earth = np.where(r_earth > 0, r_earth, 1.0)
-    lam_earth = np.where(r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH)
+    lam_earth = np.where(
+        r_earth > R_EARTH, LAM0_EARTH * R_EARTH / safe_r_earth, LAM0_EARTH
+    )
 
     return np.clip(lam_sun + lam_earth, 0.0, LAM_MAX)
 
 
 def run(omega_orbit, label):
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     dt = lat.stable_dt()
     v_phase = p["wavelength"] / p["T"]
     print(
@@ -94,7 +105,14 @@ def run(omega_orbit, label):
 
 def main():
     lat0 = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
-    p0 = seed_traveling_wave(lat0, AXIS, amplitude=1.0, n_cells_per_wavelength=8, envelope_wavelengths=4.0, z0=Z0_WAVE)
+    p0 = seed_traveling_wave(
+        lat0,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=8,
+        envelope_wavelengths=4.0,
+        z0=Z0_WAVE,
+    )
     omega_wave = p0["omega"]
     omega_orbit = omega_wave / 30.0  # schematic: several orbits over the transit
 

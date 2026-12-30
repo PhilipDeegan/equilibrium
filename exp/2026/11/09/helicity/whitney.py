@@ -2,7 +2,9 @@
 integrals a = phi / W, Whitney 2-form of the triangle loop sums da). Sees all 7 edge DOF per cell.
 Gauge-exact (W(df) = d W(f), periodic -> sum int dWf . dWa = 0).
 Tets: square edge i -> i + d_s (s = +x / +y / +z) and the two other-sublattice vertices p, q (common hex neighbours of
-both, square neighbours of each other); each tet has two square edges, owned by the smaller axis -> 6 per cell."""
+both, square neighbours of each other); each tet has two square edges, owned by the smaller axis -> 6 per cell.
+"""
+
 import numpy as np
 
 from equilibrium.substrate import continuous as C
@@ -48,8 +50,15 @@ def whitney_matrix(X):
     M = np.zeros((6, 4))
     for lam in QP:
         We = [lam[i] * g[j] - lam[j] * g[i] for i, j in EDGES]
-        Wf = [2 * (lam[i] * np.cross(g[j], g[k]) + lam[j] * np.cross(g[k], g[i]) + lam[k] * np.cross(g[i], g[j]))
-              for i, j, k in FACES]
+        Wf = [
+            2
+            * (
+                lam[i] * np.cross(g[j], g[k])
+                + lam[j] * np.cross(g[k], g[i])
+                + lam[k] * np.cross(g[i], g[j])
+            )
+            for i, j, k in FACES
+        ]
         M += np.array([[e @ f for f in Wf] for e in We]) * vol / 4
     return M, vol, g
 
@@ -79,8 +88,15 @@ class Whitney:
         for part in self.parts:
             ae = self.edges(phi, part)
             b = self.edges(psi, part)
-            da = np.stack([b[:, EDGES.index((i, j))] + b[:, EDGES.index((j, k))] - b[:, EDGES.index((i, k))]
-                           for i, j, k in FACES], 1)
+            da = np.stack(
+                [
+                    b[:, EDGES.index((i, j))]
+                    + b[:, EDGES.index((j, k))]
+                    - b[:, EDGES.index((i, k))]
+                    for i, j, k in FACES
+                ],
+                1,
+            )
             h += np.einsum("ne,ef,nf->n", ae, part[0], da)
         return h
 

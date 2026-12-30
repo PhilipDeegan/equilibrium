@@ -38,7 +38,11 @@ fi, fk, fj = i_idx[once], k_idx[once], j_idx[once]
 F = len(fi)
 w = _W[fk]
 G = sp.csr_matrix(
-    (np.concatenate([w, -w]), (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi]))), shape=(F, N)
+    (
+        np.concatenate([w, -w]),
+        (np.concatenate([np.arange(F)] * 2), np.concatenate([fj, fi])),
+    ),
+    shape=(F, N),
 )
 s = np.zeros(N)
 s[core] = args.Q
@@ -66,7 +70,9 @@ def div(ph):
 
 
 d0 = div(phi)
-print(f"N={N} core div {d0[core]:.6f}  shell sum {d0[shell].sum():.6f}  max |div| elsewhere {np.abs(d0[~shell & (np.arange(N) != core)]).max():.2e}")
+print(
+    f"N={N} core div {d0[core]:.6f}  shell sum {d0[shell].sum():.6f}  max |div| elsewhere {np.abs(d0[~shell & (np.arange(N) != core)]).max():.2e}"
+)
 
 # 1 profile: psi - psi(shell) vs a (1/r - 1/b)
 b_r = r[shell].mean()
@@ -75,16 +81,26 @@ X = 1.0 / r[m] - 1.0 / b_r
 y = psi[m] - psi[shell].mean()
 a = float(np.sum(X * y) / np.sum(X * X))
 res = y - a * X
-print(f"psi = a(1/r - 1/b): a = {a:.5f}  rel rms resid {np.sqrt(np.mean(res**2)) / np.abs(y).max():.2e}")
-dirs = {"[100]": np.array([1, 0, 0.0]), "[110]": np.array([1, 1, 0.0]) / np.sqrt(2), "[111]": np.ones(3) / np.sqrt(3)}
+print(
+    f"psi = a(1/r - 1/b): a = {a:.5f}  rel rms resid {np.sqrt(np.mean(res**2)) / np.abs(y).max():.2e}"
+)
+dirs = {
+    "[100]": np.array([1, 0, 0.0]),
+    "[110]": np.array([1, 1, 0.0]) / np.sqrt(2),
+    "[111]": np.ones(3) / np.sqrt(3),
+}
 for name, n in dirs.items():
     cosang = (lat.pos @ n) / np.maximum(r, 1e-12)
     sel = m & (cosang > 0.97)
     if sel.any():
-        print(f"  {name}: psi*r/a at r~{r[sel].mean():.1f}: mean {np.mean((psi[sel] - psi[shell].mean()) / (a * (1 / r[sel] - 1 / b_r))):.4f}  (n={sel.sum()})")
+        print(
+            f"  {name}: psi*r/a at r~{r[sel].mean():.1f}: mean {np.mean((psi[sel] - psi[shell].mean()) / (a * (1 / r[sel] - 1 / b_r))):.4f}  (n={sel.sum()})"
+        )
 # continuum: div(W grad) with the lattice's own isotropic coefficient eps = c^2 (lattice units):
 # psi = Q / (4 pi eps_eff r) + const; eps_eff from the fit
-print(f"eps_eff = Q/(4 pi a) = {args.Q / (4 * np.pi * a):.4f}   c^2 = {wave_speed() ** 2:.4f}   (cell volume 0.770)")
+print(
+    f"eps_eff = Q/(4 pi a) = {args.Q / (4 * np.pi * a):.4f}   c^2 = {wave_speed() ** 2:.4f}   (cell volume 0.770)"
+)
 
 dt = lat.stable_dt()
 
@@ -101,7 +117,15 @@ def run(held, steps):
         if n % max(1, steps // 10) == 0:
             dd = div(L2.phi)
             inner = (r < 3.0) & ~shell
-            hist.append((n * dt, dd[core], dd[inner].sum(), np.abs(L2.u).max(), np.abs(L2.phi - phi).max()))
+            hist.append(
+                (
+                    n * dt,
+                    dd[core],
+                    dd[inner].sum(),
+                    np.abs(L2.u).max(),
+                    np.abs(L2.phi - phi).max(),
+                )
+            )
         L2.step(dt)
     return np.array(hist)
 

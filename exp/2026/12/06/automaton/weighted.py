@@ -30,7 +30,10 @@ class Geo:
         pos = np.concatenate([ia, ia + 1]).astype(float) / 2
         self.r = np.linalg.norm(pos, axis=1)
         u = pos / np.maximum(self.r, 1e-9)[:, None]
-        self.cones = {k: np.max(np.stack([u @ v for v in sym(d)]), axis=0) > COS for k, d in DIRS.items()}
+        self.cones = {
+            k: np.max(np.stack([u @ v for v in sym(d)]), axis=0) > COS
+            for k, d in DIRS.items()
+        }
         self.n, self.c = n, c
 
 
@@ -75,18 +78,27 @@ def main():
         scored.append(((v.max() - v.min()) / v.mean(), k, table))
         if (k + 1) % 250 == 0:
             best = min(s[0] for s in scored)
-            print(f"  {k + 1} sampled, best relative spread at t 16 {best:.3f}, {time.time() - t0:.0f}s", flush=True)
+            print(
+                f"  {k + 1} sampled, best relative spread at t 16 {best:.3f}, {time.time() - t0:.0f}s",
+                flush=True,
+            )
     scored.sort(key=lambda s: s[0])
-    print(f"hex/square tables f(h, s), f(0,0)=0, random {args.samples}: spread at t 16 quantiles "
-          f"min {scored[0][0]:.3f} 10% {scored[len(scored) // 10][0]:.3f} median {scored[len(scored) // 2][0]:.3f}",
-          flush=True)
+    print(
+        f"hex/square tables f(h, s), f(0,0)=0, random {args.samples}: spread at t 16 quantiles "
+        f"min {scored[0][0]:.3f} 10% {scored[len(scored) // 10][0]:.3f} median {scored[len(scored) // 2][0]:.3f}",
+        flush=True,
+    )
     geo2 = Geo(72)
     for spread, k, table in scored[:8]:
         out = run(table, geo2, 34, (8, 16, 24, 34))
-        row = " ".join(f"t{t}:{(v.max() - v.min()) / v.mean():.3f}" for t, (v, p) in out.items())
+        row = " ".join(
+            f"t{t}:{(v.max() - v.min()) / v.mean():.3f}" for t, (v, p) in out.items()
+        )
         on = [(h, s) for h, s in itertools.product(range(9), range(7)) if table[h, s]]
-        print(f"  sample {k}: spread {row}; fires at (hex,square) {on[:12]}{' ...' if len(on) > 12 else ''}",
-              flush=True)
+        print(
+            f"  sample {k}: spread {row}; fires at (hex,square) {on[:12]}{' ...' if len(on) > 12 else ''}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

@@ -46,13 +46,20 @@ struct = r_all < args.r0 + 4 * args.w
 lam, V = np.linalg.eig(symbol_dirac(np.zeros(3), args.m))
 om = -np.angle(lam)
 v = V[:, int(np.argmax(om))]
-chi = (d / args.w) ** abs(args.q) * np.exp(-(d**2) / (2 * args.w**2)) * np.exp(1j * args.q * psi_ang)
+chi = (
+    (d / args.w) ** abs(args.q)
+    * np.exp(-(d**2) / (2 * args.w**2))
+    * np.exp(1j * args.q * psi_ang)
+)
 w = DiracWalk(lat, m=args.m)
 psi0 = chi[:, None] * v[None, :]
 w.L, w.R = to_real(psi0[:, :2]), to_real(psi0[:, 2:])
 N0 = w.density().sum()
-print(f"{name}: N={lat.N}, omega(k=0) {om.max():.4f}, Compton length c/omega {1 / np.sqrt(3) / max(om.max(), 1e-9):.2f}, "
-      f"tube width w {args.w:.2f}", flush=True)
+print(
+    f"{name}: N={lat.N}, omega(k=0) {om.max():.4f}, Compton length c/omega {1 / np.sqrt(3) / max(om.max(), 1e-9):.2f}, "
+    f"tube width w {args.w:.2f}",
+    flush=True,
+)
 
 # loop sample points: d = w circle in the meridional plane at 8 toroidal angles, 64 points each -> nearest cells
 from scipy.spatial import cKDTree
@@ -74,7 +81,10 @@ def amp(wk):
 
 
 def windings(a):
-    return [np.round(np.sum(np.angle(a[l][np.r_[1:64, 0]] / a[l])) / (2 * np.pi), 3) for l in loops]
+    return [
+        np.round(np.sum(np.angle(a[l][np.r_[1:64, 0]] / a[l])) / (2 * np.pi), 3)
+        for l in loops
+    ]
 
 
 def plot(tag):
@@ -87,9 +97,20 @@ def plot(tag):
     G1, G2 = np.meshgrid(g, g)
     m_ = (np.abs(y) < 0.3) & (np.abs(x) < lim + 2) & (np.abs(z) < lim + 2)
     fig, ax = plt.subplots(1, 3, figsize=(17, 5))
-    for i, (val, lab, cmap) in enumerate([(rho_, "density sum psi^2", "viridis"), (np.angle(a), "pair angle (v-projected)", "twilight"),
-                                          (np.abs(a) ** 2 / np.maximum(rho_, 1e-30), "fraction in seeded branch", "magma")]):
-        V_ = griddata((x[m_], z[m_]), val[m_], (G1, G2), method="nearest" if i == 1 else "linear")
+    for i, (val, lab, cmap) in enumerate(
+        [
+            (rho_, "density sum psi^2", "viridis"),
+            (np.angle(a), "pair angle (v-projected)", "twilight"),
+            (
+                np.abs(a) ** 2 / np.maximum(rho_, 1e-30),
+                "fraction in seeded branch",
+                "magma",
+            ),
+        ]
+    ):
+        V_ = griddata(
+            (x[m_], z[m_]), val[m_], (G1, G2), method="nearest" if i == 1 else "linear"
+        )
         im = ax[i].imshow(V_, origin="lower", extent=(-lim, lim, -lim, lim), cmap=cmap)
         ax[i].set_title(f"{lab} (xz)")
         fig.colorbar(im, ax=ax[i], shrink=0.8)
@@ -108,16 +129,34 @@ for t in range(args.T + 1):
         a = amp(w)
         wd = windings(a)
         dc = np.sum(rho_[tube] * d[tube]) / rho_[tube].sum()
-        rec.append([t, rho_.sum() / N0, rho_[tube].sum() / N0, rho_[struct].sum() / N0, dc,
-                    np.sum(np.abs(a) ** 2) / rho_.sum(), np.mean(wd), np.min(wd), np.max(wd)])
+        rec.append(
+            [
+                t,
+                rho_.sum() / N0,
+                rho_[tube].sum() / N0,
+                rho_[struct].sum() / N0,
+                dc,
+                np.sum(np.abs(a) ** 2) / rho_.sum(),
+                np.mean(wd),
+                np.min(wd),
+                np.max(wd),
+            ]
+        )
         if t % (args.T // 4) == 0:
-            print(f"  t {t}: norm {rec[-1][1]:.4f} tube {rec[-1][2]:.4f} struct {rec[-1][3]:.4f} d_mean {dc:.2f} "
-                  f"branch {rec[-1][5]:.3f} windings {wd}", flush=True)
+            print(
+                f"  t {t}: norm {rec[-1][1]:.4f} tube {rec[-1][2]:.4f} struct {rec[-1][3]:.4f} d_mean {dc:.2f} "
+                f"branch {rec[-1][5]:.3f} windings {wd}",
+                flush=True,
+            )
             if t:
                 plot(f"t{t:04d}")
     if t < args.T:
         w.step()
 rec = np.array(rec)
 print(f"  {args.T} ticks in {time.time() - t0:.0f}s", flush=True)
-np.savez(here / f"{name}_rec.npz", rec=rec, cols="t norm tube struct d_mean branch wind_mean wind_min wind_max",
-         args=str(vars(args)))
+np.savez(
+    here / f"{name}_rec.npz",
+    rec=rec,
+    cols="t norm tube struct d_mean branch wind_mean wind_min wind_max",
+    args=str(vars(args)),
+)

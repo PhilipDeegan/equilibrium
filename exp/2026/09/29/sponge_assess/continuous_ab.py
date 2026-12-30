@@ -43,7 +43,9 @@ def ic(ac, kind):
     if kind == "T":
         g = np.exp(-0.5 * np.sum(X**2, -1))
         A = np.stack([X[..., 1] * g, -X[..., 0] * g, 0 * g], -1)
-        ac.phi = np.where(ac.nb >= 0, np.einsum("k,nkc,kc->nk", C.W, A, C.D_HAT * args.h), 0.0)
+        ac.phi = np.where(
+            ac.nb >= 0, np.einsum("k,nkc,kc->nk", C.W, A, C.D_HAT * args.h), 0.0
+        )
         ac.u = np.zeros(ac.N)
     else:
         ac.u = np.exp(-(ac.r**2) / (2 * args.width**2))
@@ -65,14 +67,22 @@ def run(kind, variant):
     ac = build(R)
     ic(ac, kind)
     m = ac.r < r_in
-    t = np.clip((ac.r - r_in) / (ac.r.max() - r_in), 0, 1) if variant != "ref" else np.zeros(ac.N)
+    t = (
+        np.clip((ac.r - r_in) / (ac.r.max() - r_in), 0, 1)
+        if variant != "ref"
+        else np.zeros(ac.N)
+    )
     d = args.damp * t**2
     nb = ac.nb
     valid = nb >= 0
     dface = 0.5 * (d[:, None] + np.where(valid, d[np.where(valid, nb, 0)], d[:, None]))
     if variant == "prod":
         BC = _lat.continuous.BoundaryCondition
-        ac.cl.set_bc(BC.quadratic_sponge(target=0.0, damp_max=args.damp, r_all=ac.r, r_inner=r_in))
+        ac.cl.set_bc(
+            BC.quadratic_sponge(
+                target=0.0, damp_max=args.damp, r_all=ac.r, r_inner=r_in
+            )
+        )
     dt = C.stable_dt(ac)
     n = int(round(t_end / dt))
     a0 = amp(ac, m)

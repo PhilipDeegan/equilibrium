@@ -25,9 +25,14 @@ import numpy as np
 sys.path.insert(0, ".")
 from equilibrium import lattice as _lat
 from tst.substrate.adaptive import compute_dt
-from tst.substrate.adaptive.adaptive_flux_tube import find_toroidal_ring, init_toroidal_winding
+from tst.substrate.adaptive.adaptive_flux_tube import (
+    find_toroidal_ring,
+    init_toroidal_winding,
+)
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--R", type=float, default=30.0)
 parser.add_argument("--hops", type=int, default=4)
 parser.add_argument("--amplitude", type=float, default=1.0)
@@ -49,17 +54,28 @@ def run_config(args, sponge_fraction, damp_max, label):
     r_all = np.linalg.norm(np.array(cl.leaf_pos), axis=1)
     r_max = float(r_all.max())
     r_inner = r_max * (1.0 - sponge_fraction)
-    cl.set_bc(_lat.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=damp_max, r_all=r_all, r_inner=r_inner))
+    cl.set_bc(
+        _lat.BoundaryCondition.quadratic_sponge(
+            target=0.0, damp_max=damp_max, r_all=r_all, r_inner=r_inner
+        )
+    )
 
-    ring_js, ring_faces = find_toroidal_ring(cl, axis=args.axis, mode="square", hops=args.hops)
-    init_toroidal_winding(cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True)
+    ring_js, ring_faces = find_toroidal_ring(
+        cl, axis=args.axis, mode="square", hops=args.hops
+    )
+    init_toroidal_winding(
+        cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True
+    )
     lam = np.array(cl.leaf_lam)
     for j in ring_js:
         lam[j] = args.lam_ring
     cl.set_leaf_lam(lam)
 
     dt = compute_dt(cl)
-    print(f"[{label}] N={cl.n_leaves} sponge_fraction={sponge_fraction} damp_max={damp_max} r_inner={r_inner:.2f} dt={dt:.4e}", flush=True)
+    print(
+        f"[{label}] N={cl.n_leaves} sponge_fraction={sponge_fraction} damp_max={damp_max} r_inner={r_inner:.2f} dt={dt:.4e}",
+        flush=True,
+    )
 
     trace = []
     for step in range(args.n_steps):
@@ -73,7 +89,10 @@ def run_config(args, sponge_fraction, damp_max, label):
             trace.append((t_phys, H))
     trace = np.array(trace)
     H0 = trace[0, 1] if trace[0, 1] > 0 else trace[1, 1]
-    print(f"[{label}] H0={H0:.4e} H_final={trace[-1,1]:.4e} H_final/H0={trace[-1,1]/H0:.4f}", flush=True)
+    print(
+        f"[{label}] H0={H0:.4e} H_final={trace[-1,1]:.4e} H_final/H0={trace[-1,1]/H0:.4f}",
+        flush=True,
+    )
     return trace
 
 
@@ -88,7 +107,10 @@ def main():
     results = {}
     for frac, damp, label in configs:
         trace = run_config(args, frac, damp, label)
-        np.save(f"exp/2026/09/08/12_15_poynting_time_evolution/sponge_trace_{label}.npy", trace)
+        np.save(
+            f"exp/2026/09/08/12_15_poynting_time_evolution/sponge_trace_{label}.npy",
+            trace,
+        )
         results[label] = trace
 
     print("\n=== late-time H/H0 comparison (last quarter of run) ===")
@@ -96,7 +118,9 @@ def main():
         n = len(trace)
         q = trace[3 * n // 4 :, 1]
         H0 = trace[0, 1] if trace[0, 1] > 0 else trace[1, 1]
-        print(f"{label:20s}: H/H0 late-quarter mean={q.mean()/H0:.4e} std={q.std()/H0:.4e} (lower+flatter=better absorber)")
+        print(
+            f"{label:20s}: H/H0 late-quarter mean={q.mean()/H0:.4e} std={q.std()/H0:.4e} (lower+flatter=better absorber)"
+        )
     print("done", flush=True)
 
 

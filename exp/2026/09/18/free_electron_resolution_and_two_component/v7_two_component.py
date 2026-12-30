@@ -60,7 +60,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         that_x = -mid[:, 1] / safe_rho
         that_y = mid[:, 0] / safe_rho
         z_mid = mid[:, 2]
-        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(-0.5 * (z_mid / width) ** 2)
+        env_mid = np.exp(-0.5 * ((rho_mid - r) / width) ** 2) * np.exp(
+            -0.5 * (z_mid / width) ** 2
+        )
 
         K_plus = n / safe_rho
         theta_k_plus = K_plus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
@@ -70,7 +72,9 @@ def build_two_component_ic(lat, offsets, w, n, r, width, omega, phase, amplitude
         K_minus = -n / safe_rho
         theta_k_minus = K_minus * (that_x * offsets[k, 0] + that_y * offsets[k, 1])
         Phi_minus_amp = (2 * w[k] / omega) * np.sin(0.5 * theta_k_minus)
-        phi_minus_k = amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        phi_minus_k = (
+            amplitude * Phi_minus_amp * env_mid * np.cos(n * theta_mid - phase)
+        )
 
         phi[:, k] = phi_plus_k + phi_minus_k
     lat.phi = phi
@@ -83,7 +87,9 @@ def _verify_degenerate_limit():
     lat = SubstrateLattice(radius_cells=20.0)
     offsets, w = face_offsets(lat)
     omega = dispersion_omega(offsets, w, axis=1, K=2 / 10.0)
-    build_two_component_ic(lat, offsets, w, n=2, r=10.0, width=2.0, omega=omega, phase=0.0)
+    build_two_component_ic(
+        lat, offsets, w, n=2, r=10.0, width=2.0, omega=omega, phase=0.0
+    )
     phi_max = float(np.abs(lat.phi).max())
     assert phi_max < 1e-10, f"phase=0 should give exactly phi=0, got max|phi|={phi_max}"
     print(f"[verify] phase=0 degenerate limit OK, max|phi|={phi_max:.2e}")
@@ -115,7 +121,9 @@ def run_one(n, r, width, R_domain, phase, n_periods_target, report_every, alpha)
     offsets, w = face_offsets(lat)
     K = n / r
     omega_pred = dispersion_omega(offsets, w, axis=1, K=K)
-    theta, env, rho = build_two_component_ic(lat, offsets, w, n, r, width, omega_pred, phase)
+    theta, env, rho = build_two_component_ic(
+        lat, offsets, w, n, r, width, omega_pred, phase
+    )
     mask = env > 0.05 * env.max()
 
     dt = lat.stable_dt()
@@ -208,7 +216,10 @@ def main():
         for alpha in alphas
     ]
 
-    print(f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers...", flush=True)
+    print(
+        f"running {len(tasks)} (phase,alpha) tasks across {N_WORKERS} workers...",
+        flush=True,
+    )
     with Pool(processes=N_WORKERS) as pool:
         raw = pool.map(_worker, tasks)
 
@@ -235,7 +246,11 @@ def main():
         growths = [r["spread_growth"] for r in res_list]
         alpha_star = find_crossover(alphas_sorted, growths)
         print(f"--> alpha* (spread_growth==0, linear interp): {alpha_star:.3f}")
-        all_results[phase] = {"alphas": alphas_sorted, "res": res_list, "alpha_star": alpha_star}
+        all_results[phase] = {
+            "alphas": alphas_sorted,
+            "res": res_list,
+            "alpha_star": alpha_star,
+        }
 
     print("\n=== summary: crossover alpha* per phase ===")
     print(f"{'phase/pi':>10} {'alpha*':>8}")
@@ -252,7 +267,9 @@ def main():
             for i, (phase, d) in enumerate(all_results.items())
         },
         **{
-            f"phase{i}_slope": np.array([res["slope_frac_per_period"] for res in d["res"]])
+            f"phase{i}_slope": np.array(
+                [res["slope_frac_per_period"] for res in d["res"]]
+            )
             for i, (phase, d) in enumerate(all_results.items())
         },
     )

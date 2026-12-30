@@ -37,10 +37,18 @@ for s, l0, case, d in runs:
         ax[row, 1].plot(xx, Et, **kw)
         ax[row, 2].semilogy(xx, amp[:, modes.index((1, 1))], **kw)
         if case != "helix":
-            ax[row, 2].semilogy(xx, amp[:, modes.index((1, -1))], color=colour[(s, l0)], ls=":", lw=1)
+            ax[row, 2].semilogy(
+                xx, amp[:, modes.index((1, -1))], color=colour[(s, l0)], ls=":", lw=1
+            )
         ax[row, 3].semilogy(xx, gf, **kw)
-        for c, yl in enumerate(["E_struct (r < r0 + 4w) / initial", "E_tube / E0",
-                                "|a_(n,+1)| (dotted: |a_(n,-1)| of pairs)", "grid-scale fraction of u (tube)"]):
+        for c, yl in enumerate(
+            [
+                "E_struct (r < r0 + 4w) / initial",
+                "E_tube / E0",
+                "|a_(n,+1)| (dotted: |a_(n,-1)| of pairs)",
+                "grid-scale fraction of u (tube)",
+            ]
+        ):
             ax[row, c].set_xlabel(xl)
             ax[row, c].set_ylabel(yl)
     for j, m in enumerate(((1, 1), (1, -1))):
@@ -51,10 +59,14 @@ for s, l0, case, d in runs:
         n = len(t) // 3
         late = np.polyfit(t[-n:], ph[-n:], 1)[0]
         early = np.polyfit(t[:n], ph[:n], 1)[0]
-        print(f"{lab:24s} mode {m}: |a| {amp[0, modes.index(m)]:.4f} -> {amp[-1, modes.index(m)]:.4f}  "
-              f"phase rate early {early:+.4f} late {late:+.4f}")
-    print(f"{lab:24s} sigma_tube(0) {sig[0]:.3f}  E_struct end {Es[-1]:.3f}  E_tube end {Et[-1]:.3f}  "
-          f"grid frac {gf[0]:.2e} -> {gf[-1]:.2e}  tau/t {tau[-1] / t[-1]:.3f}  E_sponge end {r[-1, 7]:.3f}")
+        print(
+            f"{lab:24s} mode {m}: |a| {amp[0, modes.index(m)]:.4f} -> {amp[-1, modes.index(m)]:.4f}  "
+            f"phase rate early {early:+.4f} late {late:+.4f}"
+        )
+    print(
+        f"{lab:24s} sigma_tube(0) {sig[0]:.3f}  E_struct end {Es[-1]:.3f}  E_tube end {Et[-1]:.3f}  "
+        f"grid frac {gf[0]:.2e} -> {gf[-1]:.2e}  tau/t {tau[-1] / t[-1]:.3f}  E_sponge end {r[-1, 7]:.3f}"
+    )
 for j, m in enumerate(((1, 1), (1, -1))):
     axp[j].set_xlabel("t")
     axp[j].set_ylabel(f"unwrapped phase of a_{m} - initial")

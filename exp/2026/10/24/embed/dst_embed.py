@@ -5,6 +5,7 @@ aligned (body axis +z) / opposed (-z) / tilt45 (axis in y-z at 45 deg). B0 = fra
 Native scorecard on the deviation d = phi - phi_amb0: body content |d|^2 inside r < a (moving centre = content
 centroid), overlap <d, body0>, ambient exchange c = <phi, amb0> / |amb0|^2 - 1, loop content |D1 d|^2 vs initial,
 centroid drift."""
+
 import argparse
 import time
 from pathlib import Path
@@ -49,7 +50,14 @@ def taylor(X):
     k = lam * rs
     j1, j1p = spherical_jn(1, k), spherical_jn(1, k, derivative=True)
     Br, Bt, Bp = 2 * j1 / k * ct, -(j1 / k + j1p) * st, j1 * st
-    B = np.stack([Br * st * cp + Bt * ct * cp - Bp * sp, Br * st * sp + Bt * ct * sp + Bp * cp, Br * ct - Bt * st], 1)
+    B = np.stack(
+        [
+            Br * st * cp + Bt * ct * cp - Bp * sp,
+            Br * st * sp + Bt * ct * sp + Bp * cp,
+            Br * ct - Bt * st,
+        ],
+        1,
+    )
     return np.where((r < a_)[:, None], B @ R.T, 0.0)
 
 
@@ -63,9 +71,15 @@ for _ in range(int(round(args.smooth / 0.02))):
 body = C.project_div_free(ac, body)
 body *= args.vmax / np.abs(C.reconstruct_A(ac, body)).max()
 kk = 2 * np.pi / side
-amb = C.sample_A(ac, lambda X: np.stack([0 * X[:, 0], np.sin(kk * X[:, 0]), np.cos(kk * X[:, 0])], 1))
+amb = C.sample_A(
+    ac, lambda X: np.stack([0 * X[:, 0], np.sin(kk * X[:, 0]), np.cos(kk * X[:, 0])], 1)
+)
 amb = C.project_div_free(ac, amb)
-amb *= args.frac * args.vmax / max(np.abs(C.reconstruct_A(ac, amb)).max(), 1e-300) if args.frac > 0 else 0.0
+amb *= (
+    args.frac * args.vmax / max(np.abs(C.reconstruct_A(ac, amb)).max(), 1e-300)
+    if args.frac > 0
+    else 0.0
+)
 ac.u, ac.phi = np.zeros(N), body + amb
 D1, _ = C._dec_ops(ac)
 nb0 = np.linalg.norm(body)
@@ -73,7 +87,10 @@ na2 = max(np.sum(amb * amb), 1e-300)
 w0 = np.sum((D1 @ body.ravel()) ** 2)
 dt = 0.4 / float(np.sum(W**2))
 nst, ev = int(round(args.T / dt)), max(1, int(round(args.every / dt)))
-print(f"P {args.P} a {a_} N {N} orient {args.orient} frac {args.frac}  ticks {nst}", flush=True)
+print(
+    f"P {args.P} a {a_} N {N} orient {args.orient} frac {args.frac}  ticks {nst}",
+    flush=True,
+)
 tw, hist = time.time(), []
 for s in range(nst + 1):
     if s % ev == 0:
@@ -81,7 +98,11 @@ for s in range(nst + 1):
         d = ph - amb
         ec = 0.25 * np.sum(d**2, 1)
         Ed = ec.sum()
-        cen = np.angle(np.sum(ec[:, None] * np.exp(2j * np.pi * x / side), 0)) * side / (2 * np.pi)
+        cen = (
+            np.angle(np.sum(ec[:, None] * np.exp(2j * np.pi * x / side), 0))
+            * side
+            / (2 * np.pi)
+        )
         rb = np.linalg.norm(wrapx(x - cen), axis=1)
         inside = ec[rb < a_].sum() / Ed
         ov = np.sum(d * body) / (np.linalg.norm(d) * nb0)
@@ -89,15 +110,20 @@ for s in range(nst + 1):
         wl = np.sum((D1 @ d.ravel()) ** 2) / w0
         Et = 0.25 * np.sum(ph**2)
         hist.append((s * dt, Et, Ed, inside, ov, cx, wl, *cen))
-        print(f"  t {s * dt:6.1f}  Etot {Et:.6e}  Ebody/Ebody0 {Ed / hist[0][2]:.4f}  inside {inside:.4f}  overlap {ov:.4f}"
-              f"  amb_exch {cx:+.4e}  loops/loops0 {wl:.3f}  cen {cen[0]:+.2f} {cen[1]:+.2f} {cen[2]:+.2f}"
-              f"  (ETA {(time.time() - tw) / max(s, 1) * (nst - s) / 60:.1f} min)", flush=True)
+        print(
+            f"  t {s * dt:6.1f}  Etot {Et:.6e}  Ebody/Ebody0 {Ed / hist[0][2]:.4f}  inside {inside:.4f}  overlap {ov:.4f}"
+            f"  amb_exch {cx:+.4e}  loops/loops0 {wl:.3f}  cen {cen[0]:+.2f} {cen[1]:+.2f} {cen[2]:+.2f}"
+            f"  (ETA {(time.time() - tw) / max(s, 1) * (nst - s) / 60:.1f} min)",
+            flush=True,
+        )
     if s == nst:
         break
     alat.step_cartan(0, dt, 1.0, 2)
 h = np.array(hist)
-print(f"RESULT {args.orient} frac {args.frac}  Etot drift {h[-1, 1] / h[0, 1] - 1:+.1e}  Ebody {h[-1, 2] / h[0, 2]:.4f}  inside {h[0, 3]:.3f}->{h[-1, 3]:.3f}"
-      f"  overlap {h[-1, 4]:.4f}  amb_exch {h[-1, 5]:+.3e}  loops {h[-1, 6]:.2f}  cen {h[-1, 7]:+.2f} {h[-1, 8]:+.2f} {h[-1, 9]:+.2f}")
+print(
+    f"RESULT {args.orient} frac {args.frac}  Etot drift {h[-1, 1] / h[0, 1] - 1:+.1e}  Ebody {h[-1, 2] / h[0, 2]:.4f}  inside {h[0, 3]:.3f}->{h[-1, 3]:.3f}"
+    f"  overlap {h[-1, 4]:.4f}  amb_exch {h[-1, 5]:+.3e}  loops {h[-1, 6]:.2f}  cen {h[-1, 7]:+.2f} {h[-1, 8]:+.2f} {h[-1, 9]:+.2f}"
+)
 if args.save:
     Path(args.save).parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(args.save, phi=ac.phi, amb=amb, body=body, hist=h)

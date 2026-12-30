@@ -83,10 +83,19 @@ def radial_profile(de, r_from_bump):
     return out
 
 
-def run_lam_target(alat, cl, lam_val, scale, r_axis, bump_center, bump_w, r_bump, mask_bump, dt):
+def run_lam_target(
+    alat, cl, lam_val, scale, r_axis, bump_center, bump_w, r_bump, mask_bump, dt
+):
     b_max, r_axis_chk = init_electron_dipole_ic_vecpot(
-        cl, R_sph=1.0, scale=scale, B0=1.0, lam_target=lam_val, u_bg=0.0,
-        amplitude=1.0, div_clean=True, clean_rtol=1e-8,
+        cl,
+        R_sph=1.0,
+        scale=scale,
+        B0=1.0,
+        lam_target=lam_val,
+        u_bg=0.0,
+        amplitude=1.0,
+        div_clean=True,
+        clean_rtol=1e-8,
     )
     phi_clean = np.array(cl.leaf_phi)
     u_clean = np.array(cl.leaf_u)
@@ -167,16 +176,29 @@ def main():
 
     # geometry (r_axis fixed across lam_target values -- same B0/k_)
     _, r_axis = init_electron_dipole_ic_vecpot(
-        cl, R_sph=1.0, scale=scale, B0=1.0, lam_target=0.0, u_bg=0.0, amplitude=1.0, div_clean=True
+        cl,
+        R_sph=1.0,
+        scale=scale,
+        B0=1.0,
+        lam_target=0.0,
+        u_bg=0.0,
+        amplitude=1.0,
+        div_clean=True,
     )
     pos = np.array(cl.leaf_pos)
     bump_center = np.array([r_axis, 0.0, 0.0])
     bump_w = BUMP_WIDTH_FRAC * scale
     r_bump = np.linalg.norm(pos - bump_center, axis=1)
     mask_bump = r_bump <= 3.0 * bump_w
-    print(f"N={cl.n_leaves}  scale={scale:.2f}  r_axis={r_axis:.3f}  dt={dt:.4e}  bump_w={bump_w:.2f}", flush=True)
+    print(
+        f"N={cl.n_leaves}  scale={scale:.2f}  r_axis={r_axis:.3f}  dt={dt:.4e}  bump_w={bump_w:.2f}",
+        flush=True,
+    )
 
-    print(f"\n=== static-lam sweep, {N_STEPS} steps each, paired bump/no-bump ===", flush=True)
+    print(
+        f"\n=== static-lam sweep, {N_STEPS} steps each, paired bump/no-bump ===",
+        flush=True,
+    )
     results = {}
     for lam_val in LAM_TARGETS:
         results[lam_val] = run_lam_target(
@@ -189,14 +211,19 @@ def main():
     for lam_val in LAM_TARGETS[1:]:
         r = results[lam_val]
         ratio = r["min_val"] / base if base > 0 else float("nan")
-        print(f"  lam_target={lam_val}: E_bump min = {r['min_val']:.4e}  (x{ratio:.2f} vs baseline)", flush=True)
+        print(
+            f"  lam_target={lam_val}: E_bump min = {r['min_val']:.4e}  (x{ratio:.2f} vs baseline)",
+            flush=True,
+        )
 
     out = {}
     for lam_val, r in results.items():
         key = f"lam{lam_val:g}"
         out[f"t_{key}"] = r["times"]
         out[f"Ebump_{key}"] = r["E_bump"]
-    np.savez("exp/2026/09/21/electron_dipole_perturb_restoring/results_static_lam.npz", **out)
+    np.savez(
+        "exp/2026/09/21/electron_dipole_perturb_restoring/results_static_lam.npz", **out
+    )
     print("\nsaved results_static_lam.npz", flush=True)
 
 

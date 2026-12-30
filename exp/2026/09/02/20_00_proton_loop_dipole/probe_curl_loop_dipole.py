@@ -31,6 +31,7 @@ import numpy as np
 from scipy.special import ellipe, ellipk
 
 import sys
+
 sys.path.insert(0, ".")
 from equilibrium.substrate.curl import b_vec_vectorized
 from equilibrium.substrate.lattice import SubstrateLattice
@@ -50,7 +51,9 @@ def _a_phi(rho, z, a):
     k2 = np.clip(_k2(safe_rho, z, a), 0.0, 1.0 - 1e-12)
     K = ellipk(k2)
     E = ellipe(k2)
-    val = (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
+    val = (
+        (1.0 / np.pi) * np.sqrt(a / safe_rho) / np.sqrt(k2) * ((1.0 - k2 / 2.0) * K - E)
+    )
     # A_phi ~ rho near the axis (regular); explicit small-rho fadeout avoids
     # the ill-conditioned sqrt(a/rho) evaluation instead of trusting float
     # cancellation there.
@@ -68,7 +71,11 @@ def _b_field(rho, z, a):
     denom_pm = np.where(denom_pm > 1e-9, denom_pm, 1e-9)
     root = np.sqrt((a + safe_rho) ** 2 + z**2)
     prefactor = 1.0 / (2.0 * np.pi)
-    b_rho = prefactor * (z / (safe_rho * root)) * (-K + (a**2 + safe_rho**2 + z**2) / denom_pm * E)
+    b_rho = (
+        prefactor
+        * (z / (safe_rho * root))
+        * (-K + (a**2 + safe_rho**2 + z**2) / denom_pm * E)
+    )
     b_z = prefactor * (1.0 / root) * (K + (a**2 - safe_rho**2 - z**2) / denom_pm * E)
     b_rho = np.where(rho > 1e-6, b_rho, 0.0)
     return b_rho, b_z
@@ -117,9 +124,13 @@ def run():
     # azimuthal component -- B_phi should vanish (like the wire's B_z=0).
     mask0 = have & (d_loop > 2.0) & (rho > 0.5)
     b_phi_rms = float(np.sqrt(np.mean(b_phi_meas[mask0] ** 2)))
-    signal_rms = float(np.sqrt(np.mean((Bx[mask0] ** 2 + By[mask0] ** 2 + Bz[mask0] ** 2))))
-    print(f"\n[axisymmetry] B_phi_rms={b_phi_rms:.4e}  |B|_rms={signal_rms:.4e}"
-          f"  ratio={b_phi_rms/signal_rms:.4e}")
+    signal_rms = float(
+        np.sqrt(np.mean((Bx[mask0] ** 2 + By[mask0] ** 2 + Bz[mask0] ** 2)))
+    )
+    print(
+        f"\n[axisymmetry] B_phi_rms={b_phi_rms:.4e}  |B|_rms={signal_rms:.4e}"
+        f"  ratio={b_phi_rms/signal_rms:.4e}"
+    )
 
     # --- On-axis Bz(z): pure classical dipole falloff, zero near-field
     # complication (rho=0 exactly, no elliptic integral needed for target).
@@ -161,10 +172,14 @@ def run():
 
     on_axis_ratios = np.array(on_axis_ratios)
     eq_ratios = np.array(eq_ratios)
-    print(f"\n-> on-axis ratio: mean={on_axis_ratios.mean():.4f} std={on_axis_ratios.std():.4f}"
-          f"  (n={len(on_axis_ratios)})")
-    print(f"-> equatorial ratio: mean={eq_ratios.mean():.4f} std={eq_ratios.std():.4f}"
-          f"  (n={len(eq_ratios)})")
+    print(
+        f"\n-> on-axis ratio: mean={on_axis_ratios.mean():.4f} std={on_axis_ratios.std():.4f}"
+        f"  (n={len(on_axis_ratios)})"
+    )
+    print(
+        f"-> equatorial ratio: mean={eq_ratios.mean():.4f} std={eq_ratios.std():.4f}"
+        f"  (n={len(eq_ratios)})"
+    )
     print(f"-> B_phi/|B| (should be ~0): {b_phi_rms/signal_rms:.4e}")
 
 

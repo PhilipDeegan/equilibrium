@@ -30,7 +30,13 @@ def main():
     lat = SubstrateLattice.cylinder(R, HALF_LEN, axis=AXIS)
     print(f"N={lat.N}  build_time={time.time()-t_build:.1f}s", flush=True)
 
-    p = seed_traveling_wave(lat, AXIS, amplitude=1.0, n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH, envelope_wavelengths=4.0)
+    p = seed_traveling_wave(
+        lat,
+        AXIS,
+        amplitude=1.0,
+        n_cells_per_wavelength=N_CELLS_PER_WAVELENGTH,
+        envelope_wavelengths=4.0,
+    )
     wavelength, T = p["wavelength"], p["T"]
     offsets, _ = face_offsets(lat)
     a_axial = float(abs(offsets[13, AXIS]))
@@ -58,7 +64,9 @@ def main():
 
     z_all = lat.pos[:, AXIS]
     r_perp = np.linalg.norm(np.delete(lat.pos, AXIS, axis=1), axis=1)
-    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (np.abs(z_all + wavelength) < 0.5 * HALF_LEN)
+    axial_ok = (np.abs(z_all) < 0.5 * HALF_LEN) & (
+        np.abs(z_all + wavelength) < 0.5 * HALF_LEN
+    )
     core = (r_perp < 0.5 * R) & axial_ok
 
     tree = cKDTree(lat.pos)

@@ -43,23 +43,60 @@ p.add_argument("--S", type=int, default=1, help="parallel strands")
 p.add_argument("--q", type=int, default=1)
 p.add_argument("--a", type=float, default=10.0)
 p.add_argument("--r0", type=float, default=30.0)
-p.add_argument("--P", type=int, default=346, help="box period in grid units (even); side = P / sqrt3")
-p.add_argument("--img_seg", type=int, default=12, help="polygon segments per turn for the 26 outer images")
+p.add_argument(
+    "--P",
+    type=int,
+    default=346,
+    help="box period in grid units (even); side = P / sqrt3",
+)
+p.add_argument(
+    "--img_seg",
+    type=int,
+    default=12,
+    help="polygon segments per turn for the 26 outer images",
+)
 p.add_argument("--T", type=int, default=1200)
 p.add_argument("--every", type=int, default=20)
 p.add_argument("--n_plot", type=int, default=4)
 p.add_argument("--damp", type=float, default=0.05)
 p.add_argument("--seg_per_turn", type=int, default=96)
 p.add_argument("--z0", type=float, default=0.0)
-p.add_argument("--theta0", type=float, default=0.0, help="rotate the seed strand about z by this many degrees")
-p.add_argument("--walk_xi", action="store_true", help="xi = true core width (walk dispersion n/(6m)), not the c^2 = 1/3 label")
+p.add_argument(
+    "--theta0",
+    type=float,
+    default=0.0,
+    help="rotate the seed strand about z by this many degrees",
+)
+p.add_argument(
+    "--walk_xi",
+    action="store_true",
+    help="xi = true core width (walk dispersion n/(6m)), not the c^2 = 1/3 label",
+)
 p.add_argument("--threads", type=int, default=8)
-p.add_argument("--recentre", type=int, default=0, help="every this many ticks shift the state by whole lattice vectors along z so zc ~ 0 (0 = off)")
-p.add_argument("--parity", action="store_true", help="alternate with the parity-image tick (walk.py parity; aniso/status.md)")
+p.add_argument(
+    "--recentre",
+    type=int,
+    default=0,
+    help="every this many ticks shift the state by whole lattice vectors along z so zc ~ 0 (0 = off)",
+)
+p.add_argument(
+    "--parity",
+    action="store_true",
+    help="alternate with the parity-image tick (walk.py parity; aniso/status.md)",
+)
 p.add_argument("--tag", default="")
-p.add_argument("--resume", default="", help="state_t*.npz to continue from (its t, z_shift); seed skipped")
+p.add_argument(
+    "--resume",
+    default="",
+    help="state_t*.npz to continue from (its t, z_shift); seed skipped",
+)
 p.add_argument("--snap_root", default="/bk/dst/2026/10/04/pbox")
-p.add_argument("--state_every", type=int, default=0, help="full state every this many ticks (0 = every plot)")
+p.add_argument(
+    "--state_every",
+    type=int,
+    default=0,
+    help="full state every this many ticks (0 = every plot)",
+)
 args = p.parse_args()
 c2 = 1.0 / 3.0
 xi = args.xi
@@ -84,7 +121,9 @@ def strand(j, seg=None):
     tp = args.N * s + 2 * np.pi * j / args.S
     rr = args.r0 + args.a * np.cos(tp)
     s0 = s + np.radians(args.theta0)
-    return np.stack([rr * np.cos(s0), rr * np.sin(s0), args.z0 + args.a * np.sin(tp)], 1)
+    return np.stack(
+        [rr * np.cos(s0), rr * np.sin(s0), args.z0 + args.a * np.sin(tp)], 1
+    )
 
 
 strands = [strand(j) for j in range(args.S)]
@@ -102,11 +141,26 @@ if args.resume:
     del ck
 else:
     coarse = [strand(j, args.img_seg) for j in range(args.S)]
-    shifts = [np.array([a, b, c]) * side for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if a or b or c]
+    shifts = [
+        np.array([a, b, c]) * side
+        for a in (-1, 0, 1)
+        for b in (-1, 0, 1)
+        for c in (-1, 0, 1)
+        if a or b or c
+    ]
 
     def phase(X):
-        return 0.5 * args.q * (sum(solid_angle(P, X, n_threads=args.threads) for P in strands)
-                               + sum(solid_angle(P, X, shifts=shifts, n_threads=args.threads) for P in coarse))
+        return (
+            0.5
+            * args.q
+            * (
+                sum(solid_angle(P, X, n_threads=args.threads) for P in strands)
+                + sum(
+                    solid_angle(P, X, shifts=shifts, n_threads=args.threads)
+                    for P in coarse
+                )
+            )
+        )
 
     rng_ = np.random.default_rng(0)
     jumps = []
@@ -116,7 +170,9 @@ else:
         hi = smp.copy()
         hi[:, ax] += side
         jump = np.angle(np.mean(np.exp(1j * (phase(hi) - phase(smp)))))
-        print(f"  seed: mean phase jump across face {'xyz'[ax]} {jump:+.4f}", flush=True)
+        print(
+            f"  seed: mean phase jump across face {'xyz'[ax]} {jump:+.4f}", flush=True
+        )
         jumps.append(jump)
     Om = 2 * (phase(pos) - sum(jumps[a] * pos[:, a] / side for a in range(3))) / args.q
     d = cKDTree(np.concatenate(strands)).query(pos, workers=args.threads)[0]
@@ -132,7 +188,9 @@ rm = args.a + 3 * xi
 def probes(rc, zc):
     """centre circle and meridional circle (y = 0, x > 0) of the torus centred at (rho, z) = (rc, zc)."""
     pc = tree.query(np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1))[1]
-    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[1]
+    pm = tree.query(np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1))[
+        1
+    ]
     return pc, pm
 
 
@@ -141,9 +199,12 @@ snap_dir.mkdir(parents=True, exist_ok=True)
 np.save(snap_dir / "pos.npy", pos)
 
 
-print(f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
-      f"(toroidal advance per turn) {2 * np.pi * args.r0 / args.N:.1f} cells at r0, inner-side turn spacing "
-      f"{2 * np.pi * (args.r0 - args.a) / (args.N * args.S):.1f}", flush=True)
+print(
+    f"{name}: N_cells={len(pos)} build+seed {time.time() - t0:.0f}s; g {g:.4f} xi {xi:.2f}; strand pitch "
+    f"(toroidal advance per turn) {2 * np.pi * args.r0 / args.N:.1f} cells at r0, inner-side turn spacing "
+    f"{2 * np.pi * (args.r0 - args.a) / (args.N * args.S):.1f}",
+    flush=True,
+)
 
 
 def amp():
@@ -173,7 +234,8 @@ def recentre(zc):
 
 def state():
     """co-moving: the torus centre (rc, zc) = core-weighted mean (rho, z); probes and minor radius relative to it.
-    Also the deficit sum(rho0 - rho) within a + 4 xi (D_near) and a + 1.5 xi (D_core) of the centre circle."""
+    Also the deficit sum(rho0 - rho) within a + 4 xi (D_near) and a + 1.5 xi (D_core) of the centre circle.
+    """
     rho_ = w.density()
     a_ = amp()
     core = (rho_ < 0.25 * args.rho0) & inner
@@ -205,26 +267,48 @@ def plot(tag, rc=None, zc=0.0):
     fig, ax = plt.subplots(1, 3, figsize=(19, 6))
     zp = z[np.argmin(np.abs(z - zc))]
     m_ = (np.abs(z - zp) < 0.05) & (np.abs(x) < lim + 2) & (np.abs(y) < lim + 2)
-    im = ax[0].imshow(griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"), origin="lower",
-                      extent=(-lim, lim, -lim, lim), cmap="viridis")
+    im = ax[0].imshow(
+        griddata((x[m_], y[m_]), rho_[m_], (G1, G2), method="linear"),
+        origin="lower",
+        extent=(-lim, lim, -lim, lim),
+        cmap="viridis",
+    )
     ax[0].set_title(f"density, xy lattice plane z = {zp:+.2f} (nearest zc)")
     fig.colorbar(im, ax=ax[0], shrink=0.8)
     core = (rho_ < 0.25 * args.rho0) & inner
-    sc = ax[1].scatter(x[core], y[core], c=z[core] - zc, s=1, cmap="coolwarm", vmin=-args.a - xi,
-                    vmax=args.a + xi)
+    sc = ax[1].scatter(
+        x[core],
+        y[core],
+        c=z[core] - zc,
+        s=1,
+        cmap="coolwarm",
+        vmin=-args.a - xi,
+        vmax=args.a + xi,
+    )
     for P in strands:
         ax[1].plot(*P[:, :2].T, "k-", lw=0.3, alpha=0.4)
     ax[1].set_xlim(-lim, lim)
     ax[1].set_ylim(-lim, lim)
     ax[1].set_aspect("equal")
-    ax[1].set_title(f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand")
+    ax[1].set_title(
+        f"core cells (rho < 0.25), colour z - zc (zc {zc:+.1f}); grey = seed strand"
+    )
     fig.colorbar(sc, ax=ax[1], shrink=0.8)
     lim2 = args.a + 4 * xi
-    m2 = (np.abs(y) < 0.3) & (x > 0) & (np.abs(x - rc) < lim2 + 2) & (np.abs(z - zc) < lim2 + 2)
+    m2 = (
+        (np.abs(y) < 0.3)
+        & (x > 0)
+        & (np.abs(x - rc) < lim2 + 2)
+        & (np.abs(z - zc) < lim2 + 2)
+    )
     g2 = np.linspace(-lim2, lim2, 201)
     H1, H2 = np.meshgrid(rc + g2, zc + g2)
-    im = ax[2].imshow(griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"), origin="lower",
-                      extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2), cmap="viridis")
+    im = ax[2].imshow(
+        griddata((x[m2], z[m2]), rho_[m2], (H1, H2), method="linear"),
+        origin="lower",
+        extent=(rc - lim2, rc + lim2, zc - lim2, zc + lim2),
+        cmap="viridis",
+    )
     ax[2].set_title("density, meridional plane y = 0, centred on (rc, zc)")
     fig.colorbar(im, ax=ax[2], shrink=0.8)
     fig.suptitle(f"{name}  t = {w.t}  (frame shifted by {z_shift:+.1f} in z)")
@@ -242,18 +326,34 @@ for t in range(t_start, args.T + 1, args.every):
         st = state()
         rec.append([t] + st)
         if t % (plot_every // 2) < args.every:
-            print(f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
-                  f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f}), "
-                  f"D_near {st[7]:.0f} D_core {st[8]:.0f}, frame shift {st[9]:+.1f}", flush=True)
-        if t % (args.state_every or plot_every) < args.every and (t > t_start or not args.resume):
+            print(
+                f"  t {t}: core cells {st[0]}, minor radius {st[1]:.1f}, helix phase {st[2]:+.3f}, winding centre "
+                f"circle {st[3]:+.2f}, meridional {st[4]:+.2f}, centre (rho, z) ({st[5]:.1f}, {st[6]:+.1f}), "
+                f"D_near {st[7]:.0f} D_core {st[8]:.0f}, frame shift {st[9]:+.1f}",
+                flush=True,
+            )
+        if t % (args.state_every or plot_every) < args.every and (
+            t > t_start or not args.resume
+        ):
             Ls, Rs = w.state()
             np.savez(snap_dir / f"state_t{t:05d}.npz", t=t, L=Ls, R=Rs, z_shift=z_shift)
         if t and t % plot_every < args.every:
             plot(f"t{t:05d}", st[5], st[6])
-    if args.recentre and t > t_start and t % args.recentre < args.every and np.isfinite(st[6]):
+    if (
+        args.recentre
+        and t > t_start
+        and t % args.recentre < args.every
+        and np.isfinite(st[6])
+    ):
         recentre(st[6])
     if t < args.T:
         w.step(args.every)
 rec = np.array(rec, float)
 print(f"  {args.T} ticks in {time.time() - t0:.0f}s", flush=True)
-np.savez(run_dir / (f"rec_from{t_start}.npz" if t_start else "rec.npz"), rec=rec, args=str(vars(args)), xi=xi, g=g)
+np.savez(
+    run_dir / (f"rec_from{t_start}.npz" if t_start else "rec.npz"),
+    rec=rec,
+    args=str(vars(args)),
+    xi=xi,
+    g=g,
+)

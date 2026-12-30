@@ -1,4 +1,5 @@
 """quadratic form Q of the kinetic part, kin(k) ~ k.Q.k, fitted at |k| 0.02, for one-axis tick cycles."""
+
 import numpy as np
 
 from axial_ticks import Ca, seq, kin, X, Xp
@@ -20,6 +21,11 @@ def Q(f, t, kk=0.02):
 
 x, y, z = (Ca(a) for a in range(3))
 xp, yp, zp = (Ca(a, True) for a in range(3))
-for name, s in {"XXp": [X, Xp], "xyz": [x, y, z], "xyzzyx": [x, y, z, z, y, x], "xyz xp yp zp": [x, y, z, xp, yp, zp],
-                "xxp yyp zzp": [x, xp, y, yp, z, zp]}.items():
+for name, s in {
+    "XXp": [X, Xp],
+    "xyz": [x, y, z],
+    "xyzzyx": [x, y, z, z, y, x],
+    "xyz xp yp zp": [x, y, z, xp, yp, zp],
+    "xxp yyp zzp": [x, xp, y, yp, z, zp],
+}.items():
     print(name, "\n", np.round(Q(*seq(s)), 4))

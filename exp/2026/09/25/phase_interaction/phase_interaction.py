@@ -12,6 +12,7 @@ time-averaged over whole periods after spin-up.
 Driven sources are pinned in amplitude: this measures the SIGN of the
 interaction only, not evidence for a real particle.
 """
+
 import argparse
 import time
 
@@ -20,7 +21,9 @@ import numpy as np
 from equilibrium import lattice as _lat
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 p = argparse.ArgumentParser()
 p.add_argument("--R", type=float, default=40.0)
@@ -39,7 +42,11 @@ c0 = C.C0
 def make():
     ac = C.anchor_cluster(args.R, 1.0, args.threads)
     r = np.linalg.norm(ac.pos, axis=1)
-    ac.cl.set_bc(ct.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=0.02, r_all=r, r_inner=0.8 * r.max()))
+    ac.cl.set_bc(
+        ct.BoundaryCondition.quadratic_sponge(
+            target=0.0, damp_max=0.02, r_all=r, r_inner=0.8 * r.max()
+        )
+    )
     return ac, r
 
 
@@ -84,7 +91,11 @@ def run(centres, phases):
 
 
 tag = f"w{args.w:g}"
-print(f"R={args.R} s={args.s} w={args.w} " + (f"k={args.w/c0:.4f} lambda={2*np.pi*c0/args.w:.1f}" if args.w > 0 else "DC"), flush=True)
+print(
+    f"R={args.R} s={args.s} w={args.w} "
+    + (f"k={args.w/c0:.4f} lambda={2*np.pi*c0/args.w:.1f}" if args.w > 0 else "DC"),
+    flush=True,
+)
 rows = []
 t0 = time.time()
 for d in [float(v) for v in args.ds.split(",")]:
@@ -95,8 +106,11 @@ for d in [float(v) for v in args.ds.split(",")]:
     Hanti = run([c1, c2], [0.0, np.pi])
     Ein, Eanti = Hin - H1 - H2, Hanti - H1 - H2
     rows.append((d, H1, H2, Hin, Hanti, Ein, Eanti))
-    print(f"d={d:5.1f}  H1={H1:.5e} H2={H2:.5e}  E_int in-phase={Ein:+.5e}  anti={Eanti:+.5e}  "
-          f"d*E_in={d*Ein:+.4e} ({time.time()-t0:.0f}s)", flush=True)
+    print(
+        f"d={d:5.1f}  H1={H1:.5e} H2={H2:.5e}  E_int in-phase={Ein:+.5e}  anti={Eanti:+.5e}  "
+        f"d*E_in={d*Ein:+.4e} ({time.time()-t0:.0f}s)",
+        flush=True,
+    )
 rows = np.array(rows)
 np.save(f"phase_interaction_{tag}.npy", rows)
 d, Ein, Eanti = rows[:, 0], rows[:, 5], rows[:, 6]
@@ -104,4 +118,8 @@ for name, E in (("in-phase", Ein), ("anti-phase", Eanti)):
     F = -np.gradient(E, d)
     sgn = "REPEL" if np.all(F > 0) else ("ATTRACT" if np.all(F < 0) else "mixed")
     slope = np.polyfit(np.log(d), np.log(np.abs(E)), 1)[0] if np.all(E != 0) else np.nan
-    print(f"{name:>10}: F=-dE/dd = " + " ".join(f"{v:+.3e}" for v in F) + f"  -> {sgn};  |E_int| ~ d^{slope:.2f}")
+    print(
+        f"{name:>10}: F=-dE/dd = "
+        + " ".join(f"{v:+.3e}" for v in F)
+        + f"  -> {sgn};  |E_int| ~ d^{slope:.2f}"
+    )

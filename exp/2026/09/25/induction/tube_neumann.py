@@ -3,6 +3,7 @@ A_phi from the gaussian current (filament kernel integrated over (rho', z')),
 then 2 pi a2 <A_phi> with induction.py's holonomy weight (gaussian around
 loop 2, cell-count = volume weighting, i.e. x rho). mu0 = 1/C0SQ.
 Also the same for loop 1's self-flux Phi1."""
+
 import sys
 
 import numpy as np
@@ -24,7 +25,12 @@ def A_phi(rho, z, a, zc):
     k2 = 4 * rp * rho / ((rp + rho) ** 2 + (z - zp) ** 2)
     k2 = np.clip(k2, 0, 1 - 1e-12)
     k = np.sqrt(k2)
-    Af = (1 / C0SQ) / (np.pi * k) * np.sqrt(rp / rho) * ((1 - k2 / 2) * ellipk(k2) - ellipe(k2))
+    Af = (
+        (1 / C0SQ)
+        / (np.pi * k)
+        * np.sqrt(rp / rho)
+        * ((1 - k2 / 2) * ellipk(k2) - ellipe(k2))
+    )
     return float((J * Af).sum() * du * du)
 
 
@@ -43,4 +49,6 @@ def flux(a, zc):
 k2 = 4 * a1 * a2 / ((a1 + a2) ** 2 + d**2)
 k = np.sqrt(k2)
 M = (1 / C0SQ) * np.sqrt(a1 * a2) * ((2 / k - k) * ellipk(k2) - (2 / k) * ellipe(k2))
-print(f"s={s} Phi2/M (tube, continuum, unbounded) = {flux(a2, d/2)/M:.4f}  Phi1 = {flux(a1, -d/2):.4e}")
+print(
+    f"s={s} Phi2/M (tube, continuum, unbounded) = {flux(a2, d/2)/M:.4f}  Phi1 = {flux(a1, -d/2):.4e}"
+)

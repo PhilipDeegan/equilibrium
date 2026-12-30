@@ -26,19 +26,24 @@ def union():
     for graph in ("hex", "full"):
         sets = [set(jumps(graph, c)) for c in cols]
         u = set().union(*sets)
-        print(f"graph {graph}: union over the 4 column orientations: {len(u)} jumps "
-              f"(per orientation {[len(x) for x in sets]}); simple-cubic 26-neighbourhood: "
-              f"{u == {(x, y, z) for x in (-2, 0, 2) for y in (-2, 0, 2) for z in (-2, 0, 2)} - {(0, 0, 0)}}", flush=True)
+        print(
+            f"graph {graph}: union over the 4 column orientations: {len(u)} jumps "
+            f"(per orientation {[len(x) for x in sets]}); simple-cubic 26-neighbourhood: "
+            f"{u == {(x, y, z) for x in (-2, 0, 2) for y in (-2, 0, 2) for z in (-2, 0, 2)} - {(0, 0, 0)}}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":
     for graph in ("hex", "full"):
         v = jumps(graph)
         d = {tuple(np.round(np.array(u) / np.linalg.norm(u), 6)) for u in v}
-        print(f"graph {graph}: hole-pair jumps to a touching column pair (no trail): {len(v)} translations, "
-              f"{len(d)} directions", flush=True)
+        print(
+            f"graph {graph}: hole-pair jumps to a touching column pair (no trail): {len(v)} translations, "
+            f"{len(d)} directions",
+            flush=True,
+        )
         for u in sorted(v, key=lambda u: (np.linalg.norm(u), u)):
             print(f"   v={u} |v|={np.linalg.norm(u) / 2:.3f} cells", flush=True)
-
 
     union()

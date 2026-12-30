@@ -122,12 +122,18 @@ def run(eta, label):
     u0 = np.exp(-0.5 * (np.linalg.norm(lat.pos, axis=1) / 4.0) ** 2)
     lat.u = u0
     lat.phi = np.where(valid, u0[safe_nb] - u0[:, None], 0.0)
-    lat.phi = lat.phi + BUMP_AMP * build_phi_tor_local(lat, BUMP_CENTRE, BUMP_SCALE, BUMP_SCALE)
+    lat.phi = lat.phi + BUMP_AMP * build_phi_tor_local(
+        lat, BUMP_CENTRE, BUMP_SCALE, BUMP_SCALE
+    )
 
     psi_dense = np.zeros((lat.N, N_FAMILIES))
 
     def total_h():
-        return float(np.sum(lat.u**2) + 0.5 * np.sum(lat.phi**2) + 0.5 * C2 * np.sum(psi_dense**2))
+        return float(
+            np.sum(lat.u**2)
+            + 0.5 * np.sum(lat.phi**2)
+            + 0.5 * C2 * np.sum(psi_dense**2)
+        )
 
     def macro_dist_from_origin():
         Phi_vec = reconstruct_vector(lat.phi, hop_len, pinv, valid=lat._valid)
@@ -142,7 +148,10 @@ def run(eta, label):
 
     h0 = total_h()
     d0 = macro_dist_from_origin()
-    print(f"[{label}] N={lat.N} R={R} eta={eta:.3g} dt={dt:.6f} h0={h0:.6f} initial_dist={d0:.4f}", flush=True)
+    print(
+        f"[{label}] N={lat.N} R={R} eta={eta:.3g} dt={dt:.6f} h0={h0:.6f} initial_dist={d0:.4f}",
+        flush=True,
+    )
 
     t_start = time.time()
     trace = []
@@ -153,7 +162,11 @@ def run(eta, label):
         psi_new = psi_dense - dt * vals_dense
         psi_new = advect_psi_like_lam(psi_new, lat.u, valid, nb_idx, sigma, W, eta, dt)
         extra = scatter_DT_dense(psi_new, lat.phi.shape, triples)
-        lat.u, lat.phi, psi_dense = u_new, lat.phi + dphi_base + dt * C2 * extra, psi_new
+        lat.u, lat.phi, psi_dense = (
+            u_new,
+            lat.phi + dphi_base + dt * C2 * extra,
+            psi_new,
+        )
 
         if step % LOG_EVERY == 0 or step == N_STEPS - 1:
             hr = total_h() / h0
@@ -174,7 +187,10 @@ def run(eta, label):
 def main():
     for eta, label in ((0.0, "eta=0_control"), (1.0, "eta=1_test")):
         trace = run(eta, label)
-        np.save(f"exp/2026/09/06/23_45_psi_advection_bounded_source/trace_{label}.npy", trace)
+        np.save(
+            f"exp/2026/09/06/23_45_psi_advection_bounded_source/trace_{label}.npy",
+            trace,
+        )
     print("done", flush=True)
 
 

@@ -41,7 +41,12 @@ p.add_argument("--z0", type=float, default=-12.0)
 p.add_argument("--T", type=int, default=400)
 p.add_argument("--every", type=int, default=10)
 p.add_argument("--damp", type=float, default=0.05)
-p.add_argument("--s", type=float, default=1.0, help="refinement: lengths x s, g / s^2, ticks x s^2 (fixed r0/xi, GP time)")
+p.add_argument(
+    "--s",
+    type=float,
+    default=1.0,
+    help="refinement: lengths x s, g / s^2, ticks x s^2 (fixed r0/xi, GP time)",
+)
 p.add_argument("--tag", default="")
 args = p.parse_args()
 if args.s != 1.0:
@@ -54,7 +59,11 @@ if args.s != 1.0:
     args.tag = f"_s{args.s:g}" + args.tag
 name = f"gp_m{args.m:g}_g{args.g:g}_q{args.q}_r{args.r0:g}_R{args.R:g}{args.tag}"
 c2 = 1.0 / 3.0
-xi = np.sqrt(c2 / (2 * args.m * args.g * args.rho0)) if args.g > 0 else np.sqrt(c2 / (2 * args.m * 0.05))
+xi = (
+    np.sqrt(c2 / (2 * args.m * args.g * args.rho0))
+    if args.g > 0
+    else np.sqrt(c2 / (2 * args.m * 0.05))
+)
 cs = np.sqrt(args.g * args.rho0 * c2 / args.m)
 v_ring = (c2 / args.m) / (2 * args.r0) * (np.log(8 * args.r0 / xi) - 0.615)
 
@@ -111,7 +120,10 @@ class GPWalk(DiracWalk):
 def ring_field(q):
     d1 = np.hypot(rho_c - args.r0, z - args.z0)
     d2 = np.hypot(rho_c + args.r0, z - args.z0)
-    th = q * (np.arctan2(z - args.z0, rho_c - args.r0) - np.arctan2(z - args.z0, rho_c + args.r0))
+    th = q * (
+        np.arctan2(z - args.z0, rho_c - args.r0)
+        - np.arctan2(z - args.z0, rho_c + args.r0)
+    )
     amp = d1 / np.sqrt(d1**2 + xi**2) * d2 / np.sqrt(d2**2 + xi**2)
     return a0 * amp * np.exp(1j * th)
 
@@ -121,8 +133,11 @@ chi = ring_field(args.q) if args.q else a0 * np.ones(lat.N, complex)
 psi0 = chi[:, None] * v[None, :]
 w.L, w.R = to_real(psi0[:, :2]), to_real(psi0[:, 2:])
 inner = r_all < w.r_inner
-print(f"{name}: N={lat.N} omega0 {om0:.4f} xi {xi:.2f} c_s {cs:.4f} GP ring speed {v_ring:.4f} (x q sign) "
-      f"-> {v_ring * args.T:.1f} cells in {args.T} ticks; sponge from r {w.r_inner:.1f}", flush=True)
+print(
+    f"{name}: N={lat.N} omega0 {om0:.4f} xi {xi:.2f} c_s {cs:.4f} GP ring speed {v_ring:.4f} (x q sign) "
+    f"-> {v_ring * args.T:.1f} cells in {args.T} ticks; sponge from r {w.r_inner:.1f}",
+    flush=True,
+)
 
 tree = cKDTree(pos)
 
@@ -136,10 +151,16 @@ def amp(wk):
 def core():
     """deficit-weighted ring radius and height (inner region only)."""
     rho_ = w.density()
-    dfc = np.where((rho_ < 0.25 * args.rho0) & inner, args.rho0 - rho_, 0.0)  # vortex cores only (transient dips stay above)
+    dfc = np.where(
+        (rho_ < 0.25 * args.rho0) & inner, args.rho0 - rho_, 0.0
+    )  # vortex cores only (transient dips stay above)
     if dfc.sum() == 0:
         return np.nan, np.nan, np.sum(np.clip(args.rho0 - rho_, 0, None) * inner)
-    return np.sum(dfc * rho_c) / dfc.sum(), np.sum(dfc * z) / dfc.sum(), np.sum(np.clip(args.rho0 - rho_, 0, None) * inner)
+    return (
+        np.sum(dfc * rho_c) / dfc.sum(),
+        np.sum(dfc * z) / dfc.sum(),
+        np.sum(np.clip(args.rho0 - rho_, 0, None) * inner),
+    )
 
 
 def windings(a, rc, zc, rad):
@@ -164,8 +185,15 @@ def plot(tag):
     m_ = (np.abs(y) < 0.3) & (np.abs(x) < lim + 2) & (np.abs(z) < lim + 2)
     bgph = np.exp(-1j * (om0 + args.g * args.rho0) * w.t)
     fig, ax = plt.subplots(1, 2, figsize=(12, 5))
-    for i, (val, lab, cmap) in enumerate([(rho_, "density", "viridis"), (np.angle(a / bgph), "pair angle rel. background", "twilight")]):
-        V_ = griddata((x[m_], z[m_]), val[m_], (G1, G2), method="nearest" if i else "linear")
+    for i, (val, lab, cmap) in enumerate(
+        [
+            (rho_, "density", "viridis"),
+            (np.angle(a / bgph), "pair angle rel. background", "twilight"),
+        ]
+    ):
+        V_ = griddata(
+            (x[m_], z[m_]), val[m_], (G1, G2), method="nearest" if i else "linear"
+        )
         im = ax[i].imshow(V_, origin="lower", extent=(-lim, lim, -lim, lim), cmap=cmap)
         ax[i].set_title(f"{lab} (xz)")
         ax[i].set_xlabel("x")
@@ -184,10 +212,24 @@ for t in range(args.T + 1):
     if t % args.every == 0:
         rc, zc, D = core()
         wd = windings(amp(w), rc, zc, 2 * xi) if np.isfinite(rc) else np.full(8, np.nan)
-        rec.append([t, rc, zc, D, np.mean(wd), np.min(wd), np.max(wd), w.density()[inner].mean()])
+        rec.append(
+            [
+                t,
+                rc,
+                zc,
+                D,
+                np.mean(wd),
+                np.min(wd),
+                np.max(wd),
+                w.density()[inner].mean(),
+            ]
+        )
         if t % (args.every * max(1, args.T // (4 * args.every))) == 0:
-            print(f"  t {t}: core r {rc:.2f} z {zc:+.2f}  deficit {D:.1f}  windings {wd.tolist()}  "
-                  f"mean rho inner {rec[-1][-1]:.4f}", flush=True)
+            print(
+                f"  t {t}: core r {rc:.2f} z {zc:+.2f}  deficit {D:.1f}  windings {wd.tolist()}  "
+                f"mean rho inner {rec[-1][-1]:.4f}",
+                flush=True,
+            )
             if t:
                 plot(f"t{t:04d}")
     if t < args.T:
@@ -197,7 +239,16 @@ sel = (rec[:, 0] >= 0.25 * args.T) & np.isfinite(rec[:, 2])
 vz = np.polyfit(rec[sel, 0], rec[sel, 2], 1)[0]
 vr = np.polyfit(rec[sel, 0], rec[sel, 1], 1)[0]
 tau = xi**2 * args.m / c2
-print(f"  {args.T} ticks in {time.time() - t0:.0f}s; ring speed dz/dt {vz:+.4f} (GP {v_ring:.4f}, ratio {abs(vz) / v_ring:.3f}), "
-      f"dr/dt {vr:+.4f}; in GP units (xi, tau = xi^2 m / c^2 = {tau:.1f}): v {abs(vz) * tau / xi:.4f}, r0/xi {args.r0 / xi:.2f}", flush=True)
-np.savez(here / f"{name}_rec.npz", rec=rec, cols="t r_core z_core deficit wind_mean wind_min wind_max rho_inner",
-         args=str(vars(args)), xi=xi, v_ring=v_ring)
+print(
+    f"  {args.T} ticks in {time.time() - t0:.0f}s; ring speed dz/dt {vz:+.4f} (GP {v_ring:.4f}, ratio {abs(vz) / v_ring:.3f}), "
+    f"dr/dt {vr:+.4f}; in GP units (xi, tau = xi^2 m / c^2 = {tau:.1f}): v {abs(vz) * tau / xi:.4f}, r0/xi {args.r0 / xi:.2f}",
+    flush=True,
+)
+np.savez(
+    here / f"{name}_rec.npz",
+    rec=rec,
+    cols="t r_core z_core deficit wind_mean wind_min wind_max rho_inner",
+    args=str(vars(args)),
+    xi=xi,
+    v_ring=v_ring,
+)

@@ -34,7 +34,9 @@ def factor(n):
 
 
 cap = int(sys.argv[1]) if len(sys.argv) > 1 else 200000
-print(f"linear reversible Kelvin rule: s_next = XOR of the 8 hex neighbours XOR s_prev, both sublattices; seed = one even cell; period = ticks to return (cap {cap})")
+print(
+    f"linear reversible Kelvin rule: s_next = XOR of the 8 hex neighbours XOR s_prev, both sublattices; seed = one even cell; period = ticks to return (cap {cap})"
+)
 for n in range(2, 33):
     t0 = time.time()
     a = [np.zeros((n,) * 3, bool), np.zeros((n,) * 3, bool)]
@@ -50,11 +52,24 @@ for n in range(2, 33):
         for o in HEX_O:
             h1 ^= r(a[0], o)
         a, p = [h0 ^ p[0], h1 ^ p[1]], a
-        if not p[0].any() and not p[1].any() and (a[0] == s0[0]).all() and (a[1] == s0[1]).all():
+        if (
+            not p[0].any()
+            and not p[1].any()
+            and (a[0] == s0[0]).all()
+            and (a[1] == s0[1]).all()
+        ):
             T = t
             break
-        if (a[0] == s0[0]).all() and (a[1] == s0[1]).all() and (p[0] == 0).all() and (p[1] == 0).all():
+        if (
+            (a[0] == s0[0]).all()
+            and (a[1] == s0[1]).all()
+            and (p[0] == 0).all()
+            and (p[1] == 0).all()
+        ):
             T = t
             break
     o2 = order2(n)
-    print(f"  n {n:2d} = {'x'.join(map(str, factor(n))):10s} | period {T if T else f'> {cap}':>8} | factors of period {'x'.join(map(str, factor(T))) if T else '-':20s} | ord_n(2) {o2 if o2 else '-'} | {time.time() - t0:.1f}s", flush=True)
+    print(
+        f"  n {n:2d} = {'x'.join(map(str, factor(n))):10s} | period {T if T else f'> {cap}':>8} | factors of period {'x'.join(map(str, factor(T))) if T else '-':20s} | ord_n(2) {o2 if o2 else '-'} | {time.time() - t0:.1f}s",
+        flush=True,
+    )

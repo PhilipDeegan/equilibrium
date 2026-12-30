@@ -37,7 +37,9 @@ from tst.substrate.adaptive.adaptive_flux_tube import (
     winding_number,
 )
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser = argparse.ArgumentParser(
+    description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+)
 parser.add_argument("--R", type=float, default=30.0)
 parser.add_argument("--hops", type=int, default=4)
 parser.add_argument("--amplitude", type=float, default=1.0)
@@ -49,7 +51,12 @@ parser.add_argument("--sponge", type=float, default=0.15)
 parser.add_argument("--damp-max", type=float, default=0.003)
 parser.add_argument("--threads", type=int, default=8)
 parser.add_argument("--sector-half-angle", type=float, default=20.0)
-parser.add_argument("--shell-width-frac", type=float, default=0.15, help="shell half-width as a fraction of shell radius")
+parser.add_argument(
+    "--shell-width-frac",
+    type=float,
+    default=0.15,
+    help="shell half-width as a fraction of shell radius",
+)
 parser.add_argument("--shells", type=str, default="8,12,16,20,24")
 
 
@@ -70,14 +77,20 @@ def main():
     r_max = float(r_all.max())
     r_inner = r_max * (1.0 - args.sponge)
     cl.set_bc(
-        _lat.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=args.damp_max, r_all=r_all, r_inner=r_inner)
+        _lat.BoundaryCondition.quadratic_sponge(
+            target=0.0, damp_max=args.damp_max, r_all=r_all, r_inner=r_inner
+        )
     )
 
-    ring_js, ring_faces = find_toroidal_ring(cl, axis=args.axis, mode="square", hops=args.hops)
+    ring_js, ring_faces = find_toroidal_ring(
+        cl, axis=args.axis, mode="square", hops=args.hops
+    )
     if ring_js is None:
         print("ERROR: no toroidal ring found")
         sys.exit(1)
-    omega = init_toroidal_winding(cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True)
+    omega = init_toroidal_winding(
+        cl, ring_js, ring_faces, amplitude=args.amplitude, phi_only=True
+    )
     pos = np.array(cl.leaf_pos)
     ring_pos = pos[ring_js]
     ring_centre = ring_pos.mean(axis=0)
@@ -109,7 +122,9 @@ def main():
         w = args.shell_width_frac * r0
         m = equatorial & (r_from_centre >= r0 - w) & (r_from_centre <= r0 + w)
         shell_masks.append(m)
-        print(f"  shell r={r0:.1f}+-{w:.2f}: {int(m.sum())} equatorial cells", flush=True)
+        print(
+            f"  shell r={r0:.1f}+-{w:.2f}: {int(m.sum())} equatorial cells", flush=True
+        )
 
     trace = []
     for step in range(args.n_steps):
@@ -127,14 +142,17 @@ def main():
                 row.append(float(np.mean(Smag[m])) if m.any() else float("nan"))
             trace.append(row)
             print(
-                f"step={step:6d} t={t_phys:8.3f} " + " ".join(f"S[r={r0:.0f}]={v:.4e}" for r0, v in zip(shells, row[1:])),
+                f"step={step:6d} t={t_phys:8.3f} "
+                + " ".join(f"S[r={r0:.0f}]={v:.4e}" for r0, v in zip(shells, row[1:])),
                 flush=True,
             )
 
     trace = np.array(trace)
     np.save("exp/2026/09/08/12_15_poynting_time_evolution/trace.npy", trace)
 
-    print("\n=== arrival-time estimate per shell (first log point where S exceeds 5% of its own eventual max) ===")
+    print(
+        "\n=== arrival-time estimate per shell (first log point where S exceeds 5% of its own eventual max) ==="
+    )
     for i, r0 in enumerate(shells):
         s_col = trace[:, i + 1]
         finite = np.isfinite(s_col)

@@ -11,6 +11,7 @@ structure gives to the background in one window); d_avg = rms change of the wind
 over the structure region; proj = fraction of |psi|^2 outside the v projection at the window end (what each
 reseed throws away); windings centre / meridional, ring radius, minor radius.
 """
+
 import argparse
 import time
 from pathlib import Path
@@ -21,9 +22,23 @@ from scipy.spatial import cKDTree
 from equilibrium.substrate.walk import CppWalk, cpp_box, healing_g, to_complex, to_real
 
 p = argparse.ArgumentParser()
-p.add_argument("--start", required=True, help="state_t*.npz (box run), or avg_c*.npy from an earlier cycle (with --t0)")
-p.add_argument("--t0", type=int, default=0, help="tick for an avg_c*.npy start (keeps the parity phase)")
-p.add_argument("--k", type=int, default=8, help="cells in the inverse-distance remap (1 = nearest cell)")
+p.add_argument(
+    "--start",
+    required=True,
+    help="state_t*.npz (box run), or avg_c*.npy from an earlier cycle (with --t0)",
+)
+p.add_argument(
+    "--t0",
+    type=int,
+    default=0,
+    help="tick for an avg_c*.npy start (keeps the parity phase)",
+)
+p.add_argument(
+    "--k",
+    type=int,
+    default=8,
+    help="cells in the inverse-distance remap (1 = nearest cell)",
+)
 p.add_argument("--P", type=int, default=300)
 p.add_argument("--N", type=int, default=4)
 p.add_argument("--a", type=float, default=10.0)
@@ -85,10 +100,14 @@ def geom(a, rho):
 def windings(a, rc, zc):
     rm = args.a + 3 * args.xi
     out_ = []
-    for P_ in (np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1),
-               np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1)):
+    for P_ in (
+        np.stack([rc * np.cos(ps), rc * np.sin(ps), zc + 0 * ps], 1),
+        np.stack([rc + rm * np.cos(ps), 0 * ps, zc + rm * np.sin(ps)], 1),
+    ):
         idx = tree.query(np.mod(P_ - lo, side))[1]
-        out_.append(np.sum(np.angle(a[idx][np.r_[1:len(idx), 0]] / a[idx])) / (2 * np.pi))
+        out_.append(
+            np.sum(np.angle(a[idx][np.r_[1 : len(idx), 0]] / a[idx])) / (2 * np.pi)
+        )
     return out_
 
 
@@ -131,8 +150,11 @@ for cyc in range(args.cycles + 1):
     far = G["dt"] > args.a + 8 * args.xi
     wc, wm = windings(a, G["rc"], G["zc"])
     E0 = far_energy(a, far)
-    print(f"cycle {cyc} t {w.t}: start  rc {G['rc']:.1f} zc {G['zc']:+.1f} minor {G['mr']:.1f} core {G['core']} "
-          f"windings {wc:+.2f} / {wm:+.2f}  E_far {E0:.1f}", flush=True)
+    print(
+        f"cycle {cyc} t {w.t}: start  rc {G['rc']:.1f} zc {G['zc']:+.1f} minor {G['mr']:.1f} core {G['core']} "
+        f"windings {wc:+.2f} / {wm:+.2f}  E_far {E0:.1f}",
+        flush=True,
+    )
     if cyc == args.cycles:
         break
     norm = np.sum(rho)
@@ -154,11 +176,16 @@ for cyc in range(args.cycles + 1):
     avg = acc / K
     avg *= np.sqrt(norm / np.sum(np.abs(avg) ** 2))
     reg = G["dt"] < args.a + 4 * args.xi
-    dav = np.nan if prev is None else np.sqrt(np.mean(np.abs(avg[reg] - prev[reg]) ** 2))
+    dav = (
+        np.nan if prev is None else np.sqrt(np.mean(np.abs(avg[reg] - prev[reg]) ** 2))
+    )
     prev = avg
-    print(f"  end t {w.t}: shed (E_far end - start) {E1 - E0:+.1f}; rotation {np.degrees(-unw / args.N):+.1f} deg, "
-          f"dz {Gk['zc'] - zc0:+.1f}; windings {wc1:+.2f} / {wm1:+.2f}; proj loss {proj:.2e}; d_avg {dav:.4f}; "
-          f"wall {time.time() - t_wall:.0f}s", flush=True)
+    print(
+        f"  end t {w.t}: shed (E_far end - start) {E1 - E0:+.1f}; rotation {np.degrees(-unw / args.N):+.1f} deg, "
+        f"dz {Gk['zc'] - zc0:+.1f}; windings {wc1:+.2f} / {wm1:+.2f}; proj loss {proj:.2e}; d_avg {dav:.4f}; "
+        f"wall {time.time() - t_wall:.0f}s",
+        flush=True,
+    )
     np.save(out / f"avg_c{cyc}.npy", avg)
     psi_new = avg[:, None] * v[None, :]
     w.set_state(to_real(psi_new[:, :2]), to_real(psi_new[:, 2:]), t=w.t)

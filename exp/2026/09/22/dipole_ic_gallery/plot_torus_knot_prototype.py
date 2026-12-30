@@ -83,7 +83,9 @@ def main():
         ax3d.set_xlabel("x")
         ax3d.set_ylabel("y")
         ax3d.set_zlabel("z")
-        ax3d.set_title(f"m={m} hump  (n_tiles={len(tiles)}, winding_number={wn:.4f})\n3D view")
+        ax3d.set_title(
+            f"m={m} hump  (n_tiles={len(tiles)}, winding_number={wn:.4f})\n3D view"
+        )
         ax3d.legend(fontsize=8)
 
         axz = fig.add_subplot(2, 2, 2 * row + 2)
@@ -92,8 +94,10 @@ def main():
         axz.scatter(rho[0], tp_closed[0, 2], color="red", s=60, zorder=5)
         axz.set_xlabel("rho (dist from z-axis)")
         axz.set_ylabel("z")
-        axz.set_title(f"m={m} hump: meridional (rho,z) projection\n"
-                       "(flat ring detouring out of plane, NOT true rho+z coupling)")
+        axz.set_title(
+            f"m={m} hump: meridional (rho,z) projection\n"
+            "(flat ring detouring out of plane, NOT true rho+z coupling)"
+        )
         axz.set_aspect("equal")
 
     fig.suptitle(

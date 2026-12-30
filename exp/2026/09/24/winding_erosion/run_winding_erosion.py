@@ -52,9 +52,13 @@ p.add_argument("--report", type=int, default=500)
 p.add_argument("--profile-every", type=int, default=2000)
 p.add_argument("--eta", type=float, default=0.02)
 p.add_argument("--diff-every", type=int, default=20)
-p.add_argument("--lam", choices=["zero", "uniform1", "tube"], default="zero",
-               help="fixed lam background: zero (vacuum), uniform1 (lam=1 everywhere, "
-                    "no gradient), tube (lam=1/(1+(d/a)^2), d=distance to ring filament)")
+p.add_argument(
+    "--lam",
+    choices=["zero", "uniform1", "tube"],
+    default="zero",
+    help="fixed lam background: zero (vacuum), uniform1 (lam=1 everywhere, "
+    "no gradient), tube (lam=1/(1+(d/a)^2), d=distance to ring filament)",
+)
 p.add_argument("--tube-a", type=float, default=3.0)
 args = p.parse_args()
 
@@ -118,11 +122,17 @@ def main():
         flush=True,
     )
     lam_now = np.asarray(cl.leaf_lam)
-    print(f"  lam={args.lam} min={lam_now.min():.4f} max={lam_now.max():.4f}"
-          f" mean_near={lam_now[near].mean():.4f}", flush=True)
+    print(
+        f"  lam={args.lam} min={lam_now.min():.4f} max={lam_now.max():.4f}"
+        f" mean_near={lam_now[near].mean():.4f}",
+        flush=True,
+    )
     if args.arm == "diffuse":
-        print(f"  eta={args.eta} diff_every={args.diff_every}"
-              f" stab={args.eta*dt*args.diff_every*26:.4f} (<1)", flush=True)
+        print(
+            f"  eta={args.eta} diff_every={args.diff_every}"
+            f" stab={args.eta*dt*args.diff_every*26:.4f} (<1)",
+            flush=True,
+        )
 
     cos_t, sin_t = np.cos(theta), np.sin(theta)
     cos_m, sin_m = np.cos(theta_mid), np.sin(theta_mid)
@@ -137,24 +147,41 @@ def main():
         E_near = float(e[near].sum())
         ur = u[face_j]
         pr = phi[face_k, face_j]
-        a = [2 * np.mean(ur * cos_t), 2 * np.mean(ur * sin_t),
-             2 * np.mean(pr * cos_m), 2 * np.mean(pr * sin_m)]
+        a = [
+            2 * np.mean(ur * cos_t),
+            2 * np.mean(ur * sin_t),
+            2 * np.mean(pr * cos_m),
+            2 * np.mean(pr * sin_m),
+        ]
         return E, E_near, a, e
 
-    rec = {"step": [], "t": [], "E": [], "E_near": [], "a_ucos": [], "a_usin": [],
-           "a_pcos": [], "a_psin": []}
+    rec = {
+        "step": [],
+        "t": [],
+        "E": [],
+        "E_near": [],
+        "a_ucos": [],
+        "a_usin": [],
+        "a_pcos": [],
+        "a_psin": [],
+    }
     profiles = {}
 
     def log(step_i):
         E, E_near, a, e = measure()
-        for key, v in zip(["step", "t", "E", "E_near", "a_ucos", "a_usin", "a_pcos", "a_psin"],
-                          [step_i, step_i * dt, E, E_near, *a]):
+        for key, v in zip(
+            ["step", "t", "E", "E_near", "a_ucos", "a_usin", "a_pcos", "a_psin"],
+            [step_i, step_i * dt, E, E_near, *a],
+        ):
             rec[key].append(v)
         E0, En0 = rec["E"][0], rec["E_near"][0]
-        print(f"  step {step_i:6d} t={step_i*dt:7.2f}  E/E0={E/E0:.6f}"
-              f"  Enear/Enear0={E_near/En0:.6f}  near_frac={E_near/E:.4f}"
-              f"  u(c,s)=({a[0]:+.4f},{a[1]:+.4f}) phi(c,s)=({a[2]:+.4f},{a[3]:+.4f})"
-              f"  wall={time.time()-t0:.0f}s", flush=True)
+        print(
+            f"  step {step_i:6d} t={step_i*dt:7.2f}  E/E0={E/E0:.6f}"
+            f"  Enear/Enear0={E_near/En0:.6f}  near_frac={E_near/E:.4f}"
+            f"  u(c,s)=({a[0]:+.4f},{a[1]:+.4f}) phi(c,s)=({a[2]:+.4f},{a[3]:+.4f})"
+            f"  wall={time.time()-t0:.0f}s",
+            flush=True,
+        )
         if step_i % args.profile_every == 0:
             r, prof, _ = radial_profile(cl, e, gallery.PLOT_R)
             profiles[step_i] = prof
@@ -168,9 +195,14 @@ def main():
         if step_i % args.report == 0:
             log(step_i)
             out = os.path.join(_HERE, f"erosion_{args.arm}_lam-{args.lam}.npz")
-            np.savez(out, **{k: np.array(v) for k, v in rec.items()},
-                     **{f"prof_{k}": v for k, v in profiles.items()},
-                     omega=omega, dt=dt, near_d=NEAR_D)
+            np.savez(
+                out,
+                **{k: np.array(v) for k, v in rec.items()},
+                **{f"prof_{k}": v for k, v in profiles.items()},
+                omega=omega,
+                dt=dt,
+                near_d=NEAR_D,
+            )
     print(f"done total_t={time.time()-t0:.0f}s", flush=True)
 
 

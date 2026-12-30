@@ -24,9 +24,13 @@ class TestProtonMicrofield(unittest.TestCase):
         inner = ~np.any(lat.nb < 0, axis=1)
         d = divergence(phi, lat.nb, _W)
         self.assertLess(np.abs(d[inner]).max(), 1e-10)
-        exact = sum(Q / np.linalg.norm(lat.pos - np.array(rp), axis=1) for rp, Q in charges)
+        exact = sum(
+            Q / np.linalg.norm(lat.pos - np.array(rp), axis=1) for rp, Q in charges
+        )
         core = np.linalg.norm(lat.pos, axis=1) < 5.0
-        rel = np.abs((psi - exact)[core] - (psi - exact)[core].mean()).max() / np.ptp(exact[core])
+        rel = np.abs((psi - exact)[core] - (psi - exact)[core].mean()).max() / np.ptp(
+            exact[core]
+        )
         self.assertLess(rel, 1e-2)
         np.testing.assert_allclose(phi[lat.nb < 0], 0.0)
 
@@ -71,13 +75,17 @@ class TestAmbientBC(unittest.TestCase):
     def test_static_field_held_exactly(self):
         """Held proton microfield: external flux through the missing boundary faces is restored each step."""
         lat = _lattice()
-        phi, _ = proton_microfield(lat.pos, lat.nb, _W, [((14.0, 0.0, 0.0), 1.0), ((0.0, -12.0, 5.0), -0.7)])
+        phi, _ = proton_microfield(
+            lat.pos, lat.nb, _W, [((14.0, 0.0, 0.0), 1.0), ((0.0, -12.0, 5.0), -0.7)]
+        )
         bc = AmbientBC(lat, T=0.3, rng=np.random.default_rng(3), static_phi=phi)
         dt = lat.stable_dt()
         for _ in range(500):
             bc.step(dt)
         du, dphi = bc.departure()
-        self.assertLess(max(np.abs(du).max(), np.abs(np.where(lat.nb >= 0, dphi, 0.0)).max()), 1e-12)
+        self.assertLess(
+            max(np.abs(du).max(), np.abs(np.where(lat.nb >= 0, dphi, 0.0)).max()), 1e-12
+        )
 
 
 class TestUniformField(unittest.TestCase):
@@ -97,7 +105,9 @@ class TestUniformField(unittest.TestCase):
         for _ in range(500):
             bc.step(dt)
         du, dphi = bc.departure()
-        self.assertLess(max(np.abs(du).max(), np.abs(np.where(lat.nb >= 0, dphi, 0.0)).max()), 1e-12)
+        self.assertLess(
+            max(np.abs(du).max(), np.abs(np.where(lat.nb >= 0, dphi, 0.0)).max()), 1e-12
+        )
 
 
 if __name__ == "__main__":

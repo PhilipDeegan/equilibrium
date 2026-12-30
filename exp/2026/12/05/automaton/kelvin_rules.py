@@ -102,8 +102,11 @@ def main():
     cands = {int(r): candidates(act, r, stab[int(r)]) for r in reps}
     nmoves = sum(len(c) for c in cands.values())
     log10_space = sum(math.log10(len(c) + 1) for c in cands.values())
-    print(f"|O_h|={len(G)} configs={NC} orbits={len(reps)} single-orbit moves={nmoves} "
-          f"rule space=10^{log10_space:.0f}", flush=True)
+    print(
+        f"|O_h|={len(G)} configs={NC} orbits={len(reps)} single-orbit moves={nmoves} "
+        f"rule space=10^{log10_space:.0f}",
+        flush=True,
+    )
 
     survivors = []
     tested = quick_dead = 0
@@ -120,9 +123,12 @@ def main():
                 continue
             if commutes(R, [r]):
                 survivors.append((r, t))
-        print(f"  pop {POP[r]:2d} orbit {r:5d} |orbit|={len(np.unique(act[:, r])):2d} "
-              f"tested={tested} quick-dead={quick_dead} survivors={len(survivors)} "
-              f"{time.time() - t0:.0f}s", flush=True)
+        print(
+            f"  pop {POP[r]:2d} orbit {r:5d} |orbit|={len(np.unique(act[:, r])):2d} "
+            f"tested={tested} quick-dead={quick_dead} survivors={len(survivors)} "
+            f"{time.time() - t0:.0f}s",
+            flush=True,
+        )
 
     print(f"single-orbit survivors: {len(survivors)} of {tested}", flush=True)
     for r, t in survivors:
@@ -135,7 +141,9 @@ def main():
         R = rule_with(act, [m1, m2])
         if commutes(R, [m1[0], m2[0]], args.quick, rng) and commutes(R, [m1[0], m2[0]]):
             pairs.append((i, j))
-    print(f"compatible survivor pairs: {len(pairs)}  {time.time() - t0:.0f}s", flush=True)
+    print(
+        f"compatible survivor pairs: {len(pairs)}  {time.time() - t0:.0f}s", flush=True
+    )
 
 
 if __name__ == "__main__":

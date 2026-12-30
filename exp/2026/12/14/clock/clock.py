@@ -22,7 +22,21 @@ def sheet(R):
 
 
 @nb.njit(cache=True)
-def run(nbr, cap, n, drive_at, drive_every, ticks, box_cost, box_cap, box_back, seed, rec_from, edge_cost, local_leak):
+def run(
+    nbr,
+    cap,
+    n,
+    drive_at,
+    drive_every,
+    ticks,
+    box_cost,
+    box_cap,
+    box_back,
+    seed,
+    rec_from,
+    edge_cost,
+    local_leak,
+):
     np.random.seed(seed)
     K = len(n)
     B = 0
@@ -71,7 +85,11 @@ def run(nbr, cap, n, drive_at, drive_every, ticks, box_cost, box_cap, box_back, 
                     continue
                 if c < bc:
                     bc, best = c, jj
-            cb = box_cost * (box_cap / max(box_cap - B, 1) if box_cap > 0 else 1.0) * (1.0 + bl[k])
+            cb = (
+                box_cost
+                * (box_cap / max(box_cap - B, 1) if box_cap > 0 else 1.0)
+                * (1.0 + bl[k])
+            )
             if cb < bc and cb < hold:
                 n[k] -= 1
                 B += 1
@@ -127,20 +145,46 @@ def main():
         drive_at = np.random.default_rng(a.seed).choice(K, int(a.drive), replace=False)
     n = np.zeros(K, np.int64)
     rec_from = a.ticks // 2
-    emit, edge, hist, inj, B = run(nbr, a.cap, n, drive_at, a.every, a.ticks, a.box, a.boxcap, a.back, a.seed, rec_from, a.edge, a.leak)
+    emit, edge, hist, inj, B = run(
+        nbr,
+        a.cap,
+        n,
+        drive_at,
+        a.every,
+        a.ticks,
+        a.box,
+        a.boxcap,
+        a.back,
+        a.seed,
+        rec_from,
+        a.edge,
+        a.leak,
+    )
     span = a.ticks - rec_from
     tot = emit.sum() + edge.sum()
     rb = np.arange(0, a.R + 1, max(1, a.R // 5))
     prof = [n[(rr >= rb[i]) & (rr < rb[i + 1])].mean() for i in range(len(rb) - 1)]
-    emr = [emit[(rr >= rb[i]) & (rr < rb[i + 1])].sum() / max(emit.sum(), 1) for i in range(len(rb) - 1)]
+    emr = [
+        emit[(rr >= rb[i]) & (rr < rb[i + 1])].sum() / max(emit.sum(), 1)
+        for i in range(len(rb) - 1)
+    ]
     hn = hist / hist.sum()
-    print(f"clock sheet R {a.R} ({K} sites, 12 neighbours), cap {a.cap}, drive {a.drive} every {a.every}, box cost {a.box}"
-          f"{f', local box occupancy leaks {a.leak}/tick' if a.leak else ''}{' (closed sheet)' if a.closed else f' (edge = cold body, cost {a.edge})'}{f', box cap {a.boxcap}, box returns {a.back}/tick' if a.boxcap else ''}"
-          f" | out per tick {tot / span:.3f}: emitted {emit.sum() / max(tot, 1):.3f}, conducted to edge {edge.sum() / max(tot, 1):.3f} | box holds {B}"
-          f" | {time.time() - t0:.1f}s")
-    print("  fill by radius " + " ".join(f"{rb[i]}-{rb[i + 1]}:{prof[i]:.2f}" for i in range(len(prof)))
-          + " | emission share by radius " + " ".join(f"{x:.2f}" for x in emr))
-    print("  content histogram (fraction of sites with 0..cap quanta): " + " ".join(f"{x:.3f}" for x in hn[: min(len(hn), 21)]))
+    print(
+        f"clock sheet R {a.R} ({K} sites, 12 neighbours), cap {a.cap}, drive {a.drive} every {a.every}, box cost {a.box}"
+        f"{f', local box occupancy leaks {a.leak}/tick' if a.leak else ''}{' (closed sheet)' if a.closed else f' (edge = cold body, cost {a.edge})'}{f', box cap {a.boxcap}, box returns {a.back}/tick' if a.boxcap else ''}"
+        f" | out per tick {tot / span:.3f}: emitted {emit.sum() / max(tot, 1):.3f}, conducted to edge {edge.sum() / max(tot, 1):.3f} | box holds {B}"
+        f" | {time.time() - t0:.1f}s"
+    )
+    print(
+        "  fill by radius "
+        + " ".join(f"{rb[i]}-{rb[i + 1]}:{prof[i]:.2f}" for i in range(len(prof)))
+        + " | emission share by radius "
+        + " ".join(f"{x:.2f}" for x in emr)
+    )
+    print(
+        "  content histogram (fraction of sites with 0..cap quanta): "
+        + " ".join(f"{x:.3f}" for x in hn[: min(len(hn), 21)])
+    )
 
 
 if __name__ == "__main__":

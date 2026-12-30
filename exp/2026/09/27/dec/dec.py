@@ -6,15 +6,24 @@ D1 holds the h/W conversion, so the pure incidence transpose is (W/h) D1^T:
 cc_face = (W/h)^2 * antisym(D1^T *2 D1 phi) / *1, the face sample of curl curl A. `star_ratio` overrides
 the hex:square *1 ratio (3 = geometric) keeping the square value.
 """
+
 import numpy as np
 import scipy.sparse as sp
 
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 W, D, MIR = C.W, C.D_HAT, C.K_MIRROR
-TPL = [(s, k, m) for s in (9, 11, 13) for k in range(8) for m in range(8) if np.allclose(D[k] + D[m], D[s])]
+TPL = [
+    (s, k, m)
+    for s in (9, 11, 13)
+    for k in range(8)
+    for m in range(8)
+    if np.allclose(D[k] + D[m], D[s])
+]
 assert len(TPL) == 12
 
 
@@ -41,7 +50,10 @@ class DecCurl:
             vals += [np.full(n, h / W[k]), np.full(n, h / W[m]), np.full(n, -h / W[s])]
             t += n
         self.n_tri = t
-        self.D1 = sp.csr_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(t, N * 14))
+        self.D1 = sp.csr_matrix(
+            (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+            shape=(t, N * 14),
+        )
         self.D1T = self.D1.T.tocsr()
 
     def circulation(self, phi):
@@ -78,7 +90,9 @@ class DecAE:
         self.e = np.where(valid, self.e + de, 0.0)
         grad_u = self._W_nb * (C._gather(lat, u_new) - u_new[:, None])
         lat.u = u_new
-        lat.phi = np.where(valid & ~lat.fixed_phi, lat.phi - (dt / h) * grad_u - dt * self.e, lat.phi)
+        lat.phi = np.where(
+            valid & ~lat.fixed_phi, lat.phi - (dt / h) * grad_u - dt * self.e, lat.phi
+        )
 
     def advance(self, dt, n_steps, J_faces=None):
         for _ in range(n_steps):

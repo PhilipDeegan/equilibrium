@@ -10,6 +10,7 @@ Continuum point-source reference (u_tt = c^2 lap u + qdot g, A_t = -grad u):
 DC: Q^2/(4 pi c^2 d^2). Gaussian source width s: radiative term x
 exp(-(ks)^2/2) per source (form factor); near-field term ~unchanged for d >> s.
 """
+
 import argparse
 
 import numpy as np
@@ -17,7 +18,9 @@ import numpy as np
 from equilibrium import lattice as _lat
 from equilibrium.substrate import continuous as C
 
-C.set_weights("legacy")  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
+C.set_weights(
+    "legacy"
+)  # written for W = 3:1 on both legs (pre-2026-09-28; see continuous.WEIGHTS)
 
 p = argparse.ArgumentParser()
 p.add_argument("--R", type=float, default=40.0)
@@ -35,7 +38,11 @@ V = (2 / 3**0.5) ** 3 / 2
 ac = C.anchor_cluster(args.R, 1.0, args.threads)
 x = ac.pos
 r = np.linalg.norm(x, axis=1)
-ac.cl.set_bc(ct.BoundaryCondition.quadratic_sponge(target=0.0, damp_max=0.02, r_all=r, r_inner=0.8 * r.max()))
+ac.cl.set_bc(
+    ct.BoundaryCondition.quadratic_sponge(
+        target=0.0, damp_max=0.02, r_all=r, r_inner=0.8 * r.max()
+    )
+)
 
 
 def gauss(x0):
@@ -80,10 +87,14 @@ print(f"w={args.w} k={k:.4f} s={args.s} R={args.R}")
 for j, d in enumerate(ds):
     if args.w > 0:
         ref = (1 / (8 * np.pi * c2)) * (np.cos(k * d) / d**2 + k * np.sin(k * d) / d)
-        ff = np.exp(-(k * args.s) ** 2)
-        ref_ff = (1 / (8 * np.pi * c2)) * (np.cos(k * d) / d**2 + ff * k * np.sin(k * d) / d)
+        ff = np.exp(-((k * args.s) ** 2))
+        ref_ff = (1 / (8 * np.pi * c2)) * (
+            np.cos(k * d) / d**2 + ff * k * np.sin(k * d) / d
+        )
     else:
         ref = ref_ff = 1 / (4 * np.pi * c2 * d**2)
-    print(f"d={d:5.1f} kd={k*d:5.2f}  F_like={F0[j]:+.4e}  point ref={ref:+.4e}  ref w/ form factor={ref_ff:+.4e}"
-          f"  -> like {'REPEL' if F0[j] > 0 else 'ATTRACT'}")
+    print(
+        f"d={d:5.1f} kd={k*d:5.2f}  F_like={F0[j]:+.4e}  point ref={ref:+.4e}  ref w/ form factor={ref_ff:+.4e}"
+        f"  -> like {'REPEL' if F0[j] > 0 else 'ATTRACT'}"
+    )
 np.save(f"force_w{args.w:g}.npy", np.array([ds, F0]))

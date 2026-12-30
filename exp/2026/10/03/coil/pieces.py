@@ -1,5 +1,6 @@
 """connected pieces of the core (rho < 0.25) in saved R175 states: size, centroid, flatness, ring radius, hole,
 normal, distance to the main strand; pieces matched across times by nearest centroid."""
+
 import sys
 from pathlib import Path
 
@@ -21,7 +22,10 @@ for t in ts:
     P = pos[idx]
     pr = cKDTree(P).query_pairs(1.05, output_type="ndarray")
     n = len(P)
-    nc, lab = connected_components(coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(n, n)), directed=False)
+    nc, lab = connected_components(
+        coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(n, n)),
+        directed=False,
+    )
     sizes = np.bincount(lab)
     order = np.argsort(-sizes)
     main = P[lab == order[0]]
@@ -41,7 +45,9 @@ for t in ts:
         dmain = tm.query(Q)[0].min()
         rc = np.linalg.norm(c)
         radial = c / rc
-        print(f"   piece {sizes[k]:6d}: centroid ({c[0]:+6.1f},{c[1]:+6.1f},{c[2]:+6.1f}) |c| {rc:5.1f} "
-              f"r max {np.linalg.norm(Q, axis=1).max():5.1f}; sd across {sd[2]:.1f}, ring radius {rad:.1f}, "
-              f"hole {hole:.1f}; normal.radial {nrm @ radial:+.2f} normal_z {nrm[2]:+.2f}; gap to main {dmain:.1f}")
+        print(
+            f"   piece {sizes[k]:6d}: centroid ({c[0]:+6.1f},{c[1]:+6.1f},{c[2]:+6.1f}) |c| {rc:5.1f} "
+            f"r max {np.linalg.norm(Q, axis=1).max():5.1f}; sd across {sd[2]:.1f}, ring radius {rad:.1f}, "
+            f"hole {hole:.1f}; normal.radial {nrm @ radial:+.2f} normal_z {nrm[2]:+.2f}; gap to main {dmain:.1f}"
+        )
     print(f"   main strand r max {np.linalg.norm(main, axis=1).max():.1f}", flush=True)
